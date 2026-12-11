@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance flowchart · Acme Enterprises</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root { color-scheme: light; --mist: #f3f7fc; --ink: #18181b; --navy: #14213d; --slate: #4b5563; --line: #cbd5e2; --paper: #fff; }
+  body { margin: 0; background: var(--mist); color: var(--ink); font: 1rem/1.55 "IBM Plex Sans", system-ui, sans-serif; }
+  main { max-inline-size: 72rem; margin-inline: auto; padding: clamp(1rem, 4vw, 2rem); }
+  h1, h2, h3 { margin: 0; color: var(--navy); font-family: "Playfair Display", Georgia, serif; line-height: 1.12; }
+  h1 { font-size: clamp(2.4rem, 5.5vw, 4rem); letter-spacing: -.035em; }
+  h2 { font-size: clamp(1.65rem, 3vw, 2.35rem); letter-spacing: -.025em; }
+  h3 { font-size: clamp(1.4rem, 2.6vw, 2rem); letter-spacing: -.02em; }
+  .chapter { margin-block-start: 2.6rem; scroll-margin-block-start: 1rem; }
+  .chapter > h2 { margin-block-end: .65rem; }
+  .chapter nav ul { font-size: .93rem; }
+  .back { text-align: end; font-size: .9rem; }
+  .kicker { color: var(--slate); font-size: .75rem; font-weight: 700; letter-spacing: .14em; margin: 0 0 .45rem; text-transform: uppercase; }
+  .hero { border-block-start: 4px solid #8b2635; padding-block: 1.4rem 1.1rem; }
+  .hero p:not(.kicker) { color: var(--slate); margin-block: .85rem 0; max-inline-size: 62ch; }
+  a { color: #263e71; text-underline-offset: .19em; }
+  nav ul { display: flex; flex-wrap: wrap; gap: .45rem 1.35rem; list-style: none; padding: 0; margin: 0 0 1.7rem; font-weight: 600; }
+  .legend { color: var(--slate); font-size: .875rem; margin: 0 0 1.1rem; }
+  section { background: var(--paper); border: 1px solid var(--line); border-radius: .5rem; margin-block: 0 1.35rem; scroll-margin-block-start: 1rem; }
+  .section-head { padding: 1.25rem clamp(1rem, 3vw, 1.5rem) .8rem; }
+  .diagram-container { inline-size: 100%; overflow-x: auto; }
+  :where(a, .diagram-container):focus-visible { outline: 3px solid #3d5aa8; outline-offset: -2px; }
+  svg { display: block; inline-size: 100%; min-inline-size: 1088px; }
+  .paper, .label-bg { fill: #fff; }
+  .connector { fill: none; stroke: #4b5563; stroke-width: 1.6; stroke-linejoin: round; }
+  .return { stroke-dasharray: 5 4; }
+  .shape { fill: #fff; stroke: #647589; stroke-width: 1.4; }
+  .decision { fill: #f3f7fc; stroke: #465c7a; }
+  .end { fill: #e8eff9; stroke: #465c7a; }
+  .node-title { font-size: 16px; font-weight: 700; fill: #18181b; }
+  .node-copy { font-size: 14px; fill: #4b5563; }
+  .edge-label { font-size: 13px; font-weight: 600; fill: #4b5563; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .85rem 1.5rem; margin: 0; padding: 1rem clamp(1rem, 3vw, 1.5rem) 1.25rem; background: #f7f9fc; border-block-start: 1px solid var(--line); border-radius: 0 0 .5rem .5rem; font-size: .93rem; }
+  dt { color: var(--navy); font-weight: 700; }
+  dd { margin: .16rem 0 0; color: var(--slate); }
+  footer { font-size: .875rem; color: var(--slate); }
+  @media print { body { background: white; } main { max-inline-size: none; padding: 0; } section { break-inside: avoid; } .diagram-container { overflow: visible; } svg { min-inline-size: 0; } }
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <p class="kicker">Acme Enterprises / Operations</p>
+  <h1>Attendance flowchart</h1>
+  <p>Follow one cutoff from the employee’s first attendance entry to payroll approval and lock. The detailed sections show each decision, what can block the next step, and how to resolve it.</p>
+</header>
+<nav id="contents" aria-label="Flowchart contents"><ul role="list">
+  <li><a href="#overview">Cutoff overview</a></li><li><a href="#capture">Capture and import</a></li><li><a href="#employee-day">Employee day and calendar</a></li><li><a href="#resolve">Checks and request decisions</a></li><li><a href="#handoff">Payroll handoff and corrections</a></li>
+</ul></nav>
+<p class="legend">Ovals mark the start or an outcome. Diamonds ask a question. Dashed arrows show where a cutoff can go back.</p>
+<section id="overview" aria-labelledby="overview-heading">
+  <header class="section-head"><p class="kicker">01 / Overview</p><h2 id="overview-heading">The cutoff at a glance</h2></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="overview-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 490" role="img" aria-labelledby="attendance-flowchart-overview-title attendance-flowchart-overview-desc">
+      <title id="attendance-flowchart-overview-title">The cutoff at a glance</title>
+      <desc id="attendance-flowchart-overview-desc">Open Attendance with View access and select a payroll cutoff. If it is Open, record attendance, check missing times and decide requests, then send the cutoff for payroll review. Attendance is read-only once the cutoff leaves Open.</desc>
+      <defs><marker id="overview-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="490" class="paper"/>
+      <path d="M544 68 V100" class="connector" marker-end="url(#overview-arrow)"/>
+      <path d="M700 152 H800" class="connector" marker-end="url(#overview-arrow)"/><rect x="734.8" y="141" width="30.4" height="22" rx="3" class="label-bg"/><text x="750" y="156" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 204 V244" class="connector" marker-end="url(#overview-arrow)"/><rect x="525.2" y="212" width="37.6" height="22" rx="3" class="label-bg"/><text x="544" y="227" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 304 V340" class="connector" marker-end="url(#overview-arrow)"/>
+      <path d="M544 400 V436" class="connector" marker-end="url(#overview-arrow)"/>
+      <g><rect class="shape end" x="384" y="12" width="320" height="56" rx="28"/><text x="544" y="36" class="node-title" text-anchor="middle">Open Attendance</text><text x="544" y="57" class="node-copy" text-anchor="middle">Attendance View · current cutoff opens</text></g>
+      <g><polygon class="shape decision" points="544,100 700,152 544,204 388,152"/><text x="544" y="157" class="node-title" text-anchor="middle">Is the cutoff Open?</text></g>
+      <g><rect class="shape end" x="800" y="118" width="232" height="68" rx="34"/><text x="916" y="148" class="node-title" text-anchor="middle">View recorded attendance</text><text x="916" y="169" class="node-copy" text-anchor="middle">Attendance is read-only</text></g>
+      <g><rect class="shape step" x="374" y="244" width="340" height="60" rx="8"/><text x="544" y="270" class="node-title" text-anchor="middle">Record each employee’s day</text><text x="544" y="291" class="node-copy" text-anchor="middle">Employee sheet · CSV · terminal</text></g>
+      <g><rect class="shape step" x="374" y="340" width="340" height="60" rx="8"/><text x="544" y="366" class="node-title" text-anchor="middle">Check days and decide requests</text><text x="544" y="387" class="node-copy" text-anchor="middle">Needs a look · Ready for review</text></g>
+      <g><rect class="shape end" x="374" y="436" width="340" height="48" rx="24"/><text x="544" y="465" class="node-title" text-anchor="middle">Continue in Payroll</text></g>
+    </svg>
+  </div>
+  <dl class="notes"><div><dt>View access</dt><dd>Attendance opens on the current cutoff. You can choose another cutoff. If Payroll has no cutoffs, create one there first.</dd></div><div><dt>Permissions</dt><dd>Attendance Create enters days. Attendance Edit corrects and checks days. Attendance Approve decides requests. An admin cannot enter, check or decide their own attendance. Only the Super Admin can decide attendance for an employee who is also an admin.</dd></div></dl>
+</section>
+<section id="entry" aria-labelledby="entry-heading">
+  <header class="section-head"><p class="kicker">02 / Entry paths</p><h2 id="entry-heading">Record attendance</h2></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="entry-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 516" role="img" aria-labelledby="attendance-flowchart-entry-title attendance-flowchart-entry-desc">
+      <title id="attendance-flowchart-entry-title">Record attendance</title>
+      <desc id="attendance-flowchart-entry-desc">Three sources feed the employee day: manual entry, CSV and terminal. Validate manual times and CSV rows before saving. The terminal applies only eligible punches and keeps unusable punches with their reason.</desc>
+      <defs><marker id="entry-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="516" class="paper"/>
+      <path d="M544 64 V98" class="connector"/>
+      <path d="M544 98 H196 V142" class="connector" marker-end="url(#entry-arrow)"/>
+      <path d="M544 98 V142" class="connector" marker-end="url(#entry-arrow)"/>
+      <path d="M544 98 H892 V142" class="connector" marker-end="url(#entry-arrow)"/>
+      <path d="M196 222 V280" class="connector" marker-end="url(#entry-arrow)"/>
+      <path d="M544 222 V432" class="connector" marker-end="url(#entry-arrow)"/>
+      <path d="M892 222 V248" class="connector" marker-end="url(#entry-arrow)"/>
+      <path d="M892 352 V392" class="connector" marker-end="url(#entry-arrow)"/><rect x="876.8" y="361" width="30.4" height="22" rx="3" class="label-bg"/><text x="892" y="376" class="edge-label" text-anchor="middle">No</text>
+      <path d="M756 300 H720 V388 H632 V432" class="connector" marker-end="url(#entry-arrow)"/><rect x="700.2" y="321" width="37.6" height="22" rx="3" class="label-bg"/><text x="719" y="336" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M196 376 V400 H456 V432" class="connector" marker-end="url(#entry-arrow)"/>
+      <circle cx="544" cy="98" r="4" fill="#4b5563"/>
+      <g><rect class="shape end" x="402" y="16" width="284" height="48" rx="24"/><text x="544" y="45" class="node-title" text-anchor="middle">Record attendance</text></g>
+      <g><rect class="shape step" x="44" y="142" width="304" height="80" rx="8"/><text x="196" y="169" class="node-title" text-anchor="middle">Manual entry</text><text x="196" y="190" class="node-copy" text-anchor="middle">Pick the day and enter times on the sheet.</text><text x="196" y="208" class="node-copy" text-anchor="middle">Local test data can fill Present days.</text></g>
+      <g><rect class="shape step" x="392" y="142" width="304" height="80" rx="8"/><text x="544" y="169" class="node-title" text-anchor="middle">CSV import</text><text x="544" y="190" class="node-copy" text-anchor="middle">Preview and validate employee, date</text><text x="544" y="208" class="node-copy" text-anchor="middle">and times. Skip invalid or protected rows.</text></g>
+      <g><rect class="shape step" x="740" y="142" width="304" height="80" rx="8"/><text x="892" y="169" class="node-title" text-anchor="middle">Attendance terminal</text><text x="892" y="190" class="node-copy" text-anchor="middle">Match employee number digits to User ID.</text><text x="892" y="208" class="node-copy" text-anchor="middle">Keep each unique punch once.</text></g>
+      <g><rect class="shape step" x="44" y="280" width="304" height="96" rx="8"/><text x="196" y="306" class="node-title" text-anchor="middle">Save the employee sheet</text><text x="196" y="327" class="node-copy" text-anchor="middle">Save all changes together as Manual entry.</text><text x="196" y="345" class="node-copy" text-anchor="middle">Use the empty choice to archive a saved day.</text><text x="196" y="363" class="node-copy" text-anchor="middle">Cancel discards unsaved changes.</text></g>
+      <g><polygon class="shape decision" points="892,248 1028,300 892,352 756,300"/><text x="892" y="305" class="node-title" text-anchor="middle">Can this punch fill a time?</text></g>
+      <g><rect class="shape end" x="740" y="392" width="304" height="64" rx="32"/><text x="892" y="420" class="node-title" text-anchor="middle">Unused punches</text><text x="892" y="441" class="node-copy" text-anchor="middle">Keep the punch and the reason.</text></g>
+      <g><rect class="shape step" x="372" y="432" width="344" height="64" rx="8"/><text x="544" y="460" class="node-title" text-anchor="middle">One entry per employee per day</text><text x="544" y="481" class="node-copy" text-anchor="middle">CSV and terminal infer Present or Half day.</text></g>
+    </svg>
+  </div>
+  <dl class="notes"><div><dt>Office and field days</dt><dd>Office days use morning and afternoon sessions. Sheet users pick Present, Half day, Absent or an eligible leave or holiday. Field staff use one time in and one time out, with no meal break or late. The local test fill uses 07:30–15:30 for field staff.</dd></div><div><dt>Next day</dt><dd>On the sheet, tick Next day for a time out after midnight. It must be 07:00 or earlier and cannot overlap the next day’s first time in. CSV infers Next day from an earlier time out. For field staff, CSV uses morning_in and afternoon_out, with the two middle fields empty.</dd></div><div><dt>Punch windows</dt><dd>07:20–08:00 morning in · 12:00–12:15 morning out · 12:50–13:30 afternoon in · 17:00–17:15 afternoon out. Endpoints are inclusive to the minute. The earliest time in and latest time out count.</dd></div><div><dt>Protected entries</dt><dd>CSV can add days or update earlier imports. A punch can start a day or update a terminal-started day without replacing a typed time. Unknown User IDs, field staff, punches outside a window and cutoffs past Open go to Unused punches. The terminal never sets Next day.</dd></div></dl>
+</section>
+<section id="checks" aria-labelledby="checks-heading">
+  <header class="section-head"><p class="kicker">03 / Checks and decisions</p><h2 id="checks-heading">Clear the attendance blockers</h2></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="checks-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 510" role="img" aria-labelledby="attendance-flowchart-checks-title attendance-flowchart-checks-desc">
+      <title id="attendance-flowchart-checks-title">Clear the attendance blockers</title>
+      <desc id="attendance-flowchart-checks-desc">Check for incomplete Present days and waiting requests in parallel. Correct missing times or mark eligible days checked, and decide requests with Attendance Approve. Payroll review requires both checks to clear.</desc>
+      <defs><marker id="checks-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="510" class="paper"/>
+      <path d="M544 68 V102" class="connector"/>
+      <path d="M544 102 H288 V132" class="connector" marker-end="url(#checks-arrow)"/>
+      <path d="M544 102 H800 V132" class="connector" marker-end="url(#checks-arrow)"/>
+      <path d="M288 244 V296" class="connector" marker-end="url(#checks-arrow)"/><rect x="269.2" y="259" width="37.6" height="22" rx="3" class="label-bg"/><text x="288" y="274" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M800 244 V296" class="connector" marker-end="url(#checks-arrow)"/><rect x="781.2" y="259" width="37.6" height="22" rx="3" class="label-bg"/><text x="800" y="274" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M108 188 H56 V404 H544" class="connector"/><rect x="64.8" y="177" width="30.4" height="22" rx="3" class="label-bg"/><text x="80" y="192" class="edge-label" text-anchor="middle">No</text>
+      <path d="M980 188 H1032 V404 H544" class="connector"/><rect x="990.8" y="177" width="30.4" height="22" rx="3" class="label-bg"/><text x="1006" y="192" class="edge-label" text-anchor="middle">No</text>
+      <path d="M288 372 V404" class="connector"/>
+      <path d="M800 372 V404" class="connector"/>
+      <path d="M544 404 V444" class="connector" marker-end="url(#checks-arrow)"/>
+      <circle cx="544" cy="102" r="4" fill="#4b5563"/>
+      <circle cx="288" cy="404" r="4" fill="#4b5563"/><circle cx="544" cy="404" r="4" fill="#4b5563"/><circle cx="800" cy="404" r="4" fill="#4b5563"/>
+      <g><rect class="shape end" x="392" y="16" width="304" height="52" rx="26"/><text x="544" y="47" class="node-title" text-anchor="middle">Review each employee’s days</text></g>
+      <g><polygon class="shape decision" points="288,132 468,188 288,244 108,188"/><text x="288" y="184" class="node-title" text-anchor="middle">Needs a look?</text><text x="288" y="205" class="node-copy" text-anchor="middle">Unchecked missing time</text></g>
+      <g><polygon class="shape decision" points="800,132 980,188 800,244 620,188"/><text x="800" y="184" class="node-title" text-anchor="middle">Any requests still Waiting?</text><text x="800" y="205" class="node-copy" text-anchor="middle">Check Ready for review</text></g>
+      <g><rect class="shape step" x="96" y="296" width="384" height="76" rx="8"/><text x="288" y="321" class="node-title" text-anchor="middle">Resolve the missing time</text><text x="288" y="342" class="node-copy" text-anchor="middle">Attendance Edit enters the time or marks</text><text x="288" y="360" class="node-copy" text-anchor="middle">the Present day checked on the sheet.</text></g>
+      <g><rect class="shape step" x="608" y="296" width="384" height="76" rx="8"/><text x="800" y="321" class="node-title" text-anchor="middle">Decide each waiting request</text><text x="800" y="342" class="node-copy" text-anchor="middle">Attendance Approve confirms the decision.</text><text x="800" y="360" class="node-copy" text-anchor="middle">The history records who decided and when.</text></g>
+      <g><rect class="shape end" x="340" y="444" width="408" height="52" rx="26"/><text x="544" y="475" class="node-title" text-anchor="middle">Both clear → ready to send for review</text></g>
+    </svg>
+  </div>
+  <dl class="notes"><div><dt>Days with no entry</dt><dd>An empty past working day is a waiting absence if the employee was expected to work that day. Approving it saves Absent. Today and future dates are No entry yet. An empty rest day remains Rest day, a special non-working day remains Not worked, and a passed regular holiday is automatic on a working day.</dd></div><div><dt>Requests to decide</dt><dd>Half days, absences, leave other than maternity leave, overtime, late, undertime and work on a day off can wait for a decision. An incomplete Present day has no overtime request until the missing time is entered. Cash advance decisions stay with Payroll Approve.</dd></div><div><dt>Time decisions</dt><dd>The default grace period is 15 minutes per session. Excusing late or allowing undertime without deduction requires a reason. Rejecting work on a day off restores Rest day or Holiday as applicable.</dd></div><div><dt>Rejecting a day request</dt><dd>Choose Present, Half day or Absent as the replacement. A half day inferred from times can only be rejected as Absent. To make it Present, enter the other session’s times. The original request stays in the history.</dd></div><div><dt>Changes and undo</dt><dd>Changing attendance or times clears the check and prior decisions. Editing a note keeps them. Undo requires confirmation and is recorded in the history.</dd></div></dl>
+</section>
+<section id="payroll" aria-labelledby="payroll-heading">
+  <header class="section-head"><p class="kicker">04 / Payroll handoff</p><h2 id="payroll-heading">Send, approve and lock</h2></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="payroll-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 648" role="img" aria-labelledby="attendance-flowchart-payroll-title attendance-flowchart-payroll-desc">
+      <title id="attendance-flowchart-payroll-title">Send, approve and lock</title>
+      <desc id="attendance-flowchart-payroll-desc">Payroll Edit sends an Open cutoff for review after attendance checks and all waiting requests clear. In review is read-only for Attendance. Payroll Approve saves payslips when approval checks pass, then can lock the cutoff.</desc>
+      <defs><marker id="payroll-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="648" class="paper"/>
+      <path d="M544 68 V100" class="connector" marker-end="url(#payroll-arrow)"/>
+      <path d="M740 160 H788" class="connector" marker-end="url(#payroll-arrow)"/><rect x="748.8" y="149" width="30.4" height="22" rx="3" class="label-bg"/><text x="764" y="164" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 220 V264" class="connector" marker-end="url(#payroll-arrow)"/><rect x="525.2" y="231" width="37.6" height="22" rx="3" class="label-bg"/><text x="544" y="246" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 332 V368" class="connector" marker-end="url(#payroll-arrow)"/>
+      <path d="M740 424 H788" class="connector" marker-end="url(#payroll-arrow)"/><rect x="748.8" y="413" width="30.4" height="22" rx="3" class="label-bg"/><text x="764" y="428" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 480 V520" class="connector" marker-end="url(#payroll-arrow)"/><rect x="525.2" y="489" width="37.6" height="22" rx="3" class="label-bg"/><text x="544" y="504" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 576 V600" class="connector" marker-end="url(#payroll-arrow)"/>
+      <path d="M364 548 H248 V298 H364" class="connector return" marker-end="url(#payroll-arrow)"/><rect x="183.2" y="515" width="109.60000000000001" height="22" rx="3" class="label-bg"/><text x="238" y="530" class="edge-label" text-anchor="middle">Undo approval</text>
+      <path d="M364 288 H88 V40 H380" class="connector return" marker-end="url(#payroll-arrow)"/><rect x="18.799999999999997" y="143" width="138.4" height="22" rx="3" class="label-bg"/><text x="88" y="158" class="edge-label" text-anchor="middle">Send back to Open</text>
+      <g><rect class="shape end" x="380" y="12" width="328" height="56" rx="28"/><text x="544" y="36" class="node-title" text-anchor="middle">Open · Send for review</text><text x="544" y="57" class="node-copy" text-anchor="middle">Payroll Edit</text></g>
+      <g><polygon class="shape decision" points="544,100 740,160 544,220 348,160"/><text x="544" y="156" class="node-title" text-anchor="middle">Attendance and requests clear?</text><text x="544" y="177" class="node-copy" text-anchor="middle">No Needs a look, no waiting requests</text></g>
+      <g><rect class="shape step" x="788" y="124" width="280" height="72" rx="8"/><text x="928" y="147" class="node-title" text-anchor="middle">Stay Open</text><text x="928" y="168" class="node-copy" text-anchor="middle">Clear the blockers in Attendance</text><text x="928" y="186" class="node-copy" text-anchor="middle">or decide waiting cash advances.</text></g>
+      <g><rect class="shape step" x="364" y="264" width="360" height="68" rx="8"/><text x="544" y="294" class="node-title" text-anchor="middle">In review</text><text x="544" y="315" class="node-copy" text-anchor="middle">Attendance is read-only.</text></g>
+      <g><polygon class="shape decision" points="544,368 740,424 544,480 348,424"/><text x="544" y="420" class="node-title" text-anchor="middle">Do approval checks pass?</text><text x="544" y="441" class="node-copy" text-anchor="middle">Recheck waiting requests</text></g>
+      <g><rect class="shape step" x="788" y="388" width="280" height="72" rx="8"/><text x="928" y="411" class="node-title" text-anchor="middle">Stay In review</text><text x="928" y="432" class="node-copy" text-anchor="middle">Resolve payroll blockers or send back</text><text x="928" y="450" class="node-copy" text-anchor="middle">to Open if attendance needs changes.</text></g>
+      <g><rect class="shape step" x="364" y="520" width="360" height="56" rx="8"/><text x="544" y="544" class="node-title" text-anchor="middle">Approved · Save payslips</text><text x="544" y="565" class="node-copy" text-anchor="middle">Payroll Approve</text></g>
+      <g><rect class="shape end" x="364" y="600" width="360" height="40" rx="20"/><text x="544" y="625" class="node-title" text-anchor="middle">Locked · Payroll Approve</text></g>
+    </svg>
+  </div>
+  <dl class="notes"><div><dt>Return for corrections</dt><dd>Payroll Edit can send In review back to Open with a reason, which restores attendance editing. Payroll Approve can undo approval with a reason, which returns the cutoff to In review.</dd></div><div><dt>Approval and lock</dt><dd>Payroll checks whether the pay day is still valid before sending for review. At approval, there must be payslips and no approval blockers. The database checks for new waiting requests again and saves the payslips in one transaction. Once Locked, corrections go in adjustments on a later cutoff.</dd></div></dl>
+</section>
+<div class="chapter" id="capture">
+  <h2>Capture and import</h2>
+  <nav aria-label="Capture and import"><ul role="list">
+    <li><a href="#terminal-receive">Receive a terminal batch</a></li>
+    <li><a href="#terminal-place">Decide whether a punch counts</a></li>
+    <li><a href="#terminal-write">Apply a punch without replacing a typed time</a></li>
+    <li><a href="#csv-preview">Preview a CSV import</a></li>
+    <li><a href="#csv-save">Write the valid CSV rows</a></li>
+  </ul></nav>
+  <section id="terminal-receive" aria-labelledby="terminal-receive-heading">
+  <header class="section-head"><p class="kicker">05 / Terminal capture</p><h3 id="terminal-receive-heading">Receive a terminal batch</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="terminal-receive-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-terminal-receive-title attendance-flowchart-terminal-receive-desc">
+      <title id="attendance-flowchart-terminal-receive-title">Receive a terminal batch</title>
+      <desc id="attendance-flowchart-terminal-receive-desc">Terminal sends attendance logs. The device uses Manila time. Recognized terminal? No: Refuse the request. Only configured devices can send. Yes: continue below. Attendance log batch? No: Acknowledge and ignore. User, photo and operation logs are skipped. Yes: continue below. Parse each punch. Read User ID, date and clock time. Skip lines without a readable punch. Any valid punches? No: Reply OK with zero punches. Yes: continue below. Pass punches to the attendance database. If saving fails, the terminal can retry.</desc>
+      <defs><marker id="terminal-receive-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#terminal-receive-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#terminal-receive-arrow)"/><rect class="label-bg" x="527.35" y="205" width="33.3" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#terminal-receive-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 310 V355" class="connector" marker-end="url(#terminal-receive-arrow)"/><rect class="label-bg" x="527.35" y="321.5" width="33.3" height="22" rx="3"/><text x="544" y="336.5" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#terminal-receive-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 425 V470" class="connector" marker-end="url(#terminal-receive-arrow)"/>
+      <path d="M544 542 V592" class="connector" marker-end="url(#terminal-receive-arrow)"/><rect class="label-bg" x="527.35" y="556" width="33.3" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#terminal-receive-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="38" class="node-title" text-anchor="middle">Terminal sends attendance logs</text><text x="544" y="59" class="node-copy" text-anchor="middle">The device uses Manila time.</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Recognized terminal?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Refuse the request</text><text x="920" y="175" class="node-copy" text-anchor="middle">Only configured devices can send.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Attendance log batch?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Acknowledge and ignore</text><text x="920" y="291" class="node-copy" text-anchor="middle">User, photo and operation logs are skipped.</text></g>
+      <g><rect class="shape step" x="340" y="355" width="408" height="70" rx="8"/><text x="544" y="377" class="node-title" text-anchor="middle">Parse each punch</text><text x="544" y="398" class="node-copy" text-anchor="middle">Read User ID, date and clock time.</text><text x="544" y="416" class="node-copy" text-anchor="middle">Skip lines without a readable punch.</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Any valid punches?</text></g>
+      <g><rect class="shape step" x="772" y="482" width="296" height="48" rx="8"/><text x="920" y="511" class="node-title" text-anchor="middle">Reply OK with zero punches</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Pass punches to the attendance database</text><text x="544" y="639" class="node-copy" text-anchor="middle">If saving fails, the terminal can retry.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>What the server uses</dt><dd>It takes the User ID and timestamp from the attendance log. It ignores the terminal’s in or out state and does not keep face photos.</dd></div>
+    <div><dt>When hardware is live</dt><dd>This is the path implemented in the repository. The project schedules hardware rollout after the website.</dd></div>
+  </dl>
+</section>
+  <section id="terminal-place" aria-labelledby="terminal-place-heading">
+  <header class="section-head"><p class="kicker">06 / Terminal placement</p><h3 id="terminal-place-heading">Decide whether a punch counts</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="terminal-place-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-terminal-place-title attendance-flowchart-terminal-place-desc">
+      <title id="attendance-flowchart-terminal-place-title">Decide whether a punch counts</title>
+      <desc id="attendance-flowchart-terminal-place-desc">Check a parsed punch First copy of this punch? No: Ignore the duplicate. Keep the first copy. Yes: continue below. Known office employee? No: Keep as unused. Unknown User ID or Field staff. Yes: continue below. Inside a punch window? No: Keep as unused. Outside the punch windows. Yes: continue below. Day in an Open cutoff? No: Keep as unused. The day’s cutoff is past Open. Yes: continue below. Check the existing attendance day. See how a punch fills a time below.</desc>
+      <defs><marker id="terminal-place-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#terminal-place-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#terminal-place-arrow)"/><rect class="label-bg" x="527.35" y="205" width="33.3" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#terminal-place-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 310 V354" class="connector" marker-end="url(#terminal-place-arrow)"/><rect class="label-bg" x="527.35" y="321" width="33.3" height="22" rx="3"/><text x="544" y="336" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#terminal-place-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 426 V470" class="connector" marker-end="url(#terminal-place-arrow)"/><rect class="label-bg" x="527.35" y="437" width="33.3" height="22" rx="3"/><text x="544" y="452" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 390 H772" class="connector" marker-end="url(#terminal-place-arrow)"/><text x="748" y="382" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 542 V592" class="connector" marker-end="url(#terminal-place-arrow)"/><rect class="label-bg" x="527.35" y="556" width="33.3" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#terminal-place-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">Check a parsed punch</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">First copy of this punch?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Ignore the duplicate</text><text x="920" y="175" class="node-copy" text-anchor="middle">Keep the first copy.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Known office employee?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Keep as unused</text><text x="920" y="291" class="node-copy" text-anchor="middle">Unknown User ID or Field staff.</text></g>
+      <g><polygon class="shape decision" points="544,354 724,390 544,426 364,390"/><text x="544" y="395" class="node-title" text-anchor="middle">Inside a punch window?</text></g>
+      <g><rect class="shape step" x="772" y="358" width="296" height="64" rx="8"/><text x="920" y="386" class="node-title" text-anchor="middle">Keep as unused</text><text x="920" y="407" class="node-copy" text-anchor="middle">Outside the punch windows.</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Day in an Open cutoff?</text></g>
+      <g><rect class="shape step" x="772" y="474" width="296" height="64" rx="8"/><text x="920" y="502" class="node-title" text-anchor="middle">Keep as unused</text><text x="920" y="523" class="node-copy" text-anchor="middle">The day’s cutoff is past Open.</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Check the existing attendance day</text><text x="544" y="639" class="node-copy" text-anchor="middle">See how a punch fills a time below.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Matching</dt><dd>Duplicates use the device, User ID, date and time. The terminal User ID is the digits of the employee number. AEP-2019-001 becomes 2019001.</dd></div>
+    <div><dt>Morning windows</dt><dd>Time in 07:20–08:00. Time out 12:00–12:15. Both ends count to the minute.</dd></div>
+    <div><dt>Afternoon windows</dt><dd>Time in 12:50–13:30. Time out 17:00–17:15. Both ends count to the minute.</dd></div>
+    <div><dt>Unused punches</dt><dd>Attendance View can inspect the date, time, employee or User ID, and reason. The list is read-only. Correct the day on the employee sheet if needed.</dd></div>
+  </dl>
+</section>
+  <section id="terminal-write" aria-labelledby="terminal-write-heading">
+  <header class="section-head"><p class="kicker">07 / Terminal placement</p><h3 id="terminal-write-heading">Apply a punch without replacing a typed time</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="terminal-write-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-terminal-write-title attendance-flowchart-terminal-write-desc">
+      <title id="attendance-flowchart-terminal-write-title">Apply a punch without replacing a typed time</title>
+      <desc id="attendance-flowchart-terminal-write-desc">Load the employee’s day Attendance day already exists? No: Start a terminal day. Use the punch to fill its time. Yes: continue below. Did a terminal punch start it? No: Keep the punch unused. The existing day was entered or imported. Yes: continue below. Was this time typed by hand? Yes: Keep the punch unused. Leave the typed time in place. No: continue below. Choose the time for the window. Keep the earliest time in or latest time out. Record the punch as used. Save the selected time if it changed.</desc>
+      <defs><marker id="terminal-write-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#terminal-write-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#terminal-write-arrow)"/><rect class="label-bg" x="527.35" y="205" width="33.3" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#terminal-write-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 310 V354" class="connector" marker-end="url(#terminal-write-arrow)"/><rect class="label-bg" x="527.35" y="321" width="33.3" height="22" rx="3"/><text x="544" y="336" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#terminal-write-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 426 V471" class="connector" marker-end="url(#terminal-write-arrow)"/><rect class="label-bg" x="530.9" y="437.5" width="26.2" height="22" rx="3"/><text x="544" y="452.5" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 390 H772" class="connector" marker-end="url(#terminal-write-arrow)"/><text x="748" y="382" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 541 V592" class="connector" marker-end="url(#terminal-write-arrow)"/>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">Load the employee’s day</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Attendance day already exists?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Start a terminal day</text><text x="920" y="175" class="node-copy" text-anchor="middle">Use the punch to fill its time.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Did a terminal punch start it?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Keep the punch unused</text><text x="920" y="291" class="node-copy" text-anchor="middle">The existing day was entered or imported.</text></g>
+      <g><polygon class="shape decision" points="544,354 724,390 544,426 364,390"/><text x="544" y="395" class="node-title" text-anchor="middle">Was this time typed by hand?</text></g>
+      <g><rect class="shape step" x="772" y="358" width="296" height="64" rx="8"/><text x="920" y="386" class="node-title" text-anchor="middle">Keep the punch unused</text><text x="920" y="407" class="node-copy" text-anchor="middle">Leave the typed time in place.</text></g>
+      <g><rect class="shape step" x="340" y="471" width="408" height="70" rx="8"/><text x="544" y="502" class="node-title" text-anchor="middle">Choose the time for the window</text><text x="544" y="523" class="node-copy" text-anchor="middle">Keep the earliest time in or latest time out.</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Record the punch as used</text><text x="544" y="639" class="node-copy" text-anchor="middle">Save the selected time if it changed.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Terminal-started days</dt><dd>A terminal punch can fill an empty time on a day the terminal already started, even after an admin edited another time on the sheet.</dd></div>
+    <div><dt>Use the sheet for exceptions</dt><dd>A punch outside the windows will not record a late arrival, an early departure or overtime. Enter those times by hand. Use the sheet or CSV for a Next day time out.</dd></div>
+    <div><dt>What counts as a session</dt><dd>One complete office session and no times in the other becomes Half day. A single punch or any times across both sessions keep the day Present, which can have missing times.</dd></div>
+  </dl>
+</section>
+  <section id="csv-preview" aria-labelledby="csv-preview-heading">
+  <header class="section-head"><p class="kicker">08 / CSV validation</p><h3 id="csv-preview-heading">Preview a CSV import</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="csv-preview-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-csv-preview-title attendance-flowchart-csv-preview-desc">
+      <title id="attendance-flowchart-csv-preview-title">Preview a CSV import</title>
+      <desc id="attendance-flowchart-csv-preview-desc">Open Import CSV. Requires an Open cutoff and Attendance Create. File and headers readable? No: Show a file problem. Fix the file and upload again. Yes: continue below. Normalize dates and times. Read the four session columns separately. Row passes preview checks? No: Show the row problem. Leave that row out of the import. Yes: continue below. Show the row as ready. Label Field day and Next day when they apply. Submit ready rows. Nothing is submitted if no rows are ready.</desc>
+      <defs><marker id="csv-preview-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#csv-preview-arrow)"/>
+      <path d="M544 194 V239" class="connector" marker-end="url(#csv-preview-arrow)"/><rect class="label-bg" x="527.35" y="205.5" width="33.3" height="22" rx="3"/><text x="544" y="220.5" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#csv-preview-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 309 V354" class="connector" marker-end="url(#csv-preview-arrow)"/>
+      <path d="M544 426 V471" class="connector" marker-end="url(#csv-preview-arrow)"/><rect class="label-bg" x="527.35" y="437.5" width="33.3" height="22" rx="3"/><text x="544" y="452.5" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 390 H772" class="connector" marker-end="url(#csv-preview-arrow)"/><text x="748" y="382" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 541 V592" class="connector" marker-end="url(#csv-preview-arrow)"/>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="38" class="node-title" text-anchor="middle">Open Import CSV</text><text x="544" y="59" class="node-copy" text-anchor="middle">Requires an Open cutoff and Attendance Create.</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">File and headers readable?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Show a file problem</text><text x="920" y="175" class="node-copy" text-anchor="middle">Fix the file and upload again.</text></g>
+      <g><rect class="shape step" x="340" y="239" width="408" height="70" rx="8"/><text x="544" y="270" class="node-title" text-anchor="middle">Normalize dates and times</text><text x="544" y="291" class="node-copy" text-anchor="middle">Read the four session columns separately.</text></g>
+      <g><polygon class="shape decision" points="544,354 724,390 544,426 364,390"/><text x="544" y="395" class="node-title" text-anchor="middle">Row passes preview checks?</text></g>
+      <g><rect class="shape step" x="772" y="358" width="296" height="64" rx="8"/><text x="920" y="386" class="node-title" text-anchor="middle">Show the row problem</text><text x="920" y="407" class="node-copy" text-anchor="middle">Leave that row out of the import.</text></g>
+      <g><rect class="shape step" x="340" y="471" width="408" height="70" rx="8"/><text x="544" y="502" class="node-title" text-anchor="middle">Show the row as ready</text><text x="544" y="523" class="node-copy" text-anchor="middle">Label Field day and Next day when they apply.</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Submit ready rows</text><text x="544" y="639" class="node-copy" text-anchor="middle">Nothing is submitted if no rows are ready.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Columns</dt><dd>Use employee_no, date, morning_in, morning_out, afternoon_in and afternoon_out. The preview accepts YYYY-MM-DD or month/day/year and recognizes AM and PM times. Change old time_in and time_out files to the session format.</dd></div>
+    <div><dt>Office rows</dt><dd>Leave one session empty for Half day. Morning time out must be after time in. An afternoon time out earlier than time in infers Next day. Time out equal to time in is invalid.</dd></div>
+    <div><dt>Field rows</dt><dd>Put Time in in morning_in and Time out in afternoon_out. Leave morning_out and afternoon_in empty. An inferred next day time out must be 07:00 or earlier.</dd></div>
+    <div><dt>Preview scope</dt><dd>The preview catches unreadable fields, dates outside the cutoff and time rules it can check from the file. Employee matching, duplicates and protected days are also checked on the server.</dd></div>
+  </dl>
+</section>
+  <section id="csv-save" aria-labelledby="csv-save-heading">
+  <header class="section-head"><p class="kicker">09 / CSV validation</p><h3 id="csv-save-heading">Write the valid CSV rows</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="csv-save-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 558" role="img" aria-labelledby="attendance-flowchart-csv-save-title attendance-flowchart-csv-save-desc">
+      <title id="attendance-flowchart-csv-save-title">Write the valid CSV rows</title>
+      <desc id="attendance-flowchart-csv-save-desc">Receive the ready rows. The server accepts at most 5,000 per import. Valid row for this cutoff? No: Report what failed. Invalid data or unknown employee. Yes: continue below. Own day or repeated CSV row? Yes: Skip the row. Show a reason in the import result. No: continue below. Which attendance entry exists? None: Add an Imported day. CSV: Update that Imported day. Other source: continue below. Keep the existing day. Manual and terminal days are preserved.</desc>
+      <defs><marker id="csv-save-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="558" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#csv-save-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#csv-save-arrow)"/><rect class="label-bg" x="527.35" y="205" width="33.3" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#csv-save-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 310 V354" class="connector" marker-end="url(#csv-save-arrow)"/><rect class="label-bg" x="530.9" y="321" width="26.2" height="22" rx="3"/><text x="544" y="336" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#csv-save-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 426 V476" class="connector" marker-end="url(#csv-save-arrow)"/><rect class="label-bg" x="495.4" y="440" width="97.19999999999999" height="22" rx="3"/><text x="544" y="455" class="edge-label" text-anchor="middle">Other source</text>
+      <path d="M724 390 H772" class="connector" marker-end="url(#csv-save-arrow)"/><text x="748" y="382" class="edge-label" text-anchor="middle">None</text>
+      <path d="M364 390 H316" class="connector" marker-end="url(#csv-save-arrow)"/><text x="340" y="382" class="edge-label" text-anchor="middle">CSV</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="38" class="node-title" text-anchor="middle">Receive the ready rows</text><text x="544" y="59" class="node-copy" text-anchor="middle">The server accepts at most 5,000 per import.</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Valid row for this cutoff?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Report what failed</text><text x="920" y="175" class="node-copy" text-anchor="middle">Invalid data or unknown employee.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Own day or repeated CSV row?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Skip the row</text><text x="920" y="291" class="node-copy" text-anchor="middle">Show a reason in the import result.</text></g>
+      <g><polygon class="shape decision" points="544,354 724,390 544,426 364,390"/><text x="544" y="395" class="node-title" text-anchor="middle">Which attendance entry exists?</text></g>
+      <g><rect class="shape step" x="772" y="366" width="296" height="48" rx="8"/><text x="920" y="395" class="node-title" text-anchor="middle">Add an Imported day</text></g>
+      <g><rect class="shape step" x="20" y="366" width="296" height="48" rx="8"/><text x="168" y="395" class="node-title" text-anchor="middle">Update that Imported day</text></g>
+      <g><rect class="shape end" x="340" y="476" width="408" height="60" rx="30"/><text x="544" y="502" class="node-title" text-anchor="middle">Keep the existing day</text><text x="544" y="523" class="node-copy" text-anchor="middle">Manual and terminal days are preserved.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Write permissions</dt><dd>The server rechecks the cutoff, employee, row shape and time rules. The database requires the cutoff to remain Open. If the write fails, the import reports the error.</dd></div>
+    <div><dt>Import result</dt><dd>The result shows new days, updated days and reasons for skipped rows. The preview separately reports the rows with problems that were left out.</dd></div>
+    <div><dt>Classification</dt><dd>An office row with exactly one complete session and no times in the other becomes Half day. A two-time field import becomes Present. A saved imported field day keeps its field-day designation when reimported.</dd></div>
+  </dl>
+</section>
+  <p class="back"><a href="#contents">Back to contents</a></p>
+</div>
+<div class="chapter" id="employee-day">
+  <h2>Employee day and calendar</h2>
+  <nav aria-label="Employee day and calendar"><ul role="list">
+    <li><a href="#access-detail">Choose the cutoff and employee</a></li>
+    <li><a href="#calendar-detail">Read a day with no attendance entry</a></li>
+    <li><a href="#sheet-detail">Edit and save an employee’s sheet</a></li>
+    <li><a href="#time-validation">Validate office, field and Next day times</a></li>
+  </ul></nav>
+  <section id="access-detail" aria-labelledby="access-detail-heading">
+  <header class="section-head"><p class="kicker">10 / Access and visibility</p><h3 id="access-detail-heading">Choose the cutoff and employee</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="access-detail-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-access-detail-title attendance-flowchart-access-detail-desc">
+      <title id="attendance-flowchart-access-detail-title">Choose the cutoff and employee</title>
+      <desc id="attendance-flowchart-access-detail-desc">Open Attendance from the navigation Has Attendance View? No: Show access message. Ask the Super Admin for access. Yes: continue below. Is a cutoff available? No: No cutoffs yet. Create one in Payroll. Yes: continue below. Open current cutoff or switch cutoffs. Choose an employee from the attendance list. Open and someone else’s day? No: Open the sheet read-only. Yes: continue below. Show actions allowed by permissions. Create, Edit and Approve are separate.</desc>
+      <defs><marker id="access-detail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#access-detail-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#access-detail-arrow)"/><rect class="label-bg" x="527.35" y="205" width="33.3" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#access-detail-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 310 V355" class="connector" marker-end="url(#access-detail-arrow)"/><rect class="label-bg" x="527.35" y="321.5" width="33.3" height="22" rx="3"/><text x="544" y="336.5" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#access-detail-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 425 V470" class="connector" marker-end="url(#access-detail-arrow)"/>
+      <path d="M544 542 V592" class="connector" marker-end="url(#access-detail-arrow)"/><rect class="label-bg" x="527.35" y="556" width="33.3" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#access-detail-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">Open Attendance from the navigation</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Has Attendance View?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Show access message</text><text x="920" y="175" class="node-copy" text-anchor="middle">Ask the Super Admin for access.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Is a cutoff available?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">No cutoffs yet</text><text x="920" y="291" class="node-copy" text-anchor="middle">Create one in Payroll.</text></g>
+      <g><rect class="shape step" x="340" y="355" width="408" height="70" rx="8"/><text x="544" y="386" class="node-title" text-anchor="middle">Open current cutoff or switch cutoffs</text><text x="544" y="407" class="node-copy" text-anchor="middle">Choose an employee from the attendance list.</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Open and someone else’s day?</text></g>
+      <g><rect class="shape step" x="772" y="482" width="296" height="48" rx="8"/><text x="920" y="511" class="node-title" text-anchor="middle">Open the sheet read-only</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Show actions allowed by permissions</text><text x="544" y="639" class="node-copy" text-anchor="middle">Create, Edit and Approve are separate.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Employee list</dt><dd>Attendance includes employees who are not separated. A separated employee can remain on the list while there are relevant saved days or a cash advance that was not rejected.</dd></div>
+    <div><dt>Cutoff summary</dt><dd>The cutoff page shows the day’s arrivals, arrivals across working days, and a Ready for review list. The list links to employee sheets and can filter to people who need attention.</dd></div>
+    <div><dt>Own record</dt><dd>No admin can enter, correct, check or decide their own attendance. Only a Super Admin may decide someone else’s attendance when that employee also has an admin account.</dd></div>
+    <div><dt>Permissions in practice</dt><dd>Attendance Create exposes entry and CSV import. Attendance Edit exposes corrections and Mark as checked. The current sheet save uses one batch upsert, which also requires Create.</dd></div>
+  </dl>
+</section>
+  <section id="calendar-detail" aria-labelledby="calendar-detail-heading">
+  <header class="section-head"><p class="kicker">11 / Calendar treatment</p><h3 id="calendar-detail-heading">Read a day with no attendance entry</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="calendar-detail-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-calendar-detail-title attendance-flowchart-calendar-detail-desc">
+      <title id="attendance-flowchart-calendar-detail-title">Read a day with no attendance entry</title>
+      <desc id="attendance-flowchart-calendar-detail-desc">No saved attendance for this employee and date Regular holiday? Yes: Check holiday eligibility. A passed holiday may appear as Automatic. No: continue below. Rest day? Yes: Show Rest day. No entry or pay just for the empty day. No: continue below. Special non-working day? Yes: Show Not worked. No entry, pay or absence. No: continue below. Past expected workday? No: Show No entry yet. Today and later do not count as absent. Yes: continue below. Show a waiting absence. Approve to save Absent, or enter what happened.</desc>
+      <defs><marker id="calendar-detail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#calendar-detail-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#calendar-detail-arrow)"/><rect class="label-bg" x="530.9" y="205" width="26.2" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#calendar-detail-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 310 V354" class="connector" marker-end="url(#calendar-detail-arrow)"/><rect class="label-bg" x="530.9" y="321" width="26.2" height="22" rx="3"/><text x="544" y="336" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#calendar-detail-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 426 V470" class="connector" marker-end="url(#calendar-detail-arrow)"/><rect class="label-bg" x="530.9" y="437" width="26.2" height="22" rx="3"/><text x="544" y="452" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 390 H772" class="connector" marker-end="url(#calendar-detail-arrow)"/><text x="748" y="382" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 542 V592" class="connector" marker-end="url(#calendar-detail-arrow)"/><rect class="label-bg" x="527.35" y="556" width="33.3" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#calendar-detail-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">No saved attendance for this employee and date</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Regular holiday?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Check holiday eligibility</text><text x="920" y="175" class="node-copy" text-anchor="middle">A passed holiday may appear as Automatic.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Rest day?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Show Rest day</text><text x="920" y="291" class="node-copy" text-anchor="middle">No entry or pay just for the empty day.</text></g>
+      <g><polygon class="shape decision" points="544,354 724,390 544,426 364,390"/><text x="544" y="395" class="node-title" text-anchor="middle">Special non-working day?</text></g>
+      <g><rect class="shape step" x="772" y="358" width="296" height="64" rx="8"/><text x="920" y="386" class="node-title" text-anchor="middle">Show Not worked</text><text x="920" y="407" class="node-copy" text-anchor="middle">No entry, pay or absence.</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Past expected workday?</text></g>
+      <g><rect class="shape step" x="772" y="474" width="296" height="64" rx="8"/><text x="920" y="502" class="node-title" text-anchor="middle">Show No entry yet</text><text x="920" y="523" class="node-copy" text-anchor="middle">Today and later do not count as absent.</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Show a waiting absence</text><text x="544" y="639" class="node-copy" text-anchor="middle">Approve to save Absent, or enter what happened.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Working dates</dt><dd>A special working day follows the working-day rules. Past empty working days become waiting absences only for someone expected to work on that date. Use the employee’s hire and last work dates to check whether they were expected. The cutoff uses Manila dates.</dd></div>
+    <div><dt>Regular holiday check</dt><dd>For an unworked regular holiday, look back past rest days and unworked holidays. On the preceding working day, a saved Absent can block holiday pay. A worked day or leave does not. The lookup can go into the previous cutoff.</dd></div>
+    <div><dt>Regular holiday limits</dt><dd>Hire and separation dates apply. An unworked holiday in a maternity leave period is handled through that period. A manual Holiday entry is also checked against the absence rule.</dd></div>
+    <div><dt>Rest day and holiday together</dt><dd>The date shows both facts. A regular holiday on a rest day can still offer the Holiday choice. Rest day is the empty choice when the day does not already show Automatic Holiday. Work on either can create a Day off work request.</dd></div>
+  </dl>
+</section>
+  <section id="sheet-detail" aria-labelledby="sheet-detail-heading">
+  <header class="section-head"><p class="kicker">12 / Manual entry</p><h3 id="sheet-detail-heading">Edit and save an employee’s sheet</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="sheet-detail-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-sheet-detail-title attendance-flowchart-sheet-detail-desc">
+      <title id="attendance-flowchart-sheet-detail-title">Edit and save an employee’s sheet</title>
+      <desc id="attendance-flowchart-sheet-detail-desc">Open the day editor. Pick a status, enter times and add a note if needed. Present or Half day? No: Leave the times empty. Non-work statuses lock the time fields. Yes: continue below. Enter the time fields for the day. Office sessions or one pair for a field day. Apply the day change. The change is pending in the sheet. Save changed days? No: Cancel or keep editing. Sheet Cancel restores the saved days. Yes: continue below. Save the changed days together. A validation failure leaves the batch unsaved.</desc>
+      <defs><marker id="sheet-detail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#sheet-detail-arrow)"/>
+      <path d="M544 194 V239" class="connector" marker-end="url(#sheet-detail-arrow)"/><rect class="label-bg" x="527.35" y="205.5" width="33.3" height="22" rx="3"/><text x="544" y="220.5" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M364 158 H316" class="connector" marker-end="url(#sheet-detail-arrow)"/><text x="340" y="150" class="edge-label" text-anchor="middle">No</text>
+      <path d="M168 190 V390 H340" class="connector" marker-end="url(#sheet-detail-arrow)"/>
+      <path d="M544 309 V355" class="connector" marker-end="url(#sheet-detail-arrow)"/>
+      <path d="M544 425 V470" class="connector" marker-end="url(#sheet-detail-arrow)"/>
+      <path d="M544 542 V592" class="connector" marker-end="url(#sheet-detail-arrow)"/><rect class="label-bg" x="527.35" y="556" width="33.3" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#sheet-detail-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="38" class="node-title" text-anchor="middle">Open the day editor</text><text x="544" y="59" class="node-copy" text-anchor="middle">Pick a status, enter times and add a note if needed.</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Present or Half day?</text></g>
+      <g><rect class="shape step" x="20" y="126" width="296" height="64" rx="8"/><text x="168" y="154" class="node-title" text-anchor="middle">Leave the times empty</text><text x="168" y="175" class="node-copy" text-anchor="middle">Non-work statuses lock the time fields.</text></g>
+      <g><rect class="shape step" x="340" y="239" width="408" height="70" rx="8"/><text x="544" y="270" class="node-title" text-anchor="middle">Enter the time fields for the day</text><text x="544" y="291" class="node-copy" text-anchor="middle">Office sessions or one pair for a field day.</text></g>
+      <g><rect class="shape step" x="340" y="355" width="408" height="70" rx="8"/><text x="544" y="386" class="node-title" text-anchor="middle">Apply the day change</text><text x="544" y="407" class="node-copy" text-anchor="middle">The change is pending in the sheet.</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Save changed days?</text></g>
+      <g><rect class="shape step" x="772" y="474" width="296" height="64" rx="8"/><text x="920" y="502" class="node-title" text-anchor="middle">Cancel or keep editing</text><text x="920" y="523" class="node-copy" text-anchor="middle">Sheet Cancel restores the saved days.</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Save the changed days together</text><text x="544" y="639" class="node-copy" text-anchor="middle">A validation failure leaves the batch unsaved.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Day and sheet controls</dt><dd>Apply changes or Close keeps an edit in the pending sheet. Cancel or Escape in the day editor restores that day’s state at opening. Save commits the sheet. Choosing the empty status archives an existing day when saved.</dd></div>
+    <div><dt>Status choices</dt><dd>On working days, the choices include Present, Half day, Absent and eligible leave. Rest days and special non-working days offer worked choices and their empty state. Holiday is available only on a regular holiday.</dd></div>
+    <div><dt>Leave</dt><dd>Annual and sick leave require eligibility, available balance and confirmation. Statutory options have their own eligibility rules. Maternity leave days come from the employee’s maternity period.</dd></div>
+    <div><dt>Local test data</dt><dd>Fill in present days is limited to the local test database. It fills past working days with no entry, skips existing days and the admin’s own days, and uses 07:30–15:30 for field staff.</dd></div>
+  </dl>
+</section>
+  <section id="time-validation" aria-labelledby="time-validation-heading">
+  <header class="section-head"><p class="kicker">13 / Manual entry</p><h3 id="time-validation-heading">Validate office, field and Next day times</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="time-validation-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-time-validation-title attendance-flowchart-time-validation-desc">
+      <title id="attendance-flowchart-time-validation-title">Validate office, field and Next day times</title>
+      <desc id="attendance-flowchart-time-validation-desc">Check times on a worked day Field day? Yes: Use one time in and out. Time in can be any time on that date. No: continue below. Half day uses both sessions? Yes: Refuse the save. Clear the unused session or pick Present. No: continue below. Check the time in and out for each session. Morning out must follow morning in. Does out fall after midnight? No: Use same-date time out. When both times exist, out follows in. Yes: continue below. Use Next day on the last time out. Must be 07:00 or earlier and avoid overlap.</desc>
+      <defs><marker id="time-validation-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#time-validation-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#time-validation-arrow)"/><rect class="label-bg" x="530.9" y="205" width="26.2" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">No</text>
+      <path d="M364 158 H316" class="connector" marker-end="url(#time-validation-arrow)"/><text x="340" y="150" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M168 190 V506 H364" class="connector" marker-end="url(#time-validation-arrow)"/>
+      <path d="M544 310 V355" class="connector" marker-end="url(#time-validation-arrow)"/><rect class="label-bg" x="530.9" y="321.5" width="26.2" height="22" rx="3"/><text x="544" y="336.5" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#time-validation-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 425 V470" class="connector" marker-end="url(#time-validation-arrow)"/>
+      <path d="M544 542 V592" class="connector" marker-end="url(#time-validation-arrow)"/><rect class="label-bg" x="527.35" y="556" width="33.3" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#time-validation-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">Check times on a worked day</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Field day?</text></g>
+      <g><rect class="shape step" x="20" y="126" width="296" height="64" rx="8"/><text x="168" y="154" class="node-title" text-anchor="middle">Use one time in and out</text><text x="168" y="175" class="node-copy" text-anchor="middle">Time in can be any time on that date.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Half day uses both sessions?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Refuse the save</text><text x="920" y="291" class="node-copy" text-anchor="middle">Clear the unused session or pick Present.</text></g>
+      <g><rect class="shape step" x="340" y="355" width="408" height="70" rx="8"/><text x="544" y="386" class="node-title" text-anchor="middle">Check the time in and out for each session</text><text x="544" y="407" class="node-copy" text-anchor="middle">Morning out must follow morning in.</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Does out fall after midnight?</text></g>
+      <g><rect class="shape step" x="772" y="474" width="296" height="64" rx="8"/><text x="920" y="502" class="node-title" text-anchor="middle">Use same-date time out</text><text x="920" y="523" class="node-copy" text-anchor="middle">When both times exist, out follows in.</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Use Next day on the last time out</text><text x="544" y="639" class="node-copy" text-anchor="middle">Must be 07:00 or earlier and avoid overlap.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Office day</dt><dd>Present means the whole day, with morning in, morning out, afternoon in and afternoon out. Half day uses one session. Missing Present times can be saved for review.</dd></div>
+    <div><dt>Field day</dt><dd>There is one continuous pair with no meal break or terminal punch windows. The saved field-day flag stays even if the employee’s designation or the attendance mark changes.</dd></div>
+    <div><dt>After midnight</dt><dd>Only the afternoon out or a field day’s single out can use Next day. The out clock time must be no later than its in clock time and cannot run past the next day’s first time in. The entry stays on its start date.</dd></div>
+    <div><dt>Examples</dt><dd>Office 13:00 to 02:00 is valid with Next day if it does not overlap the next day. A Next day time out of 07:01 is refused. A 16:00–00:30 field day has one pair and no late time.</dd></div>
+  </dl>
+</section>
+  <p class="back"><a href="#contents">Back to contents</a></p>
+</div>
+<div class="chapter" id="resolve">
+  <h2>Checks and request decisions</h2>
+  <nav aria-label="Checks and request decisions"><ul role="list">
+    <li><a href="#flags-detail">Separate day flags from waiting requests</a></li>
+    <li><a href="#day-request">Decide absence, Half day, leave or day-off work</a></li>
+    <li><a href="#late-detail">Calculate and decide late or undertime</a></li>
+    <li><a href="#overtime-detail">Calculate and decide overtime</a></li>
+  </ul></nav>
+  <section id="flags-detail" aria-labelledby="flags-detail-heading">
+  <header class="section-head"><p class="kicker">14 / Review the attendance list</p><h3 id="flags-detail-heading">Separate day flags from waiting requests</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="flags-detail-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-flags-detail-title attendance-flowchart-flags-detail-desc">
+      <title id="attendance-flowchart-flags-detail-title">Separate day flags from waiting requests</title>
+      <desc id="attendance-flowchart-flags-detail-desc">Open Ready for review for the cutoff Unchecked missing time? Yes: Fix or mark as checked. Attendance Edit may mark a saved day. No or cleared: continue below. Day-off work still undecided? Yes: Decide Day off work. Attendance Approve reviews the request. No or cleared: continue below. Undertime still undecided? Yes: Decide the undertime request. No or cleared: continue below. Any other requests waiting? Yes: Open the relevant request tab. An empty past working day can be waiting. No: continue below. Attendance is ready for payroll review. Payroll also checks the full request count.</desc>
+      <defs><marker id="flags-detail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#flags-detail-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#flags-detail-arrow)"/><rect class="label-bg" x="491.85" y="205" width="104.3" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">No or cleared</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#flags-detail-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 310 V354" class="connector" marker-end="url(#flags-detail-arrow)"/><rect class="label-bg" x="491.85" y="321" width="104.3" height="22" rx="3"/><text x="544" y="336" class="edge-label" text-anchor="middle">No or cleared</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#flags-detail-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 426 V470" class="connector" marker-end="url(#flags-detail-arrow)"/><rect class="label-bg" x="491.85" y="437" width="104.3" height="22" rx="3"/><text x="544" y="452" class="edge-label" text-anchor="middle">No or cleared</text>
+      <path d="M724 390 H772" class="connector" marker-end="url(#flags-detail-arrow)"/><text x="748" y="382" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 542 V592" class="connector" marker-end="url(#flags-detail-arrow)"/><rect class="label-bg" x="530.9" y="556" width="26.2" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#flags-detail-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">Yes</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">Open Ready for review for the cutoff</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Unchecked missing time?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Fix or mark as checked</text><text x="920" y="175" class="node-copy" text-anchor="middle">Attendance Edit may mark a saved day.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Day-off work still undecided?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Decide Day off work</text><text x="920" y="291" class="node-copy" text-anchor="middle">Attendance Approve reviews the request.</text></g>
+      <g><polygon class="shape decision" points="544,354 724,390 544,426 364,390"/><text x="544" y="395" class="node-title" text-anchor="middle">Undertime still undecided?</text></g>
+      <g><rect class="shape step" x="772" y="366" width="296" height="48" rx="8"/><text x="920" y="395" class="node-title" text-anchor="middle">Decide the undertime request</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Any other requests waiting?</text></g>
+      <g><rect class="shape step" x="772" y="474" width="296" height="64" rx="8"/><text x="920" y="502" class="node-title" text-anchor="middle">Open the relevant request tab</text><text x="920" y="523" class="node-copy" text-anchor="middle">An empty past working day can be waiting.</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Attendance is ready for payroll review</text><text x="544" y="639" class="node-copy" text-anchor="middle">Payroll also checks the full request count.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Two kinds of blocker</dt><dd>The attendance flag counts unchecked missing Present times, undecided day-off work and undecided undertime. The request count separately includes waiting half days, absences, eligible leave, overtime, late, undertime and day-off work.</dd></div>
+    <div><dt>Mark as checked</dt><dd>Use it only on a saved incomplete Present day while Open. It saves immediately with who checked and when. Undo removes the mark. It does not enter the missing time or decide any requests.</dd></div>
+    <div><dt>Payroll View boundary</dt><dd>Cash advance visibility and decisions follow Payroll permissions. A cutoff can still be blocked by a waiting cash advance even when attendance work has been cleared.</dd></div>
+  </dl>
+</section>
+  <section id="day-request" aria-labelledby="day-request-heading">
+  <header class="section-head"><p class="kicker">15 / Attendance Approve</p><h3 id="day-request-heading">Decide absence, Half day, leave or day-off work</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="day-request-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-day-request-title attendance-flowchart-day-request-desc">
+      <title id="attendance-flowchart-day-request-title">Decide absence, Half day, leave or day-off work</title>
+      <desc id="attendance-flowchart-day-request-desc">Open the matching request tab Can this admin decide now? No: Leave the request unchanged. Check Open and approver access. Yes: continue below. Absence from an empty day? Yes: Approve to save Absent. Or enter attendance to replace it. No: continue below. Is it work on a day off? Yes: Keep or restore the day off. Approve work or restore the day off. No: continue below. Approve the recorded status? No: Reject with a replacement. Choose a status the request allows. Yes: continue below. Confirm and record the decision. The audit trail keeps the original request.</desc>
+      <defs><marker id="day-request-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#day-request-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#day-request-arrow)"/><rect class="label-bg" x="527.35" y="205" width="33.3" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#day-request-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 310 V354" class="connector" marker-end="url(#day-request-arrow)"/><rect class="label-bg" x="530.9" y="321" width="26.2" height="22" rx="3"/><text x="544" y="336" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#day-request-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 426 V470" class="connector" marker-end="url(#day-request-arrow)"/><rect class="label-bg" x="530.9" y="437" width="26.2" height="22" rx="3"/><text x="544" y="452" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 390 H772" class="connector" marker-end="url(#day-request-arrow)"/><text x="748" y="382" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 542 V592" class="connector" marker-end="url(#day-request-arrow)"/><rect class="label-bg" x="527.35" y="556" width="33.3" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#day-request-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">Open the matching request tab</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Can this admin decide now?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Leave the request unchanged</text><text x="920" y="175" class="node-copy" text-anchor="middle">Check Open and approver access.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Absence from an empty day?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Approve to save Absent</text><text x="920" y="291" class="node-copy" text-anchor="middle">Or enter attendance to replace it.</text></g>
+      <g><polygon class="shape decision" points="544,354 724,390 544,426 364,390"/><text x="544" y="395" class="node-title" text-anchor="middle">Is it work on a day off?</text></g>
+      <g><rect class="shape step" x="772" y="358" width="296" height="64" rx="8"/><text x="920" y="386" class="node-title" text-anchor="middle">Keep or restore the day off</text><text x="920" y="407" class="node-copy" text-anchor="middle">Approve work or restore the day off.</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Approve the recorded status?</text></g>
+      <g><rect class="shape step" x="772" y="474" width="296" height="64" rx="8"/><text x="920" y="502" class="node-title" text-anchor="middle">Reject with a replacement</text><text x="920" y="523" class="node-copy" text-anchor="middle">Choose a status the request allows.</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Confirm and record the decision</text><text x="544" y="639" class="node-copy" text-anchor="middle">The audit trail keeps the original request.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Replacements</dt><dd>A rejected saved request can be replaced with Present, Half day or Absent where allowed. For a Half day from recorded times, rejection can only save Absent. Enter the other session’s times to make the day Present.</dd></div>
+    <div><dt>Waiting absence</dt><dd>The request comes from the empty day. Approve records and decides Absent in one step. To turn it down, enter the correct attendance instead.</dd></div>
+    <div><dt>Audit and stale requests</dt><dd>A decision or Undo requires confirmation and records who acted and when. If someone changed the day or the request since the sheet opened, reload and review the current version.</dd></div>
+    <div><dt>Reopening</dt><dd>A change to attendance or times clears the affected decisions; editing a note keeps them. Calendar changes can also make a previous decision no longer match the request.</dd></div>
+  </dl>
+</section>
+  <section id="late-detail" aria-labelledby="late-detail-heading">
+  <header class="section-head"><p class="kicker">16 / Schedule and deductions</p><h3 id="late-detail-heading">Calculate and decide late or undertime</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="late-detail-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-late-detail-title attendance-flowchart-late-detail-desc">
+      <title id="attendance-flowchart-late-detail-title">Calculate and decide late or undertime</title>
+      <desc id="attendance-flowchart-late-detail-desc">Read the saved times and work schedule Field day? Yes: Compare worked to expected time. No late. Undertime is any shortfall. No: continue below. Measure lateness in each worked session. Past grace, count from the session start. Measure time left before session end. Leave out covered short breaks. Any short time to decide? No: No new late or undertime request. Yes: continue below. Confirm a decision on the request. Excuse, allow, or do not approve.</desc>
+      <defs><marker id="late-detail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#late-detail-arrow)"/>
+      <path d="M544 194 V239" class="connector" marker-end="url(#late-detail-arrow)"/><rect class="label-bg" x="530.9" y="205.5" width="26.2" height="22" rx="3"/><text x="544" y="220.5" class="edge-label" text-anchor="middle">No</text>
+      <path d="M364 158 H316" class="connector" marker-end="url(#late-detail-arrow)"/><text x="340" y="150" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M168 190 V506 H364" class="connector" marker-end="url(#late-detail-arrow)"/>
+      <path d="M544 309 V355" class="connector" marker-end="url(#late-detail-arrow)"/>
+      <path d="M544 425 V470" class="connector" marker-end="url(#late-detail-arrow)"/>
+      <path d="M544 542 V592" class="connector" marker-end="url(#late-detail-arrow)"/><rect class="label-bg" x="527.35" y="556" width="33.3" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#late-detail-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">Read the saved times and work schedule</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Field day?</text></g>
+      <g><rect class="shape step" x="20" y="126" width="296" height="64" rx="8"/><text x="168" y="154" class="node-title" text-anchor="middle">Compare worked to expected time</text><text x="168" y="175" class="node-copy" text-anchor="middle">No late. Undertime is any shortfall.</text></g>
+      <g><rect class="shape step" x="340" y="239" width="408" height="70" rx="8"/><text x="544" y="270" class="node-title" text-anchor="middle">Measure lateness in each worked session</text><text x="544" y="291" class="node-copy" text-anchor="middle">Past grace, count from the session start.</text></g>
+      <g><rect class="shape step" x="340" y="355" width="408" height="70" rx="8"/><text x="544" y="386" class="node-title" text-anchor="middle">Measure time left before session end</text><text x="544" y="407" class="node-copy" text-anchor="middle">Leave out covered short breaks.</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Any short time to decide?</text></g>
+      <g><rect class="shape step" x="772" y="482" width="296" height="48" rx="8"/><text x="920" y="511" class="node-title" text-anchor="middle">No new late or undertime request</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Confirm a decision on the request</text><text x="544" y="639" class="node-copy" text-anchor="middle">Excuse, allow, or do not approve.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Schedule settings</dt><dd>The default office sessions are 07:30–12:00 and 13:00–17:00. Lunch is unpaid. The two paid short breaks at 10:00 and 15:00 do not require punches. Payroll’s Work schedule controls the times and grace.</dd></div>
+    <div><dt>Late example</dt><dd>With a 07:30 start and 15-minute grace, 07:45 is within grace. A 07:46 arrival counts as 16 minutes late, subject to any covered break. The same grace rule applies to the afternoon session.</dd></div>
+    <div><dt>Undertime example</dt><dd>Leaving at 16:45 for a 17:00 end gives 15 minutes undertime. A field day of 7h 40m against 8h expected gives 20 minutes undertime. Half day uses half the expected paid time. A Next day office time out has no afternoon undertime.</dd></div>
+    <div><dt>Decision effect</dt><dd>Late can be excused with a reason, allowed with deduction, or not approved with deduction. Undertime can be allowed without deduction with a reason, allowed with deduction, or not approved with deduction. Unworked sessions on a Half day do not add undertime.</dd></div>
+  </dl>
+</section>
+  <section id="overtime-detail" aria-labelledby="overtime-detail-heading">
+  <header class="section-head"><p class="kicker">17 / Overtime and midnight</p><h3 id="overtime-detail-heading">Calculate and decide overtime</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="overtime-detail-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 674" role="img" aria-labelledby="attendance-flowchart-overtime-detail-title attendance-flowchart-overtime-detail-desc">
+      <title id="attendance-flowchart-overtime-detail-title">Calculate and decide overtime</title>
+      <desc id="attendance-flowchart-overtime-detail-desc">Read a saved day for overtime Present with all required times? No: No overtime request from this day. Yes: continue below. Field day? Yes: Count each minute past eight hours. No office threshold applies. No: continue below. Apply office thresholds. Early: more than 30 min before start. Late: 30 min or more past end. Any overtime minutes to decide? No: No overtime request to approve. Yes: continue below. Approve up to the calculated minutes. Or reject. Confirm the decision.</desc>
+      <defs><marker id="overtime-detail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="674" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#overtime-detail-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#overtime-detail-arrow)"/><rect class="label-bg" x="527.35" y="205" width="33.3" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#overtime-detail-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 310 V355" class="connector" marker-end="url(#overtime-detail-arrow)"/><rect class="label-bg" x="530.9" y="321.5" width="26.2" height="22" rx="3"/><text x="544" y="336.5" class="edge-label" text-anchor="middle">No</text>
+      <path d="M364 274 H316" class="connector" marker-end="url(#overtime-detail-arrow)"/><text x="340" y="266" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M168 306 V506 H364" class="connector" marker-end="url(#overtime-detail-arrow)"/>
+      <path d="M544 425 V470" class="connector" marker-end="url(#overtime-detail-arrow)"/>
+      <path d="M544 542 V592" class="connector" marker-end="url(#overtime-detail-arrow)"/><rect class="label-bg" x="527.35" y="556" width="33.3" height="22" rx="3"/><text x="544" y="571" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 506 H772" class="connector" marker-end="url(#overtime-detail-arrow)"/><text x="748" y="498" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">Read a saved day for overtime</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Present with all required times?</text></g>
+      <g><rect class="shape step" x="772" y="134" width="296" height="48" rx="8"/><text x="920" y="163" class="node-title" text-anchor="middle">No overtime request from this day</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Field day?</text></g>
+      <g><rect class="shape step" x="20" y="242" width="296" height="64" rx="8"/><text x="168" y="270" class="node-title" text-anchor="middle">Count each minute past eight hours</text><text x="168" y="291" class="node-copy" text-anchor="middle">No office threshold applies.</text></g>
+      <g><rect class="shape step" x="340" y="355" width="408" height="70" rx="8"/><text x="544" y="377" class="node-title" text-anchor="middle">Apply office thresholds</text><text x="544" y="398" class="node-copy" text-anchor="middle">Early: more than 30 min before start.</text><text x="544" y="416" class="node-copy" text-anchor="middle">Late: 30 min or more past end.</text></g>
+      <g><polygon class="shape decision" points="544,470 724,506 544,542 364,506"/><text x="544" y="511" class="node-title" text-anchor="middle">Any overtime minutes to decide?</text></g>
+      <g><rect class="shape step" x="772" y="482" width="296" height="48" rx="8"/><text x="920" y="511" class="node-title" text-anchor="middle">No overtime request to approve</text></g>
+      <g><rect class="shape end" x="340" y="592" width="408" height="60" rx="30"/><text x="544" y="618" class="node-title" text-anchor="middle">Approve up to the calculated minutes</text><text x="544" y="639" class="node-copy" text-anchor="middle">Or reject. Confirm the decision.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Office trigger, then full span</dt><dd>A 07:00 arrival for a 07:30 start is exactly 30 minutes early and creates no early overtime. A 06:59 arrival can count 31 minutes. With a 17:00 end, a 17:30 out can count 30 minutes.</dd></div>
+    <div><dt>Next day and night</dt><dd>Approved overtime fills the earliest eligible minutes first. Minutes after midnight are priced on their own calendar date. Night minutes are measured between 22:00 and 06:00.</dd></div>
+    <div><dt>Field time after midnight</dt><dd>Regular field minutes can also cross midnight. Payroll splits those worked minutes by date before applying the day’s rates. The attendance entry itself keeps the start date.</dd></div>
+    <div><dt>Approver’s choice</dt><dd>Attendance Approve may reduce the requested minutes or reject the request. Missing Present times suppress the overtime request until the required times are entered.</dd></div>
+  </dl>
+</section>
+  <p class="back"><a href="#contents">Back to contents</a></p>
+</div>
+<div class="chapter" id="handoff">
+  <h2>Payroll handoff and corrections</h2>
+  <nav aria-label="Payroll handoff and corrections"><ul role="list">
+    <li><a href="#send-blockers">Resolve what blocks Send for review</a></li>
+    <li><a href="#approval-detail">Approve, reopen or lock a cutoff</a></li>
+  </ul></nav>
+  <section id="send-blockers" aria-labelledby="send-blockers-heading">
+  <header class="section-head"><p class="kicker">18 / Payroll Edit</p><h3 id="send-blockers-heading">Resolve what blocks Send for review</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="send-blockers-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 558" role="img" aria-labelledby="attendance-flowchart-send-blockers-title attendance-flowchart-send-blockers-desc">
+      <title id="attendance-flowchart-send-blockers-title">Resolve what blocks Send for review</title>
+      <desc id="attendance-flowchart-send-blockers-desc">Open Send for review in Payroll. The dialog reloads the checks. Employees still need a look? Yes: Open the flagged employee sheets. Clear the checks or decisions still needed. No: continue below. Any requests still waiting? Yes: Decide the waiting requests. Use Attendance Approve or Payroll Approve. No: continue below. Is the pay day still valid? No: Change the pay day. It must meet the cutoff’s pay-day rules. Yes: continue below. Send the cutoff to In review. Attendance becomes read-only.</desc>
+      <defs><marker id="send-blockers-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="558" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#send-blockers-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#send-blockers-arrow)"/><rect class="label-bg" x="530.9" y="205" width="26.2" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#send-blockers-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 310 V354" class="connector" marker-end="url(#send-blockers-arrow)"/><rect class="label-bg" x="530.9" y="321" width="26.2" height="22" rx="3"/><text x="544" y="336" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#send-blockers-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 426 V476" class="connector" marker-end="url(#send-blockers-arrow)"/><rect class="label-bg" x="527.35" y="440" width="33.3" height="22" rx="3"/><text x="544" y="455" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 390 H772" class="connector" marker-end="url(#send-blockers-arrow)"/><text x="748" y="382" class="edge-label" text-anchor="middle">No</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="38" class="node-title" text-anchor="middle">Open Send for review in Payroll</text><text x="544" y="59" class="node-copy" text-anchor="middle">The dialog reloads the checks.</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Employees still need a look?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Open the flagged employee sheets</text><text x="920" y="175" class="node-copy" text-anchor="middle">Clear the checks or decisions still needed.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Any requests still waiting?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Decide the waiting requests</text><text x="920" y="291" class="node-copy" text-anchor="middle">Use Attendance Approve or Payroll Approve.</text></g>
+      <g><polygon class="shape decision" points="544,354 724,390 544,426 364,390"/><text x="544" y="395" class="node-title" text-anchor="middle">Is the pay day still valid?</text></g>
+      <g><rect class="shape step" x="772" y="358" width="296" height="64" rx="8"/><text x="920" y="386" class="node-title" text-anchor="middle">Change the pay day</text><text x="920" y="407" class="node-copy" text-anchor="middle">It must meet the cutoff’s pay-day rules.</text></g>
+      <g><rect class="shape end" x="340" y="476" width="408" height="60" rx="30"/><text x="544" y="502" class="node-title" text-anchor="middle">Send the cutoff to In review</text><text x="544" y="523" class="node-copy" text-anchor="middle">Attendance becomes read-only.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>What the dialog checks</dt><dd>Attendance to check counts employees. Requests waiting counts items and includes empty-day absences and cash advances. The action rechecks attendance and requests, and the database also enforces the waiting-request and pay-day gates.</dd></div>
+    <div><dt>Payroll warnings</dt><dd>The review dialog can show payslip warnings. Approval has its own checks and can fail later even after the attendance checks passed.</dd></div>
+    <div><dt>Cash advance exception</dt><dd>Attendance can show the Cash advance tab with Payroll View. Payroll Approve decides it. Reject only a cash advance that was never handed out.</dd></div>
+  </dl>
+</section>
+  <section id="approval-detail" aria-labelledby="approval-detail-heading">
+  <header class="section-head"><p class="kicker">19 / Payroll Approve</p><h3 id="approval-detail-heading">Approve, reopen or lock a cutoff</h3></header>
+  <div class="diagram-container" tabindex="0" role="region" aria-labelledby="approval-detail-heading">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 790" role="img" aria-labelledby="attendance-flowchart-approval-detail-title attendance-flowchart-approval-detail-desc">
+      <title id="attendance-flowchart-approval-detail-title">Approve, reopen or lock a cutoff</title>
+      <desc id="attendance-flowchart-approval-detail-desc">Review the cutoff in Payroll Attendance correction needed? Yes: Send back to Open. Payroll Edit gives a reason. No: continue below. Approval checks pass? No: Stay In review. Check payslips and resolve blockers. Yes: continue below. Requests still waiting? Yes: Return to Open to decide them. Calendar changes can add requests. No: continue below. Approve and save the payslips. Saves the cutoff and payslips together. Need to undo approval? Yes: Return to In review. Payroll Approve gives a reason. No, lock: continue below. Locked. Use a later cutoff for corrections.</desc>
+      <defs><marker id="approval-detail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4b5563"/></marker></defs>
+      <rect width="1088" height="790" class="paper"/>
+      <path d="M544 72 V122" class="connector" marker-end="url(#approval-detail-arrow)"/>
+      <path d="M544 194 V238" class="connector" marker-end="url(#approval-detail-arrow)"/><rect class="label-bg" x="530.9" y="205" width="26.2" height="22" rx="3"/><text x="544" y="220" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 158 H772" class="connector" marker-end="url(#approval-detail-arrow)"/><text x="748" y="150" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 310 V354" class="connector" marker-end="url(#approval-detail-arrow)"/><rect class="label-bg" x="527.35" y="321" width="33.3" height="22" rx="3"/><text x="544" y="336" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M724 274 H772" class="connector" marker-end="url(#approval-detail-arrow)"/><text x="748" y="266" class="edge-label" text-anchor="middle">No</text>
+      <path d="M544 426 V471" class="connector" marker-end="url(#approval-detail-arrow)"/><rect class="label-bg" x="530.9" y="437.5" width="26.2" height="22" rx="3"/><text x="544" y="452.5" class="edge-label" text-anchor="middle">No</text>
+      <path d="M724 390 H772" class="connector" marker-end="url(#approval-detail-arrow)"/><text x="748" y="382" class="edge-label" text-anchor="middle">Yes</text>
+      <path d="M544 541 V586" class="connector" marker-end="url(#approval-detail-arrow)"/>
+      <path d="M544 658 V708" class="connector" marker-end="url(#approval-detail-arrow)"/><rect class="label-bg" x="509.6" y="672" width="68.8" height="22" rx="3"/><text x="544" y="687" class="edge-label" text-anchor="middle">No, lock</text>
+      <path d="M724 622 H772" class="connector" marker-end="url(#approval-detail-arrow)"/><text x="748" y="614" class="edge-label" text-anchor="middle">Yes</text>
+      <g><rect class="shape end" x="340" y="12" width="408" height="60" rx="30"/><text x="544" y="47" class="node-title" text-anchor="middle">Review the cutoff in Payroll</text></g>
+      <g><polygon class="shape decision" points="544,122 724,158 544,194 364,158"/><text x="544" y="163" class="node-title" text-anchor="middle">Attendance correction needed?</text></g>
+      <g><rect class="shape step" x="772" y="126" width="296" height="64" rx="8"/><text x="920" y="154" class="node-title" text-anchor="middle">Send back to Open</text><text x="920" y="175" class="node-copy" text-anchor="middle">Payroll Edit gives a reason.</text></g>
+      <g><polygon class="shape decision" points="544,238 724,274 544,310 364,274"/><text x="544" y="279" class="node-title" text-anchor="middle">Approval checks pass?</text></g>
+      <g><rect class="shape step" x="772" y="242" width="296" height="64" rx="8"/><text x="920" y="270" class="node-title" text-anchor="middle">Stay In review</text><text x="920" y="291" class="node-copy" text-anchor="middle">Check payslips and resolve blockers.</text></g>
+      <g><polygon class="shape decision" points="544,354 724,390 544,426 364,390"/><text x="544" y="395" class="node-title" text-anchor="middle">Requests still waiting?</text></g>
+      <g><rect class="shape step" x="772" y="358" width="296" height="64" rx="8"/><text x="920" y="386" class="node-title" text-anchor="middle">Return to Open to decide them</text><text x="920" y="407" class="node-copy" text-anchor="middle">Calendar changes can add requests.</text></g>
+      <g><rect class="shape step" x="340" y="471" width="408" height="70" rx="8"/><text x="544" y="502" class="node-title" text-anchor="middle">Approve and save the payslips</text><text x="544" y="523" class="node-copy" text-anchor="middle">Saves the cutoff and payslips together.</text></g>
+      <g><polygon class="shape decision" points="544,586 724,622 544,658 364,622"/><text x="544" y="627" class="node-title" text-anchor="middle">Need to undo approval?</text></g>
+      <g><rect class="shape step" x="772" y="590" width="296" height="64" rx="8"/><text x="920" y="618" class="node-title" text-anchor="middle">Return to In review</text><text x="920" y="639" class="node-copy" text-anchor="middle">Payroll Approve gives a reason.</text></g>
+      <g><rect class="shape end" x="340" y="708" width="408" height="60" rx="30"/><text x="544" y="734" class="node-title" text-anchor="middle">Locked</text><text x="544" y="755" class="node-copy" text-anchor="middle">Use a later cutoff for corrections.</text></g>
+    </svg>
+  </div>
+  <dl class="notes">
+    <div><dt>Reopen scope</dt><dd>Payroll Edit can return an In review cutoff to Open to restore attendance editing. Undo approval returns Approved to In review, so attendance stays read-only until it goes back to Open.</dd></div>
+    <div><dt>Saved payroll</dt><dd>The draft register uses attendance outcomes, paid day counts, leave, time deductions and approved overtime. Approval saves the payslips as calculated. Subsequent changes to rates, holidays or schedule do not recalculate those saved payslips.</dd></div>
+    <div><dt>After lock</dt><dd>A locked cutoff cannot change. Record later corrections in Adjustments / others on a later cutoff.</dd></div>
+  </dl>
+</section>
+  <p class="back"><a href="#contents">Back to contents</a></p>
+</div>
+<footer>Project references · <a href="../../documentation/requirements/attendance.md">Attendance rules (ATT-4–ATT-11)</a> · <a href="../../documentation/requirements/payroll-2.md#pay-19-payroll-run">Payroll run (PAY-19–PAY-20)</a></footer>
+</main>
+</body>
+</html>

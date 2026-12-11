@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: Why the record drifts from the shelf</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<nav>Lesson 1 · <a href="../reference/inventory-system-map.html">Reference: system map and build order</a></nav>
+
+<h1>Why the record drifts from the shelf</h1>
+<p class="lede">Your win: look at a stockroom problem and name the missing part of the system.</p>
+
+<h2>An inventory system has six parts</h2>
+<div class="table-wrap">
+<table>
+<tr><th>Part</th><th>The question it answers</th><th>Ours today</th></tr>
+<tr><td>Item records</td><td>What do we keep, in what unit, where?</td><td class="built">Built</td></tr>
+<tr><td>Movements</td><td>What came in and went out?</td><td>Receipts and releases only</td></tr>
+<tr><td>Accuracy</td><td>Does the record match the shelf?</td><td class="missing">No screens</td></tr>
+<tr><td>Replenishment</td><td>What should we buy, and when?</td><td class="missing">No screens</td></tr>
+<tr><td>Value and reports</td><td>What did it cost, and where did it go?</td><td>Average price and stock value</td></tr>
+<tr><td>Control</td><td>Who may do what, with what proof?</td><td class="built">Permissions and photos</td></tr>
+</table>
+</div>
+<p class="src">The grouping is mine. Compare the five areas in <a href="https://docs.frappe.io/erpnext/stock.md">ERPNext's stock module</a>. Our status comes from INV-1 to INV-19 in the requirements.</p>
+
+<h2>One sum holds it together</h2>
+<p class="formula">Stock on hand = opening balance + receipts − releases + returns from job − returns to supplier − write-offs ± adjustments</p>
+<p>The record is only as true as that sum is complete. A missing term makes it wrong, even when everyone types carefully.</p>
+
+<h2>Try it: one week of tarp</h2>
+<p>500 ft was on the shelf before the system. Then 200 ft arrived, 100 ft was released to a job, 30 ft came back, 50 ft was water-damaged, and 10 ft left without being recorded.</p>
+<p><strong>Before you tick anything:</strong> what will the record say with receipts and releases alone?</p>
+<div class="box" id="drift">
+  <label><input type="checkbox" name="opening"> Opening balance</label>
+  <label><input type="checkbox" name="returns"> Returns from job and write-offs</label>
+  <label><input type="checkbox" name="count"> A count, with its adjustment</label>
+  <div class="result" aria-live="polite">
+    <div>Record<b data-record></b></div>
+    <div>Shelf<b data-shelf></b></div>
+    <div>Missing from record<b data-gap></b></div>
+    <div>Count had to adjust<b data-adjustment></b></div>
+  </div>
+</div>
+<p>Tick only the count. The record becomes right, with a +470 ft adjustment that explains nothing. Now tick all three. The adjustment shrinks to −10 ft, the one real mystery. <strong>Counts find errors. Complete movements explain them.</strong></p>
+
+<h2>Order matters</h2>
+<p>A reorder point is usually the stock you will use while waiting for delivery, plus safety stock (<a href="https://en.wikipedia.org/wiki/Reorder_point">Wikipedia</a>). The system compares it with stock on hand. If that number is wrong, the warning is wrong too. So accuracy comes before replenishment.</p>
+<p>Checking accuracy doesn't need a full shutdown. A cycle count tallies a few items on a regular schedule, and its purpose is to find and fix differences between record and shelf (<a href="https://books.byui.edu/a_very_industrious_people/inventory_management">BYU-Idaho textbook</a>). Our Count screen (INV-10) has no schedule: someone with Inventory Create picks the items and counts them when they choose, so a regular cycle count is up to them.</p>
+
+<h2>Check yourself</h2>
+<p class="src">Answer from memory before you scroll back up.</p>
+
+<div class="quiz" data-answer="2">
+  <p>1. Unused tarp comes back from a job. Which movement keeps the record true?</p>
+  <button>Receipt from supplier</button>
+  <button>Return from job</button>
+  <button>Return to supplier</button>
+  <p class="why" hidden data-text="It is linked to its release, so the job's real usage shows too."></p>
+</div>
+
+<div class="quiz" data-answer="3">
+  <p>2. The Procurement Head wants low-stock warnings. What has to be true first?</p>
+  <button>Purchase orders are numbered</button>
+  <button>Suppliers are all saved</button>
+  <button>Stock records are accurate</button>
+  <p class="why" hidden data-text="A warning compares stock on hand with a level. Both need to be real."></p>
+</div>
+
+<div class="quiz" data-answer="1">
+  <p>3. A count finds 10 ft less than recorded, and nobody knows why. What records it?</p>
+  <button>An adjustment</button>
+  <button>A write-off</button>
+  <button>A release</button>
+  <p class="why" hidden data-text="A write-off is for damage you can photograph. A release names who took it."></p>
+</div>
+
+<div class="quiz" data-answer="2">
+  <p>4. Which is the usual reorder point?</p>
+  <button>Yearly use divided by days</button>
+  <button>Lead-time use plus safety stock</button>
+  <button>Month-end stock minus safety stock</button>
+  <p class="why" hidden data-text="Ours suggests average daily usage × (lead time + 7 days)."></p>
+</div>
+
+<h2>Use it</h2>
+<p>Ask the Inventory Manager: <em>“What leaves or returns to the stockroom that isn't a receipt or a release, and how often?”</em> The answer tells you how soon returns and write-offs are needed. Then read the <a href="../reference/inventory-system-map.html">build order</a> and try to argue against it.</p>
+<p><strong>Read next:</strong> <a href="https://books.byui.edu/a_very_industrious_people/inventory_management">Inventory Management (BYU-Idaho)</a>, the sections on ABC classification and cycle counting.</p>
+<p>Anything unclear? Ask me in the chat. I'm your teacher for this.</p>
+
+<script src="../assets/drift.js"></script>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

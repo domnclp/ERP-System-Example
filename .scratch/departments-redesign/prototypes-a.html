@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Departments: three variants of A</title>
+<style>
+  :root { --navy-900:#14213d; --navy-800:#1c2c52; --navy-600:#2a3f7a; --ink:#18181b; --slate:#4b5563; --faint:#a3a8b3; --mist:#f3f7fc; --rule:#e3e7ee; --card:#fff; --ground:#f7f8fa; --danger:#b42318; --link:#2a3f7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 14px/1.45 "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; color:var(--ink); background:var(--ground); }
+  main { max-width: 1140px; margin: 0 auto; padding: 24px; }
+  h1 { font: 700 28px/1.2 "Playfair Display", Georgia, serif; color:var(--navy-900); margin: 0 0 4px; }
+  .lead { color:var(--slate); margin:0 0 20px; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--rule); margin-bottom:20px; }
+  .tabs button { border:0; background:none; padding:10px 14px; font:inherit; color:var(--slate); cursor:pointer; border-bottom:2px solid transparent; }
+  .tabs button[aria-selected=true] { color:var(--navy-900); font-weight:600; border-color:var(--navy-800); }
+  .note { background:var(--mist); border-radius:8px; padding:12px 14px; margin-bottom:16px; }
+  .note b { color:var(--navy-900); }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:8px; }
+  .tag { display:inline-flex; align-items:center; gap:6px; font-weight:500; font-size:13px; padding:2px 8px; border-radius:999px; }
+  .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .muted { color:var(--slate); font-size:12px; }
+  .btn { height:32px; padding:0 10px; border-radius:6px; border:1px solid var(--rule); background:#fff; font:inherit; font-size:13px; color:var(--ink); cursor:pointer; }
+  .btn.primary { background:var(--navy-800); color:#fff; border-color:var(--navy-800); }
+  .btn.quiet { border-color:transparent; color:var(--link); background:none; }
+  .btn.danger { border-color:transparent; color:var(--danger); background:none; }
+  .pill { font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px; background:#e6ebf5; color:var(--navy-800); }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12px; font-weight:500; color:var(--slate); background:var(--mist); padding:8px 12px; }
+  td { padding:9px 12px; border-top:1px solid var(--rule); vertical-align:middle; }
+  .num { text-align:right; font-variant-numeric: tabular-nums; }
+  input.f { height:32px; border:1px solid var(--rule); border-radius:6px; padding:0 10px; font:inherit; }
+  [hidden] { display:none !important; }
+  .split { display:grid; grid-template-columns: 260px 1fr; min-height: 480px; }
+  .list { border-right:1px solid var(--rule); padding:8px; display:flex; flex-direction:column; gap:2px; }
+  .item { display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:10px; border:0; background:none; border-radius:6px; font:inherit; cursor:pointer; }
+  .item[aria-current=true] { background:var(--mist); box-shadow: inset 3px 0 0 var(--navy-800); }
+  .detail { padding:20px 24px; min-width:0; }
+  .head { display:flex; align-items:center; gap:10px; }
+  .head h2 { margin:0; font-size:20px; flex:1; }
+  .swatches { display:flex; gap:6px; }
+  .swatches span { width:22px; height:22px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--rule); cursor:pointer; }
+  .swatches span.on { box-shadow:0 0 0 2px var(--navy-800); }
+  .row { display:flex; gap:8px; align-items:center; }
+  .avatars { display:flex; }
+  .avatars span { width:24px; height:24px; border-radius:50%; background:#e6ebf5; color:var(--navy-800); font-size:10px; font-weight:600; display:grid; place-items:center; border:2px solid #fff; margin-left:-6px; }
+  .avatars span:first-child { margin-left:0; }
+  .subtabs { display:flex; gap:2px; border-bottom:1px solid var(--rule); margin:16px 0; }
+  .subtabs button { border:0; background:none; padding:8px 12px; font:inherit; color:var(--slate); cursor:pointer; border-bottom:2px solid transparent; }
+  .subtabs button[aria-selected=true] { color:var(--navy-900); font-weight:600; border-color:var(--navy-800); }
+  .bar { height:6px; background:var(--mist); border-radius:3px; overflow:hidden; }
+  .bar i { display:block; height:100%; }
+  .jobcards { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin-top:14px; }
+  .jobcard { padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .jobcard .n { font-weight:600; }
+  .menu { color:var(--slate); cursor:pointer; padding:0 6px; border:0; background:none; font-size:16px; }
+  .pop { position:absolute; right:0; top:34px; background:#fff; border:1px solid var(--rule); border-radius:8px; box-shadow:0 8px 24px rgb(20 33 61 / .12); padding:6px; width:200px; z-index:2; }
+  .pop button { display:block; width:100%; text-align:left; border:0; background:none; padding:8px 10px; border-radius:4px; font:inherit; cursor:pointer; }
+  .pop button:hover { background:var(--mist); }
+  .stat { display:flex; gap:24px; margin:12px 0 4px; }
+  .stat b { display:block; font-size:22px; color:var(--navy-900); font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Departments</h1>
+  <p class="lead">Three versions of A (list and detail). Same left list; the detail panel changes. Sample data.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="a1">A1 · Edit in place</button>
+    <button role="tab" aria-selected="false" data-tab="a2">A2 · Tabs in the detail</button>
+    <button role="tab" aria-selected="false" data-tab="a3">A3 · Designation cards</button>
+  </div>
+
+  <section id="a1">
+    <p class="note"><b>A1 · Edit in place.</b> Click a name to rename it, Enter saves, Esc cancels. No Rename buttons. Colour sits next to the name. Each designation shows who holds it. The fewest clicks for editing.</p>
+    <div class="card split"><div class="list" data-list="a1"></div><div class="detail" id="a1-detail"></div></div>
+  </section>
+
+  <section id="a2" hidden>
+    <p class="note"><b>A2 · Tabs in the detail.</b> The detail has three tabs: <b>Job designations</b>, <b>Employees</b> (who's in it, with links) and <b>Settings</b> (name, colour, archive). Reading and editing stay apart, so the default view is calm.</p>
+    <div class="card split"><div class="list" data-list="a2"></div><div class="detail" id="a2-detail"></div></div>
+  </section>
+
+  <section id="a3" hidden>
+    <p class="note"><b>A3 · Designation cards.</b> The list gets a search and a headcount bar. The detail opens with totals, then one card per designation with its people. Name, colour and Archive live in a <b>⋯</b> menu. Best for seeing who works where at a glance.</p>
+    <div class="card split"><div class="list" data-list="a3"></div><div class="detail" id="a3-detail"></div></div>
+  </section>
+</main>
+
+<script>
+const NAMES = ["Juan Cruz","Maria Santos","Jose Reyes","Ana Garcia","Pedro Lim","Rosa Tan","Carlo Dizon","Liza Ramos","Mark Bautista","Joy Villanueva","Ben Flores","Nina Aquino"];
+const D = [
+  { name:"Operations", c:"#2a3f7a", bg:"#e6ebf5", jobs:[["Operations Supervisor",3,0],["Procurement Officer",9,0],["Canvasser",14,1]] },
+  { name:"Logistics", c:"#8b2635", bg:"#f6e7ea", jobs:[["Driver",18,1],["Helper",22,1],["Dispatcher",2,0]] },
+  { name:"Warehouse", c:"#1f6f50", bg:"#e3f1ea", jobs:[["Warehouse Lead",2,0],["Stock Clerk",11,0]] },
+  { name:"Finance", c:"#8a5a00", bg:"#f8eedb", jobs:[["Bookkeeper",3,0],["Billing Clerk",4,0]] },
+  { name:"Admin", c:"#5b3f8c", bg:"#ece6f5", jobs:[["HR Assistant",2,0],["Office Staff",5,0]] },
+];
+const COLOURS = ["#2a3f7a","#8b2635","#1f6f50","#8a5a00","#5b3f8c","#0e7490"];
+const total = d => d.jobs.reduce((t,j)=>t+j[1],0);
+const ALL = D.reduce((t,d)=>t+total(d),0);
+const tag = d => `<span class="tag" style="background:${d.bg};color:${d.c}"><span class="dot" style="background:${d.c}"></span>${d.name}</span>`;
+const people = n => `${n} ${n===1?"employee":"employees"}`;
+const initials = n => n.split(" ").map(p=>p[0]).join("");
+const holders = (seed, n) => Array.from({length:n}, (_,i)=>NAMES[(seed*3+i)%NAMES.length]);
+const avatars = (seed, n) => `<span class="avatars">${holders(seed,Math.min(n,4)).map(p=>`<span title="${p}">${initials(p)}</span>`).join("")}</span>${n>4?`<span class="muted" style="margin-left:6px">+${n-4}</span>`:""}`;
+const swatches = d => `<div class="swatches" role="radiogroup" aria-label="Colour">${COLOURS.map(c=>`<span role="radio" aria-checked="${c===d.c}" style="background:${c}" class="${c===d.c?"on":""}"></span>`).join("")}</div>`;
+const sel = { a1:0, a2:0, a3:0 };
+let subtab = "jobs", q = "";
+
+function list(key) {
+  const el = document.querySelector(`[data-list=${key}]`);
+  const shown = D.map((d,i)=>[d,i]).filter(([d])=>key!=="a3" || d.name.toLowerCase().includes(q.toLowerCase()));
+  el.innerHTML = (key==="a3" ? `<input class="f" id="a3-q" placeholder="Search departments" aria-label="Search departments" value="${q}" style="margin:2px 2px 8px">` : "")
+    + shown.map(([d,i])=>`<button class="item" aria-current="${i===sel[key]}" data-i="${i}">
+        <span style="flex:1;min-width:0">${tag(d)}${key==="a3"?`<div class="bar" style="margin-top:6px"><i style="width:${Math.round(total(d)/ALL*100)}%;background:${d.c}"></i></div>`:""}</span>
+        <span class="muted num">${total(d)}</span></button>`).join("")
+    + `<div style="padding:8px 2px;margin-top:auto"><button class="btn" style="width:100%">Add department</button></div>`
+    + `<button class="item muted" style="font-size:12px">Archived departments (1)</button>`;
+  el.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{ sel[key]=+b.dataset.i; render(); });
+  const s = document.getElementById("a3-q");
+  if (s) s.oninput = e => { q = e.target.value; list("a3"); const n=document.getElementById("a3-q"); n.focus(); n.setSelectionRange(q.length,q.length); };
+}
+
+// A1: rename by clicking the text.
+const editable = (text, label, cls="") => `<span class="edit ${cls}" tabindex="0" role="button" aria-label="Rename ${label}" style="cursor:text;border-bottom:1px dashed var(--faint)">${text}</span>`;
+function a1() {
+  const d = D[sel.a1], i = sel.a1;
+  document.getElementById("a1-detail").innerHTML = `
+    <div class="head"><h2>${editable(d.name, d.name)}</h2>${swatches(d)}</div>
+    <div class="muted" style="margin:4px 0 16px">${people(total(d))} · ${d.jobs.length} job designations · click a name to rename it</div>
+    <table><thead><tr><th>Job designation</th><th>Held by</th><th>Field staff</th><th></th></tr></thead><tbody>
+    ${d.jobs.map(([n,c,f],k)=>`<tr><td>${editable(n,n)}</td><td><span class="row">${avatars(i+k,c)}</span></td>
+      <td><label class="row" style="gap:6px"><input type="checkbox" ${f?"checked":""}> <span class="muted">Field staff</span></label></td>
+      <td class="num"><button class="btn danger">Archive</button></td></tr>`).join("")}
+    <tr><td colspan="4"><span class="row"><input class="f" placeholder="Add a job designation" style="flex:1"><button class="btn primary">Add</button></span></td></tr>
+    </tbody></table>
+    <div class="row" style="margin-top:20px;justify-content:space-between"><span class="muted">Archived: Messenger <button class="btn quiet">Restore</button></span><button class="btn danger">Archive department</button></div>`;
+  document.querySelectorAll("#a1-detail .edit").forEach(s=>s.onclick=()=>{
+    const old = s.textContent; s.outerHTML = `<input class="f" value="${old}" style="font-size:inherit;font-weight:inherit;width:${Math.max(old.length,8)+4}ch" autofocus>`;
+    const inp = document.querySelector("#a1-detail input[autofocus]"); inp.focus(); inp.select();
+    inp.onkeydown = e => { if (e.key==="Enter"||e.key==="Escape") a1(); }; inp.onblur = a1;
+  });
+}
+
+// A2: tabs.
+function a2() {
+  const d = D[sel.a2], i = sel.a2;
+  const tabs = [["jobs","Job designations"],["people","Employees"],["settings","Settings"]];
+  let body = "";
+  if (subtab==="jobs") body = `<table><thead><tr><th>Job designation</th><th>Field staff</th><th class="num">Employees</th></tr></thead><tbody>
+      ${d.jobs.map(([n,c,f])=>`<tr><td>${n}</td><td>${f?'<span class="pill">Field staff</span>':''}</td><td class="num">${c}</td></tr>`).join("")}</tbody></table>
+      <p class="muted" style="margin-top:10px">Rename, field staff and archive are in Settings.</p>`;
+  if (subtab==="people") body = `<table><thead><tr><th>Employee</th><th>Job designation</th><th>Status</th></tr></thead><tbody>
+      ${d.jobs.flatMap(([n,c],k)=>holders(i+k,Math.min(c,3)).map(p=>`<tr><td><a href="#" style="color:var(--link)">${p}</a></td><td>${n}</td><td><span class="pill" style="background:#e3f1ea;color:#1f6f50">Active</span></td></tr>`)).join("")}
+      </tbody></table><p class="muted" style="margin-top:10px">Showing 3 per designation in this sample; the real tab lists everyone.</p>`;
+  if (subtab==="settings") body = `
+      <label class="muted">Department name</label><div class="row" style="margin:4px 0 16px"><input class="f" value="${d.name}" style="flex:1;max-width:320px"><button class="btn">Rename</button></div>
+      <label class="muted">Colour</label><div style="margin:6px 0 20px">${swatches(d)}</div>
+      <h3 style="font-size:14px;margin:0 0 8px">Job designations</h3>
+      ${d.jobs.map(([n,,f])=>`<div class="row" style="margin-bottom:6px"><input class="f" value="${n}" style="flex:1;max-width:320px"><button class="btn">Rename</button><label class="row" style="gap:6px"><input type="checkbox" ${f?"checked":""}><span class="muted">Field staff</span></label><button class="btn danger">Archive</button></div>`).join("")}
+      <div class="row" style="margin-top:10px"><input class="f" placeholder="New job designation" style="flex:1;max-width:320px"><button class="btn primary">Add</button></div>
+      <hr style="border:0;border-top:1px solid var(--rule);margin:20px 0"><button class="btn danger">Archive department</button>`;
+  document.getElementById("a2-detail").innerHTML = `
+    <div class="head">${tag(d)}<span class="muted" style="flex:1">${people(total(d))}</span></div>
+    <div class="subtabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===subtab}" data-sub="${k}">${l}</button>`).join("")}</div>${body}`;
+  document.querySelectorAll("#a2-detail [data-sub]").forEach(b=>b.onclick=()=>{ subtab=b.dataset.sub; a2(); });
+}
+
+// A3: summary and cards.
+function a3() {
+  const d = D[sel.a3], i = sel.a3;
+  const field = d.jobs.filter(j=>j[2]).reduce((t,j)=>t+j[1],0);
+  document.getElementById("a3-detail").innerHTML = `
+    <div class="head" style="position:relative"><h2>${tag(d)}</h2><button class="btn primary">Add job designation</button><button class="menu" id="a3-menu" aria-label="Department actions" aria-expanded="false">⋯</button>
+      <div class="pop" id="a3-pop" hidden><button>Rename department</button><button>Change colour</button><button style="color:var(--danger)">Archive department</button></div></div>
+    <div class="stat"><div><b>${total(d)}</b><span class="muted">employees</span></div><div><b>${d.jobs.length}</b><span class="muted">job designations</span></div><div><b>${field}</b><span class="muted">field staff</span></div><div><b>${Math.round(total(d)/ALL*100)}%</b><span class="muted">of everyone</span></div></div>
+    <div class="jobcards">${d.jobs.map(([n,c,f],k)=>`<div class="card jobcard">
+      <div class="row"><span class="n" style="flex:1">${n}</span><button class="menu" aria-label="${n} actions">⋯</button></div>
+      <div class="row">${avatars(i+k,c)}</div>
+      <div class="row" style="justify-content:space-between"><span class="muted">${people(c)}</span>${f?'<span class="pill">Field staff</span>':''}</div></div>`).join("")}</div>`;
+  const m = document.getElementById("a3-menu"), p = document.getElementById("a3-pop");
+  m.onclick = () => { p.hidden = !p.hidden; m.setAttribute("aria-expanded", String(!p.hidden)); };
+}
+
+function render() { ["a1","a2","a3"].forEach(list); a1(); a2(); a3(); }
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected", x===b));
+  ["a1","a2","a3"].forEach(id=>document.getElementById(id).hidden = id!==b.dataset.tab);
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Acme Enterprises internal system
+
+A private system for Acme Enterprises, a government procurement services company in the Philippines, replacing manual Excel work: payroll first, then inventory, maintenance (vehicles, machines, computers), employee records, documents, and audit.
+
+This is the glossary. Use its terms in code, UI and chat. Read this index first, then only the file you need; each term lives in one file under `context/`.
+
+- [People, access and organization](context/access.md): Employee, Separated, Separation reason, Separation date, Proprietress, Employer, Account, Authenticator code, Admin, Super Admin, Role, Permission, Grant, Module, Archive, Delete, Department, Job designation.
+- [Payroll pay](context/payroll-pay.md): Cutoff, Pay day, Rest day, Working day, Holiday, Daily rate, Hourly rate, Employment type, Effective date, Bale, Half day, Marked holiday, Premium, Adjustments / others, Payroll register, Expected to attend, Final pay, Final cutoff, Approval blocker, Download, Gross pay, Earnings parts, Net pay, Taxable pay, Overtime, Overtime pay, Night differential, 13th-month pay, payslip and register, Leave benefit, Service incentive leave, Sick leave, Statutory leave, Maternity leave, Maternity benefit advance, Salary differential, Maternity leave allocation, Delivery, Paternity leave, Solo parent leave, Confidential leave, Special leave for women.
+- [Payroll contributions and tax](context/payroll-contributions.md): Government deductions, Contribution table, Monthly salary credit, First cutoff, Second cutoff, SSS and Pag-IBIG base, Usual monthly salary, SSS true-up, Withholding tax, Withholding table, Year-end tax adjustment, Certificate of Compensation (BIR 2316), Minimum wage, Minimum wage earner, Wage differential, Government loan.
+- [Attendance, requests and maintenance](context/attendance.md): Punch, Session, Short break, Attendance day, No entry yet, Manual entry, Grace period, Late, Undertime, Request, Attendance override, Equipment, Reported problem, Repair, Scheduled maintenance, Service history, Out of service.
+- [Inventory](context/inventory.md): Stockroom, Category, Item, Unit, Movement, Supplier, Receipt, Unit price, Average unit price, Stock value, Price history, Reorder level, Lead time, Purchase order, Proof of purchase, Adjustment, Return to supplier, Write-off, Return from job, Release, Job order number, Count, Count difference, Opening balance, Available stock, Stock card.
+- [Itinerary](context/itinerary.md): Itinerary, Stop, Departure time, Instructions.

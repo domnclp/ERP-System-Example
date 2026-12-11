@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waiting counts · prototype 2</title>
+<style>
+  :root {
+    --navy-900:#14213d; --link:#2a3f7a; --ink:#18181b; --slate:#4b5563; --faint:#a3a8b3; --mist:#f3f7fc;
+    --surface:#fff; --hairline:#d9dee8; --rule:#e7eaf1; --copy-2:#e6e9f0;
+    --danger:#d92d20; --danger-bg:#fef3f2; --notice-bg:#fffbeb; --notice-line:#fde68a; --notice-ink:#92400e;
+    --pay-net:#15803d;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; color:var(--ink); min-height:100vh;
+    background: radial-gradient(ellipse 45% 40% at 40% 0%, rgb(166 58 79/.10), transparent 70%), radial-gradient(ellipse 50% 65% at 0% 100%, rgb(139 38 53/.08), transparent 75%), var(--mist); }
+  .wrap { max-width:1440px; margin:0 auto; padding:28px 48px 64px; }
+  .label { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin:0 0 10px; }
+  .card { background:rgb(255 255 255/.85); border:1px solid var(--hairline); border-radius:12px; }
+  .num { font-variant-numeric:tabular-nums; }
+  a { color:inherit; text-decoration:none; } a:hover { text-decoration:underline; }
+
+  /* B's card */
+  .row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:40px; }
+  .short { padding:12px 20px; display:flex; flex-direction:column; min-height:132px; border-radius:8px; }
+  .short h2 { margin:0; font-size:16px; font-weight:600; }
+  .ghost { opacity:.45; }
+  .head { display:flex; justify-content:space-between; align-items:center; }
+  .head a { color:var(--link); font-size:14px; }
+  .big { font-size:28px; font-weight:700; letter-spacing:-.02em; line-height:1; }
+  dl { margin:auto 0 0; } .r { display:flex; justify-content:space-between; gap:12px; } dt { color:var(--slate); } dd { margin:0; }
+
+  /* Page */
+  .back { display:inline-flex; gap:6px; align-items:center; color:var(--slate); font-size:14px; }
+  h1 { font:700 34px/1.15 "Playfair Display", Georgia, serif; color:var(--navy-900); margin:6px 0 6px; letter-spacing:-.01em; }
+  .sub { color:var(--slate); margin:0 0 24px; }
+  table { width:100%; border-collapse:collapse; }
+  th { height:44px; padding:0 16px; text-align:left; font-size:12px; font-weight:500; color:var(--slate); border-bottom:1px solid var(--rule); white-space:nowrap; }
+  td, tbody th { padding:14px 16px; border-bottom:1px solid var(--rule); vertical-align:middle; text-align:left; }
+  tr > :first-child { padding-left:24px; } tr > :last-child { padding-right:24px; text-align:right; }
+  tbody tr:last-child > * { border-bottom:0; }
+  tbody th { font-weight:500; }
+  .muted { color:var(--slate); } .small { font-size:12px; }
+  .diff { display:inline-block; border-radius:6px; padding:2px 8px; font-size:12px; font-weight:600; border:1px solid; }
+  .short-t { background:var(--danger-bg); color:var(--danger); border-color:rgb(217 45 32/.25); }
+  .over-t { background:rgb(21 128 61/.08); color:var(--pay-net); border-color:rgb(21 128 61/.25); }
+  .flag { display:inline-flex; align-items:center; gap:5px; margin-left:8px; font-size:12px; font-weight:500; color:var(--danger); }
+  .flag::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .btn { height:36px; border-radius:8px; font:inherit; font-weight:600; padding:0 14px; cursor:pointer; }
+  .refuse { background:var(--surface); border:1px solid var(--hairline); color:var(--ink); font-weight:500; } .refuse:hover { background:var(--copy-2); }
+  .approve { background:#14532d; border:1px solid #14532d; color:#fff; } .approve:hover { opacity:.88; }
+  .acts { display:inline-flex; gap:8px; }
+  .note { margin-top:16px; color:var(--slate); font-size:12px; max-width:80ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="label">Inventory › cards (B)</p>
+  <div class="row3">
+    <div class="card short ghost"><h2>Total inventory value</h2></div>
+    <div class="card short ghost"><h2>Stock summary</h2></div>
+    <div class="card short">
+      <div class="head"><h2>Waiting counts</h2><a href="#page">Review ↗</a></div>
+      <div style="margin-top:8px;display:flex;align-items:baseline;gap:8px"><span class="big num">3</span><span class="muted">counts waiting</span></div>
+      <dl class="num">
+        <div class="r"><dt>Short</dt><dd style="color:var(--danger)">2 · −₱31,450.00</dd></div>
+        <div class="r"><dt>Over</dt><dd style="color:var(--pay-net)">1 · +₱1,150.00</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <p class="label" id="page">Waiting counts page</p>
+  <a class="back" href="#">← Inventory</a>
+  <h1>Waiting counts</h1>
+  <p class="sub">Approve to make the adjustment. Refuse to change nothing, so the item can be counted again.</p>
+
+  <div class="card" style="overflow-x:auto">
+    <table class="num">
+      <thead><tr>
+        <th style="width:18%">Item</th><th>Available</th><th>Counted</th><th style="width:20%">Difference</th><th>Counted by</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row"><a href="#">Acrylic black 3 mm</a></th>
+          <td class="muted">72 sheets</td>
+          <td style="font-weight:500">58 sheets</td>
+          <td><span class="diff short-t">−14 sheets</span></td>
+          <td>Test Admin<div class="small muted">Dec 3, 2026, 4:00 PM</div></td>
+          <td><span class="acts"><button class="btn refuse">Refuse</button><button class="btn approve">Approve</button></span></td>
+        </tr>
+        <tr>
+          <th scope="row"><a href="#">Garbage bag XL</a></th>
+          <td class="muted">305 packs</td>
+          <td style="font-weight:500">351 packs</td>
+          <td><span class="diff over-t">+46 packs</span></td>
+          <td>Test Admin<div class="small muted">Dec 3, 2026, 5:00 PM</div></td>
+          <td><span class="acts"><button class="btn refuse">Refuse</button><button class="btn approve">Approve</button></span></td>
+        </tr>
+        <tr>
+          <th scope="row"><a href="#">Tent canopy 3 × 3 m</a></th>
+          <td class="muted">84 pieces</td>
+          <td style="font-weight:500">5 pieces</td>
+          <td><span class="diff short-t">−79 pieces</span><span class="flag">Large drop</span></td>
+          <td>Juan Dela Cruz<div class="small muted">Dec 4, 2026, 3:00 PM</div></td>
+          <td class="small muted">You counted this. Someone else decides it.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">"Large drop" shows here when the count is less than half the available stock. The rule is a placeholder to settle before building.</p>
+</div>
+</body>
+</html>

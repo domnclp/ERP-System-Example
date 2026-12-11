@@ -1,0 +1,40 @@
+{
+  // F5 runs the first configuration: dev server + Brave, with breakpoints on both sides.
+  // Next.js allows one dev server per project, so stop any other `npm run dev` first.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Next.js: debug full stack",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/node_modules/next/dist/bin/next",
+      "args": ["dev"],
+      "runtimeArgs": ["--inspect"],
+      "skipFiles": ["<node_internals>/**"],
+      // Once the server is ready, launch the full-screen Brave config below.
+      "serverReadyAction": {
+        "action": "startDebugging",
+        "name": "Next.js: debug client-side",
+        "killOnServerStop": true,
+        "pattern": "- Local:.+(https?://\\S+)"
+      }
+    },
+    {
+      "name": "Next.js: debug server-side",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "npm run dev -- --inspect"
+    },
+    {
+      "name": "Next.js: debug client-side",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000/login",
+      "webRoot": "${workspaceFolder}",
+      // Opens Brave (a Chromium browser, so type "chrome") as a maximized window.
+      "runtimeArgs": ["--start-maximized"],
+      "runtimeExecutable": "C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe"
+    }
+  ]
+}
+

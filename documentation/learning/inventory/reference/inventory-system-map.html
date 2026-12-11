@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory system map and build order</title>
+<link rel="stylesheet" href="../assets/lesson.css">
+</head>
+<body>
+<nav><a href="../lessons/0001-why-the-record-drifts-from-the-shelf.html">Lesson 1</a> · Reference</nav>
+<h1>Inventory system map and build order</h1>
+<p class="lede">As of 2026-12-03. The requirements file stays the source of truth.</p>
+
+<h2>The six parts</h2>
+<div class="table-wrap">
+<table>
+<tr><th>Part</th><th>Built</th><th>Deferred</th></tr>
+<tr><td>Item records</td><td class="built">Stockrooms, categories, items, units, sizes, suppliers</td><td>Rename and archive (INV-4), unit conversion, new categories</td></tr>
+<tr><td>Movements</td><td class="built">Receipts, releases</td><td>Returns, write-offs (INV-7), adjustments and changes (INV-9)</td></tr>
+<tr><td>Accuracy</td><td>—</td><td>Stock card, counts, differences, opening balances (INV-8, 10–12)</td></tr>
+<tr><td>Replenishment</td><td>—</td><td>Reorder levels (INV-14), purchase orders (INV-18)</td></tr>
+<tr><td>Value and reports</td><td class="built">Average unit price, stock value</td><td>Price history, job order materials, downloads (INV-13, 15)</td></tr>
+<tr><td>Control</td><td class="built">Permissions, proof photos</td><td>Change history (INV-9), count approval (INV-11)</td></tr>
+</table>
+</div>
+<p class="src">INV-7 to INV-15 lost their screens on 2026-12-03. The database still holds them, and the old screens are in git before commit 2d7e00f.</p>
+
+<h2>Recommended build order</h2>
+<div class="table-wrap">
+<table>
+<tr><th class="num">#</th><th>Feature</th><th>Why here</th><th>Pain</th></tr>
+<tr><td class="num">1</td><td>Stock card (INV-8)</td><td>Shows why a number is what it is. Returns are recorded from it.</td><td>Mismatch</td></tr>
+<tr><td class="num">2</td><td>Returns and write-offs (INV-7)</td><td>Completes the sum.</td><td>Mismatch, job use</td></tr>
+<tr><td class="num">3</td><td>Opening balances, counts, adjustments, changes (INV-9–12)</td><td>Puts the real shelf into the system and keeps it true. Needed before go-live.</td><td>Mismatch</td></tr>
+<tr><td class="num">4</td><td>Reorder levels (INV-14)</td><td>Needs a true record. Typed levels work at once; suggestions need 90 days of releases.</td><td>Running out</td></tr>
+<tr><td class="num">5</td><td>Job order materials, price history, downloads (INV-13, 15)</td><td>Needs releases and returns from job. Peso cost per job is in no requirement yet.</td><td>Spend, job cost</td></tr>
+<tr><td class="num">6</td><td>Purchase orders (INV-18)</td><td>Follows once you know what to buy.</td><td>Running out, spend</td></tr>
+</table>
+</div>
+
+<h2>Formulas</h2>
+<p class="formula">Stock on hand = opening balance + receipts − releases + returns from job − returns to supplier − write-offs ± adjustments</p>
+<p class="formula">Average unit price = total spent ÷ total quantity, over all receipts (INV-1)</p>
+<p class="formula">Reorder point = use during lead time + safety stock (<a href="https://en.wikipedia.org/wiki/Reorder_point">source</a>)<br>Ours = average daily usage over 90 days × (lead time + 7), rounded up (INV-14)</p>
+
+<h2>Words the project glossary doesn't have</h2>
+<div class="table-wrap">
+<table>
+<tr><td>Cycle count</td><td>Counting a few items on a schedule, all year. <a href="https://books.byui.edu/a_very_industrious_people/inventory_management">Source</a></td></tr>
+<tr><td>ABC analysis</td><td>Ranking items by value of use, so A items are counted most often. <a href="https://accountingtools.com/articles/the-abc-inventory-system.html">Source</a></td></tr>
+<tr><td>Safety stock</td><td>Extra stock held against late delivery or higher use. <a href="https://en.wikipedia.org/wiki/Reorder_point">Source</a></td></tr>
+</table>
+</div>
+
+<h2>Check outside the code</h2>
+<p>Open question E1: is the stockroom stock BIR inventory? A yes means a year-end full count and a list of year-end balances with cost. It is December, so ask the accountant now. The BIR list is filed as a soft copy (<a href="https://kpmg.com/ph/en/insights/2023/01/special-intax-january-2023-issue-1-volume-2.html">KPMG on RMC 8-2023</a>). Who must file and the deadline were not confirmed from an official source.</p>
+</body>
+</html>

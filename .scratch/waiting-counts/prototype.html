@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waiting counts · prototypes</title>
+<style>
+  :root {
+    --navy-900:#14213d; --link:#2a3f7a; --ink:#18181b; --slate:#4b5563; --faint:#a3a8b3; --mist:#f3f7fc;
+    --surface:#fff; --hairline:#d9dee8; --rule:#e7eaf1; --copy-2:#e6e9f0;
+    --danger:#d92d20; --danger-bg:#fef3f2; --tag-bg:#e8ecf6; --tag-ink:#1f3270;
+    --leave-bg:#fff6e0; --leave-ink:#7a4b00; --notice-bg:#fffbeb; --notice-line:#fde68a; --notice-ink:#92400e;
+    --pay-net:#15803d; --brick:#8b2635;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; color:var(--ink);
+    background: radial-gradient(ellipse 50% 65% at 0% 100%, rgb(139 38 53/.14), transparent 75%), var(--mist); min-height:100vh; }
+  .wrap { max-width:1100px; margin:0 auto; padding:24px 24px 64px; }
+  .switch { position:sticky; top:0; z-index:5; display:flex; gap:4px; padding:4px; background:var(--surface); border:1px solid var(--hairline); border-radius:10px; width:max-content; margin-bottom:8px; }
+  .switch button { border:0; background:none; padding:6px 14px; border-radius:7px; font:inherit; cursor:pointer; color:var(--slate); }
+  .switch button[aria-pressed=true] { background:var(--navy-900); color:#fff; }
+  .why { color:var(--slate); margin:0 0 24px; max-width:70ch; }
+  h1 { font:600 26px/1.2 "Playfair Display", Georgia, serif; color:var(--navy-900); margin:0 0 4px; }
+  .label { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--faint); margin:28px 0 10px; }
+  .card { background:rgb(255 255 255/.85); border:1px solid var(--hairline); border-radius:8px; }
+  .row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .short { padding:12px 20px; display:flex; flex-direction:column; min-height:132px; }
+  .short h2 { margin:0; font-size:16px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  dl { margin:6px 0 0; } .r { display:flex; justify-content:space-between; gap:12px; } dt { color:var(--slate); } dd { margin:0; }
+  .num { font-variant-numeric: tabular-nums; }
+  a { color:var(--link); text-decoration:none; } a:hover { text-decoration:underline; }
+  .ghost { opacity:.45; }
+  .pill { border-radius:999px; padding:0 8px; font-size:12px; font-weight:500; }
+  .amber { background:var(--notice-bg); border:1px solid var(--notice-line); color:var(--notice-ink); }
+  .tag { border-radius:6px; padding:1px 7px; font-size:12px; font-weight:500; white-space:nowrap; }
+  .short-t { background:var(--danger-bg); color:var(--danger); }
+  .over-t { background:rgb(21 128 61/.1); color:var(--pay-net); }
+  .age-t { background:var(--leave-bg); color:var(--leave-ink); }
+  .btn { height:32px; border-radius:6px; border:0; font:inherit; font-weight:500; padding:0 12px; cursor:pointer; }
+  .approve { background:var(--pay-net); color:#fff; } .refuse { background:none; color:var(--ink); } .refuse:hover { background:var(--copy-2); }
+  .outline { background:var(--surface); border:1px solid var(--hairline); color:var(--ink); }
+  table { width:100%; border-collapse:collapse; }
+  th { height:40px; padding:0 12px; text-align:left; font-size:12px; font-weight:500; color:var(--slate); border-bottom:1px solid var(--hairline); white-space:nowrap; }
+  td, tbody th { padding:12px; border-bottom:1px solid var(--rule); vertical-align:middle; text-align:left; font-weight:400; }
+  tr > :first-child { padding-left:20px; } tr > :last-child { padding-right:20px; }
+  tbody tr:last-child > * { border-bottom:0; }
+  .right { text-align:right; } .muted { color:var(--slate); } .small { font-size:12px; }
+  .bar { position:relative; height:6px; border-radius:3px; background:var(--copy-2); width:120px; margin-top:6px; }
+  .bar i { position:absolute; inset:0 auto 0 0; border-radius:3px; background:var(--slate); }
+  .bar b { position:absolute; top:-3px; width:2px; height:12px; background:var(--ink); }
+  .note { margin-top:12px; color:var(--slate); font-size:12px; }
+  .groups h3 { font-size:13px; font-weight:600; margin:0; padding:10px 20px; border-bottom:1px solid var(--hairline); display:flex; gap:8px; align-items:center; }
+  .stack { display:grid; gap:12px; }
+  .rc { padding:16px 20px; display:grid; grid-template-columns: 1.4fr 1.6fr auto; gap:24px; align-items:center; }
+  .big { font-size:28px; font-weight:700; letter-spacing:-.02em; line-height:1; }
+  .vs { display:grid; grid-template-columns:auto 1fr auto; gap:4px 10px; align-items:center; font-size:12px; color:var(--slate); }
+  .vs .t { height:8px; border-radius:4px; background:var(--copy-2); position:relative; }
+  .vs .t i { position:absolute; inset:0 auto 0 0; border-radius:4px; }
+  .banner { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px 20px; margin-bottom:12px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="switch" role="group" aria-label="Prototype">
+    <button aria-pressed="true" data-v="a">A · Tighter table</button>
+    <button aria-pressed="false" data-v="b">B · Shortages first</button>
+    <button aria-pressed="false" data-v="c">C · One card per count</button>
+  </div>
+
+  <!-- ============ A ============ -->
+  <section data-p="a">
+    <p class="why"><b>A.</b> Same layout, clearer signals. The card shows how old the oldest count is and colours each difference (red short, green over). The page adds the difference as a % of stock, a "How old" column and a small counted-vs-stock bar. No new data except the %.</p>
+    <div class="label">Inventory › cards</div>
+    <div class="row3">
+      <div class="card short ghost"><h2>Total inventory value</h2></div>
+      <div class="card short ghost"><h2>Stock summary</h2></div>
+      <div class="card short">
+        <div class="head"><h2>Waiting counts <span class="pill amber num">4</span></h2><a href="#">Review ↗</a></div>
+        <dl class="num" style="flex:1;display:flex;flex-direction:column;justify-content:space-between">
+          <div class="r"><dt>Bond paper A4</dt><dd><span class="tag short-t">−20 ream</span></dd></div>
+          <div class="r"><dt>Tarp 4×8 ft</dt><dd><span class="tag over-t">+6 piece</span></dd></div>
+          <div class="r"><dt>Ballpen black</dt><dd><span class="tag short-t">−48 piece</span></dd></div>
+        </dl>
+        <div class="small muted" style="margin-top:4px">Oldest waiting 3 days</div>
+      </div>
+    </div>
+    <div class="label">Waiting counts page</div>
+    <h1>Waiting counts</h1>
+    <p class="muted" style="margin:0 0 16px">Approve to make the adjustment. Refuse to change nothing, so the item can be counted again.</p>
+    <div class="card" style="overflow-x:auto">
+      <table class="num">
+        <thead><tr><th>Item</th><th class="right">Counted / stock</th><th class="right">Difference</th><th>Counted by</th><th><span hidden>Decision</span></th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="#">Bond paper A4</a><div class="small muted">Office · Paper</div></th>
+            <td class="right">80 of 100 ream<div class="bar" style="margin-left:auto"><i style="width:80%"></i></div></td>
+            <td class="right"><span class="tag short-t">−20 ream</span><div class="small muted">−20%</div></td>
+            <td>Maria Santos<div class="small"><span class="tag age-t">3 days ago</span></div></td>
+            <td class="right"><button class="btn refuse">Refuse</button> <button class="btn approve">Approve</button></td></tr>
+          <tr><th scope="row"><a href="#">Tarp 4×8 ft</a><div class="small muted">Materials · Tarp</div></th>
+            <td class="right">46 of 40 piece<div class="bar" style="margin-left:auto"><i style="width:100%"></i><b style="left:87%"></b></div></td>
+            <td class="right"><span class="tag over-t">+6 piece</span><div class="small muted">+15%</div></td>
+            <td>Jun Reyes<div class="small muted">Yesterday, 4:12 PM</div></td>
+            <td class="right"><button class="btn refuse">Refuse</button> <button class="btn approve">Approve</button></td></tr>
+          <tr><th scope="row"><a href="#">Ballpen black</a><div class="small muted">Office · Writing</div></th>
+            <td class="right">152 of 200 piece<div class="bar" style="margin-left:auto"><i style="width:76%"></i></div></td>
+            <td class="right"><span class="tag short-t">−48 piece</span><div class="small muted">−24%</div></td>
+            <td>You<div class="small muted">Today, 9:05 AM</div></td>
+            <td class="right small muted">You counted this.<br>Someone else decides it.</td></tr>
+          <tr><th scope="row"><a href="#">Cement 40 kg</a><div class="small muted">Materials · Masonry</div></th>
+            <td class="right">31 of 34 bag<div class="bar" style="margin-left:auto"><i style="width:91%"></i></div></td>
+            <td class="right"><span class="tag short-t">−3 bag</span><div class="small muted">−8.8%</div></td>
+            <td>Jun Reyes<div class="small muted">Today, 10:40 AM</div></td>
+            <td class="right"><button class="btn refuse">Refuse</button> <button class="btn approve">Approve</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section data-p="b" hidden>
+    <p class="why"><b>B.</b> Money first. The card leads with what's at stake: the peso value of the shortages waiting. The page groups counts into <b>Short</b> and <b>Over</b>, each with its peso total, so the costly ones get looked at first. Needs the item's average unit price, which Inventory already loads.</p>
+    <div class="label">Inventory › cards</div>
+    <div class="row3">
+      <div class="card short ghost"><h2>Total inventory value</h2></div>
+      <div class="card short ghost"><h2>Stock summary</h2></div>
+      <div class="card short">
+        <div class="head"><h2>Waiting counts</h2><a href="#">Review ↗</a></div>
+        <div style="margin-top:8px;display:flex;align-items:baseline;gap:8px"><span class="big num">4</span><span class="muted">counts waiting</span></div>
+        <dl class="num" style="margin-top:auto">
+          <div class="r"><dt>Short</dt><dd style="color:var(--danger)">3 · −₱6,312.00</dd></div>
+          <div class="r"><dt>Over</dt><dd style="color:var(--pay-net)">1 · +₱2,280.00</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="label">Waiting counts page</div>
+    <h1>Waiting counts</h1>
+    <p class="muted" style="margin:0 0 16px">Approve to make the adjustment. Refuse to change nothing, so the item can be counted again.</p>
+    <div class="stack groups">
+      <div class="card">
+        <h3><span class="tag short-t">Short</span> 3 counts · −₱6,312.00 <span class="muted" style="font-weight:400;margin-left:auto">Biggest first</span></h3>
+        <table class="num"><tbody>
+          <tr><th scope="row" style="width:34%"><a href="#">Cement 40 kg</a><div class="small muted">31 counted, 34 in stock</div></th>
+            <td class="right"><b>−3 bag</b><div class="small muted">−₱825.00</div></td>
+            <td class="muted">Jun Reyes<div class="small">Today, 10:40 AM</div></td>
+            <td class="right"><button class="btn refuse">Refuse</button> <button class="btn approve">Approve</button></td></tr>
+          <tr><th scope="row"><a href="#">Bond paper A4</a><div class="small muted">80 counted, 100 in stock</div></th>
+            <td class="right"><b>−20 ream</b><div class="small muted">−₱4,527.00</div></td>
+            <td class="muted">Maria Santos<div class="small"><span class="tag age-t">3 days ago</span></div></td>
+            <td class="right"><button class="btn refuse">Refuse</button> <button class="btn approve">Approve</button></td></tr>
+          <tr><th scope="row"><a href="#">Ballpen black</a><div class="small muted">152 counted, 200 in stock</div></th>
+            <td class="right"><b>−48 piece</b><div class="small muted">−₱960.00</div></td>
+            <td class="muted">You<div class="small">Today, 9:05 AM</div></td>
+            <td class="right small muted">You counted this. Someone else decides it.</td></tr>
+        </tbody></table>
+      </div>
+      <div class="card">
+        <h3><span class="tag over-t">Over</span> 1 count · +₱2,280.00</h3>
+        <table class="num"><tbody>
+          <tr><th scope="row" style="width:34%"><a href="#">Tarp 4×8 ft</a><div class="small muted">46 counted, 40 in stock</div></th>
+            <td class="right"><b>+6 piece</b><div class="small muted">+₱2,280.00</div></td>
+            <td class="muted">Jun Reyes<div class="small">Yesterday, 4:12 PM</div></td>
+            <td class="right"><button class="btn refuse">Refuse</button> <button class="btn approve">Approve</button></td></tr>
+        </tbody></table>
+      </div>
+    </div>
+    <p class="note">The order inside a group changes from oldest first to biggest peso difference first.</p>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section data-p="c" hidden>
+    <p class="why"><b>C.</b> A review queue. The card is one line and a button, like a to-do. The page gives each count its own card with the counted and stock amounts drawn as two bars, so the gap is seen before it's read. Works well on phones, where the table hides columns today.</p>
+    <div class="label">Inventory › cards</div>
+    <div class="row3">
+      <div class="card short ghost"><h2>Total inventory value</h2></div>
+      <div class="card short ghost"><h2>Stock summary</h2></div>
+      <div class="card short" style="background:var(--notice-bg);border-color:var(--notice-line)">
+        <h2 style="color:var(--notice-ink)">Waiting counts</h2>
+        <p style="margin:6px 0 0"><b class="num">4 counts</b> don't match the stock. The oldest is from Dec 2.</p>
+        <div style="margin-top:auto;display:flex;justify-content:flex-end"><button class="btn outline">Review counts</button></div>
+      </div>
+    </div>
+    <div class="label">Waiting counts page</div>
+    <h1>Waiting counts</h1>
+    <p class="muted" style="margin:0 0 16px">Approve to make the adjustment. Refuse to change nothing, so the item can be counted again.</p>
+    <div class="stack num">
+      <div class="card rc">
+        <div><a href="#" style="font-weight:600">Bond paper A4</a><div class="small muted">Office · Paper</div><div class="small" style="margin-top:6px">Maria Santos · <span class="tag age-t">3 days ago</span></div></div>
+        <div class="vs">
+          <span>Counted</span><span class="t"><i style="width:80%;background:var(--danger)"></i></span><span>80 ream</span>
+          <span>Stock</span><span class="t"><i style="width:100%;background:var(--slate)"></i></span><span>100 ream</span>
+          <span></span><span></span><b style="color:var(--danger)">−20 ream</b>
+        </div>
+        <div><button class="btn refuse">Refuse</button> <button class="btn approve">Approve</button></div>
+      </div>
+      <div class="card rc">
+        <div><a href="#" style="font-weight:600">Tarp 4×8 ft</a><div class="small muted">Materials · Tarp</div><div class="small muted" style="margin-top:6px">Jun Reyes · Yesterday, 4:12 PM</div></div>
+        <div class="vs">
+          <span>Counted</span><span class="t"><i style="width:100%;background:var(--pay-net)"></i></span><span>46 piece</span>
+          <span>Stock</span><span class="t"><i style="width:87%;background:var(--slate)"></i></span><span>40 piece</span>
+          <span></span><span></span><b style="color:var(--pay-net)">+6 piece</b>
+        </div>
+        <div><button class="btn refuse">Refuse</button> <button class="btn approve">Approve</button></div>
+      </div>
+      <div class="card rc">
+        <div><a href="#" style="font-weight:600">Ballpen black</a><div class="small muted">Office · Writing</div><div class="small muted" style="margin-top:6px">You · Today, 9:05 AM</div></div>
+        <div class="vs">
+          <span>Counted</span><span class="t"><i style="width:76%;background:var(--danger)"></i></span><span>152 piece</span>
+          <span>Stock</span><span class="t"><i style="width:100%;background:var(--slate)"></i></span><span>200 piece</span>
+          <span></span><span></span><b style="color:var(--danger)">−48 piece</b>
+        </div>
+        <div class="small muted" style="max-width:150px;text-align:right">You counted this. Someone else decides it.</div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+  const btns = document.querySelectorAll(".switch button");
+  btns.forEach((b) => b.addEventListener("click", () => {
+    btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    document.querySelectorAll("[data-p]").forEach((s) => (s.hidden = s.dataset.p !== b.dataset.v));
+  }));
+</script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Departments: three prototypes</title>
+<style>
+  :root { --navy-900:#14213d; --navy-800:#1c2c52; --navy-600:#2a3f7a; --navy-200:#aeb8d3; --ink:#18181b; --slate:#4b5563; --faint:#a3a8b3; --mist:#f3f7fc; --rule:#e3e7ee; --card:#fff; --ground:#f7f8fa; --danger:#b42318; --link:#2a3f7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 14px/1.45 "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif; color:var(--ink); background:var(--ground); }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  h1 { font: 700 28px/1.2 "Playfair Display", Georgia, serif; color:var(--navy-900); margin: 0 0 4px; }
+  .lead { color:var(--slate); margin:0 0 20px; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--rule); margin-bottom:20px; }
+  .tabs button { border:0; background:none; padding:10px 14px; font:inherit; color:var(--slate); cursor:pointer; border-bottom:2px solid transparent; }
+  .tabs button[aria-selected=true] { color:var(--navy-900); font-weight:600; border-color:var(--navy-800); }
+  .note { background:var(--mist); border-radius:8px; padding:12px 14px; margin-bottom:16px; color:var(--ink); }
+  .note b { color:var(--navy-900); }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:8px; }
+  .tag { display:inline-flex; align-items:center; gap:6px; font-weight:500; font-size:13px; padding:2px 8px; border-radius:999px; }
+  .dot { width:8px; height:8px; border-radius:50%; }
+  .muted { color:var(--slate); font-size:12px; }
+  .btn { height:32px; padding:0 10px; border-radius:6px; border:1px solid var(--rule); background:#fff; font:inherit; font-size:13px; color:var(--ink); cursor:pointer; }
+  .btn.primary { background:var(--navy-800); color:#fff; border-color:var(--navy-800); }
+  .btn.quiet { border-color:transparent; color:var(--link); background:none; }
+  .btn.danger { border-color:transparent; color:var(--danger); background:none; }
+  .pill { font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px; background:#e6ebf5; color:var(--navy-800); }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12px; font-weight:500; color:var(--slate); background:var(--mist); padding:8px 12px; }
+  td { padding:9px 12px; border-top:1px solid var(--rule); }
+  td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+  [hidden] { display:none !important; }
+
+  /* A: list and detail */
+  .a { display:grid; grid-template-columns: 280px 1fr; min-height: 460px; }
+  .a-list { border-right:1px solid var(--rule); padding:8px; }
+  .a-item { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; padding:10px; border:0; background:none; border-radius:6px; font:inherit; cursor:pointer; }
+  .a-item[aria-current=true] { background:var(--mist); box-shadow: inset 3px 0 0 var(--navy-800); }
+  .a-detail { padding:20px 24px; }
+  .a-head { display:flex; align-items:center; gap:12px; margin-bottom:4px; }
+  .a-head h2 { margin:0; font-size:20px; flex:1; }
+  .swatches { display:flex; gap:6px; margin:12px 0 20px; }
+  .swatches span { width:22px; height:22px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px var(--rule); }
+  .swatches span.on { box-shadow:0 0 0 2px var(--navy-800); }
+  .add-row { display:flex; gap:8px; margin-top:10px; }
+  .add-row input { flex:1; height:32px; border:1px solid var(--rule); border-radius:6px; padding:0 10px; font:inherit; }
+
+  /* B: cards and drawer */
+  .b { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap:14px; }
+  .b-card { padding:16px; border-top:4px solid; display:flex; flex-direction:column; gap:10px; }
+  .b-num { font-size:28px; font-weight:600; color:var(--navy-900); font-variant-numeric: tabular-nums; line-height:1; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; }
+  .chips span { font-size:12px; padding:2px 8px; background:var(--mist); border-radius:4px; }
+  .b-card footer { margin-top:auto; display:flex; justify-content:flex-end; }
+  .drawer-wrap { position:fixed; inset:0; background:rgb(20 33 61 / .35); display:flex; justify-content:flex-end; }
+  .drawer { width:min(440px, 100%); background:#fff; height:100%; padding:20px 24px; overflow:auto; }
+  .drawer h2 { margin:0 0 4px; font-size:18px; }
+
+  /* C: one table */
+  .c-group td { background:#fafbfd; font-weight:500; }
+  .c-group td:first-child { border-left:4px solid; }
+  .c-row td:first-child { padding-left:32px; }
+  .c-tools { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
+  .c-tools input { height:32px; border:1px solid var(--rule); border-radius:6px; padding:0 10px; font:inherit; width:240px; }
+  .menu { color:var(--slate); cursor:pointer; padding:0 6px; border:0; background:none; font-size:16px; }
+  .bar { height:6px; background:var(--mist); border-radius:3px; overflow:hidden; width:80px; display:inline-block; vertical-align:middle; margin-left:8px; }
+  .bar i { display:block; height:100%; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Departments</h1>
+  <p class="lead">Three ways to redesign the page. Sample data. Pick one, or mix parts.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="a">A · List and detail</button>
+    <button role="tab" aria-selected="false" data-tab="b">B · Cards and a side panel</button>
+    <button role="tab" aria-selected="false" data-tab="c">C · One table</button>
+  </div>
+
+  <section id="a">
+    <p class="note"><b>A · List and detail.</b> Departments on the left, the chosen one on the right. Everything about one department is open at once, with no nested open-and-close rows. Each job designation shows how many employees hold it. Best when you edit often. Below 768px it becomes the list, then the detail on its own screen.</p>
+    <div class="card a">
+      <div class="a-list" id="a-list"></div>
+      <div class="a-detail" id="a-detail"></div>
+    </div>
+  </section>
+
+  <section id="b" hidden>
+    <p class="note"><b>B · Cards and a side panel.</b> One card per department: colour, headcount and its job designations at a glance. <b>Manage</b> opens a side panel with rename, colour, designations and archive. Best when the page is mostly read and edits are rare.</p>
+    <div class="b" id="b-grid"></div>
+    <div class="drawer-wrap" id="b-drawer" hidden><div class="drawer" id="b-drawer-body"></div></div>
+  </section>
+
+  <section id="c" hidden>
+    <p class="note"><b>C · One table.</b> Every job designation in one table, grouped by department, with a search. Employee counts per designation and per department, and a share bar. Edits sit in each row's menu. Best for scanning and finding a designation fast; like the payroll register.</p>
+    <div class="c-tools">
+      <input id="c-search" placeholder="Search job designations" aria-label="Search job designations">
+      <span style="flex:1"></span>
+      <button class="btn">Add job designation</button>
+      <button class="btn primary">Add department</button>
+    </div>
+    <div class="card" style="overflow:hidden">
+      <table>
+        <thead><tr><th>Job designation</th><th>Field staff</th><th class="num">Employees</th><th></th></tr></thead>
+        <tbody id="c-body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const D = [
+  { name:"Operations", c:"#2a3f7a", bg:"#e6ebf5", jobs:[["Operations Supervisor",3,0],["Procurement Officer",9,0],["Canvasser",14,1]] },
+  { name:"Logistics", c:"#8b2635", bg:"#f6e7ea", jobs:[["Driver",18,1],["Helper",22,1],["Dispatcher",2,0]] },
+  { name:"Warehouse", c:"#1f6f50", bg:"#e3f1ea", jobs:[["Warehouse Lead",2,0],["Stock Clerk",11,0]] },
+  { name:"Finance", c:"#8a5a00", bg:"#f8eedb", jobs:[["Bookkeeper",3,0],["Billing Clerk",4,0]] },
+  { name:"Admin", c:"#5b3f8c", bg:"#ece6f5", jobs:[["HR Assistant",2,0],["Office Staff",5,0]] },
+];
+const total = d => d.jobs.reduce((t,j)=>t+j[1],0);
+const tag = d => `<span class="tag" style="background:${d.bg};color:${d.c}"><span class="dot" style="background:${d.c}"></span>${d.name}</span>`;
+const people = n => `${n} ${n===1?"employee":"employees"}`;
+const swatches = d => `<div class="swatches">${["#2a3f7a","#8b2635","#1f6f50","#8a5a00","#5b3f8c","#0e7490"].map(c=>`<span style="background:${c}" class="${c===d.c?"on":""}"></span>`).join("")}</div>`;
+const jobTable = d => `<table><thead><tr><th>Job designation</th><th>Field staff</th><th class="num">Employees</th><th></th></tr></thead><tbody>${
+  d.jobs.map(([n,c,f])=>`<tr><td>${n}</td><td>${f?'<span class="pill">Field staff</span>':'<span class="muted">No</span>'}</td><td class="num">${c}</td><td class="num"><button class="btn quiet">Rename</button><button class="btn danger">Archive</button></td></tr>`).join("")
+}</tbody></table>`;
+
+// A
+let sel = 0;
+function renderA() {
+  document.getElementById("a-list").innerHTML = D.map((d,i)=>`<button class="a-item" aria-current="${i===sel}" data-i="${i}">${tag(d)}<span class="muted">${total(d)}</span></button>`).join("")
+    + `<div style="padding:10px"><button class="btn" style="width:100%">Add department</button></div>`;
+  const d = D[sel];
+  document.getElementById("a-detail").innerHTML = `
+    <div class="a-head"><h2>${d.name}</h2><button class="btn">Rename</button><button class="btn danger">Archive department</button></div>
+    <div class="muted">${people(total(d))} · ${d.jobs.length} job designations</div>
+    ${swatches(d)}
+    ${jobTable(d)}
+    <div class="add-row"><input placeholder="New job designation"><button class="btn primary">Add</button></div>
+    <details style="margin-top:18px"><summary class="muted" style="cursor:pointer">Archived job designations (1)</summary><p>Messenger <button class="btn quiet">Restore</button></p></details>`;
+  document.querySelectorAll(".a-item").forEach(b=>b.onclick=()=>{sel=+b.dataset.i;renderA();});
+}
+
+// B
+function renderB() {
+  document.getElementById("b-grid").innerHTML = D.map((d,i)=>`<article class="card b-card" style="border-top-color:${d.c}">
+    ${tag(d)}<div><div class="b-num">${total(d)}</div><div class="muted">employees</div></div>
+    <div class="chips">${d.jobs.map(j=>`<span>${j[0]} · ${j[1]}</span>`).join("")}</div>
+    <footer><button class="btn" data-i="${i}">Manage</button></footer></article>`).join("")
+    + `<button class="card" style="border-style:dashed;min-height:180px;font:inherit;color:var(--link);cursor:pointer;background:none">+ Add department</button>`;
+  document.querySelectorAll("#b-grid [data-i]").forEach(b=>b.onclick=()=>{
+    const d = D[+b.dataset.i];
+    document.getElementById("b-drawer-body").innerHTML = `<div style="display:flex;justify-content:space-between"><h2>${d.name}</h2><button class="btn quiet" id="b-close">Close</button></div>
+      <div class="muted">${people(total(d))}</div>
+      <label class="muted" style="display:block;margin-top:16px">Department name</label><div class="add-row" style="margin-top:4px"><input value="${d.name}"><button class="btn">Rename</button></div>
+      ${swatches(d)}${jobTable(d)}
+      <div class="add-row"><input placeholder="New job designation"><button class="btn primary">Add</button></div>
+      <hr style="border:0;border-top:1px solid var(--rule);margin:20px 0"><button class="btn danger">Archive department</button>`;
+    document.getElementById("b-drawer").hidden = false;
+    document.getElementById("b-close").onclick = ()=>document.getElementById("b-drawer").hidden = true;
+  });
+}
+
+// C
+function renderC(q="") {
+  const all = D.reduce((t,d)=>t+total(d),0);
+  document.getElementById("c-body").innerHTML = D.map(d=>{
+    const jobs = d.jobs.filter(j=>j[0].toLowerCase().includes(q.toLowerCase()));
+    if (q && !jobs.length) return "";
+    return `<tr class="c-group"><td style="border-left-color:${d.c}" colspan="2">${tag(d)} <span class="muted">${d.jobs.length} job designations</span></td>
+      <td class="num">${total(d)}<span class="bar"><i style="width:${Math.round(total(d)/all*100)}%;background:${d.c}"></i></span></td><td class="num"><button class="menu" aria-label="Department actions">⋯</button></td></tr>`
+      + jobs.map(([n,c,f])=>`<tr class="c-row"><td>${n}</td><td>${f?'<span class="pill">Field staff</span>':''}</td><td class="num">${c}</td><td class="num"><button class="menu" aria-label="Actions">⋯</button></td></tr>`).join("");
+  }).join("");
+}
+document.getElementById("c-search").oninput = e => renderC(e.target.value);
+
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-selected", x===b));
+  ["a","b","c"].forEach(id=>document.getElementById(id).hidden = id!==b.dataset.tab);
+});
+renderA(); renderB(); renderC();
+</script>
+</body>
+</html>

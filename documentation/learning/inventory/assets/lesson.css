@@ -1,0 +1,28 @@
+:root { --ink: #1c1b19; --soft: #66635c; --paper: #fdfcf8; --line: #ddd8cc; --accent: #1f5c4d; --good: #1f6b3a; --bad: #9b2c1f; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 44rem; padding: 3rem 1.25rem 5rem; background: var(--paper); color: var(--ink); font: 1.05rem/1.6 Georgia, "Times New Roman", serif; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; font-weight: normal; }
+h2 { font-size: 1.3rem; margin: 2.5rem 0 .75rem; font-weight: normal; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+a { color: var(--accent); }
+.lede { color: var(--soft); font-style: italic; margin-top: 0; }
+nav, .src { font-size: .9rem; color: var(--soft); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .6rem .45rem 0; border-bottom: 1px solid var(--line); }
+th { font-weight: normal; color: var(--soft); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.built { color: var(--good); }
+.missing { color: var(--bad); }
+.formula { border-left: 3px solid var(--accent); padding: .5rem 1rem; margin: 1.25rem 0; }
+.box { border: 1px solid var(--line); border-radius: 6px; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+.box label { display: block; cursor: pointer; }
+.result { display: flex; gap: 2rem; flex-wrap: wrap; margin-top: 1rem; }
+.result b { display: block; font-size: 1.6rem; font-weight: normal; font-variant-numeric: tabular-nums; }
+.quiz { margin: 1.5rem 0; }
+.quiz p { margin: 0 0 .5rem; }
+.quiz button { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: .5rem .8rem; margin: .35rem 0; cursor: pointer; }
+.quiz button:hover { border-color: var(--accent); }
+.quiz button.right { border-color: var(--good); background: #e8f3ea; }
+.quiz button.wrong { border-color: var(--bad); background: #f8e9e6; }
+.quiz .why { font-size: .93rem; color: var(--soft); }
+@media print { body { padding: 0; max-width: none; font-size: 10.5pt; } nav { display: none; } }

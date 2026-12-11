@@ -1,0 +1,594 @@
+@import "tailwindcss";
+
+/* The sidebar rail is open when its mode is Expanded, or Expand on hover while pointed at or
+   focused. Collapsed never opens. The mode is data-mode on the aside (sidebar-control.tsx). */
+@custom-variant rail-open (&:is(:where(.group\/side)[data-mode="expanded"] *, :where(.group\/side)[data-mode="hover"]:hover *, :where(.group\/side)[data-mode="hover"]:focus-within *));
+
+/* Colours (documentation/design/foundations.md, Color). Light values here, dark values in
+   the block after it, so one class works in both themes. 2026-10-27: warm
+   neutrals (cool navy-tinted since 2026-11-09), near-black text, brick as an accent in the app, a brighter error
+   red, and dark mode. Not light-dark(): the build turns it into a media query,
+   which would ignore the admin's choice. */
+:root {
+  color-scheme: light;
+
+  /* Brand. Navy is the primary colour: links, focus, the day strip, Locked.
+     Burgundy is the accent (Super Admin, 2026-11-12): it fills primary buttons
+     and selected states, and as brick marks the page icon, the active nav item,
+     holidays and deductions. The logo keeps its own colours in both themes. */
+  --navy-900: #14213d;
+  --navy-800: #1c2c52;
+  --navy-600: #2a3f7a;
+  --navy-200: #aeb8d3;
+  --burgundy-900: #8b2635; /* rest; white on it is 8.6:1 */
+  --burgundy-600: #a33045; /* hover */
+  --burgundy-800: #962b3c; /* pressed */
+  --brick: var(--burgundy-900);
+  --brand-navy: #14213d;
+  --brand-brick: #73181e;
+
+  /* Page titles (h1) in brand navy (Super Admin, 2026-11-12). */
+  --heading: var(--brand-navy);
+
+  /* Links and focus. */
+  --link: #2a3f7a;
+  --link-hover: #14213d;
+
+  /* Text. */
+  --ink: #18181b;
+  --slate: #4b5563;
+  --placeholder: #646a76; /* 4.7:1 or more on the ground, white and the focus fill (audit, 2026-10-27) */
+  --faint: #a3a8b3;
+
+  /* Grounds and lines, warm. */
+  --mist: #f3f7fc;
+  /* The sidebar and phone menu (Super Admin, 2026-11-27): a pale navy rail on the
+     mist ground in light mode, deep navy in dark. The .rail-texture layers follow. */
+  --rail: #e7edf7;
+  --rail-ink: var(--navy-800);
+  --rail-hint: #57678f;
+  --rail-line: rgb(174 184 211 / 0.55);
+  --rail-hover: #dfe3eb;
+  --rail-card: rgb(255 255 255 / 0.55);
+  --rail-pill: rgb(139 38 53 / 0.15);
+  --rail-pill-line: rgb(139 38 53 / 0.32);
+  --rail-pill-ink: var(--brand-navy);
+  --rail-pill-icon: #8b2635;
+  --rail-avatar: rgb(139 38 53 / 0.14);
+  --rail-avatar-ink: #8b2635;
+  --rail-light: radial-gradient(circle at 92% 6%, rgb(255 255 255 / 0.92) 0%, transparent 52%);
+  --rail-glow: radial-gradient(circle at 16% 82%, rgb(139 38 53 / 0.18) 0%, rgb(139 38 53 / 0.05) 42%, transparent 68%);
+  --rail-streaks: linear-gradient(128deg, transparent 32%, rgb(139 38 53 / 0.08) 48%, rgb(166 58 79 / 0.09) 56%, transparent 72%);
+  --rail-fade: linear-gradient(180deg, rgb(243 247 252 / 0.35) 0%, rgb(174 184 211 / 0.34) 100%);
+  --rail-grain: 0.035;
+  /* The page ground (Super Admin, 2026-11-28): the sidebar's light, glow and grain
+     spread over the whole window, with a burgundy smear behind the title and soft
+     streaks across the page. The sidebar is glass over it and cards let it through. */
+  --ground: var(--mist);
+  --ground-light: radial-gradient(ellipse 55% 45% at 100% 0%, rgb(255 255 255 / 0.95) 0%, transparent 70%);
+  --ground-glow: radial-gradient(ellipse 50% 65% at 0% 100%, rgb(139 38 53 / 0.22) 0%, rgb(139 38 53 / 0.07) 50%, transparent 75%);
+  --ground-smear: radial-gradient(ellipse 40% 30% at 62% 8%, rgb(166 58 79 / 0.20) 0%, transparent 70%);
+  --ground-streaks: linear-gradient(128deg, transparent 28%, rgb(139 38 53 / 0.10) 42%, rgb(166 58 79 / 0.12) 50%, transparent 62%);
+  --ground-fade: linear-gradient(180deg, transparent 35%, rgb(174 184 211 / 0.28) 100%);
+  --rail-glass: color-mix(in oklab, var(--rail) 55%, transparent);
+  --card: color-mix(in oklab, var(--surface) 78%, transparent);
+  --surface: #ffffff;
+  --line: #868b97;
+  --line-strong: #757b88;
+  --hairline: #d9dee8;
+  --rule: #e7eaf1;
+  /* Hover fills: a clear step down from mist, like dark mode's step up
+     (Super Admin, 2026-11-10); copy-3 is the hover inside a hovered row. */
+  --copy-2: #e6e9f0;
+  --copy-3: #d8dde6;
+  --copy-edge: #868b97;
+  --active: #dfe3eb; /* the hover on the rail, so a step down from it */
+  --backdrop: rgb(24 24 27 / 0.4);
+
+  /* Errors. Brighter than brick, so the two never look alike. */
+  --danger: #d92d20;
+  --danger-bg: #fef3f2;
+
+  /* Status: the department tag, the status marks, notices. */
+  --tag-bg: #e8ecf6;
+  --tag-ink: #1f3270;
+  --leave-bg: #fff6e0;
+  --leave-ink: #7a4b00;
+  --notice-bg: #fffbeb;
+  --notice-line: #fde68a;
+  --notice-ink: #92400e;
+  /* The attendance colours: muted, each at least 4.5:1 on white and on mist. */
+  --att-present: #17804f;
+  --att-absent: #c8323e;
+  --att-late: #a85305;
+  --att-overtime: #2160d8;
+
+  /* Other cutoffs in a date field's calendar: past grey, current blue, upcoming green. */
+  --cutoff-past-bg: #e6e9f0;
+  --cutoff-past-ink: #3d4350;
+  --cutoff-current-bg: #d4e2ff;
+  --cutoff-current-ink: #1a3a8a;
+  --cutoff-upcoming-bg: #cdeedd;
+  --cutoff-upcoming-ink: #0f5a3c;
+
+  /* The sign-in backdrop's ground, and the wash that dims it in dark mode. */
+  --backdrop-ground: #e8ebf2;
+  --backdrop-wash: transparent;
+  --float-shadow-color: rgb(16 24 40 / 0.12);
+  --on-navy: #ffffff;
+  /* The cutoff day strip: one scheme with the brand (DES-10). */
+  --done-day: color-mix(in oklab, var(--navy-900) 9%, var(--surface));
+  --holiday-bg: color-mix(in oklab, var(--brick) 13%, var(--surface));
+  --holiday-ink: var(--brick);
+  --entered: var(--navy-900);
+  --entered-track: color-mix(in oklab, var(--navy-900) 14%, var(--surface));
+  /* The approval workflow's steps, each its own colour (Super Admin, 2026-11-09):
+     Open is a draft in slate, In review waits in saffron (the Pag-IBIG hue),
+     Approved is paid-out green, Locked is final navy. */
+  --step-open: var(--slate);
+  --step-review: var(--chart-saffron);
+  --step-approved: var(--pay-net);
+  --step-locked: var(--navy-900);
+  /* The cutoff totals: net pay green, deductions brick (gross uses entered). */
+  --pay-net: var(--cutoff-upcoming-ink);
+  --pay-less: var(--brick);
+  /* The chart colours (2026-12-09): one set of 8 for every chart, department and
+     inventory category. The Spice hues (Super Admin, 2026-11-13) plus steel: rich
+     hues that sit beside the brand navy and burgundy, with no green so green
+     still means pay. Each is toned toward slate; dark mode lifts the hues. */
+  --hue-indigo: #3b4a9c;
+  --hue-terracotta: #b5532f;
+  --hue-teal: #2c6e7f;
+  --hue-saffron: #d19a2a;
+  --hue-plum: #7a3b69;
+  --hue-coral: #d9788a;
+  --hue-steel: #4f7cac;
+  --hue-nutmeg: #6b5440;
+  --chart-indigo: color-mix(in oklab, var(--hue-indigo) 78%, var(--slate));
+  --chart-terracotta: color-mix(in oklab, var(--hue-terracotta) 78%, var(--slate));
+  --chart-teal: color-mix(in oklab, var(--hue-teal) 78%, var(--slate));
+  --chart-saffron: color-mix(in oklab, var(--hue-saffron) 78%, var(--slate));
+  --chart-plum: color-mix(in oklab, var(--hue-plum) 78%, var(--slate));
+  --chart-coral: color-mix(in oklab, var(--hue-coral) 78%, var(--slate));
+  --chart-steel: color-mix(in oklab, var(--hue-steel) 78%, var(--slate));
+  --chart-nutmeg: color-mix(in oklab, var(--hue-nutmeg) 78%, var(--slate));
+  /* The Deductions donut's parts, in a fixed order (deductions-and-totals ticket 10). */
+  --deduct-sss: var(--chart-indigo);
+  --deduct-philhealth: var(--chart-teal);
+  --deduct-pagibig: var(--chart-saffron);
+  --deduct-tax: var(--chart-plum);
+  --deduct-bale: var(--chart-terracotta);
+  --deduct-late: var(--chart-coral);
+  --deduct-loan: var(--chart-nutmeg);
+  /* Department and category tags (REC-2): a wash of the chart colour with darker
+     text and a dot. */
+  --dept-tag-mix: 16%;
+  --dept-ink-mix: 82%;
+}
+
+/* Dark mode. The <head> script always sets data-theme: the admin's choice, or
+   for System the device's setting (and it follows changes to it). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --navy-900: #3d5aa8;
+  --navy-800: #33509a;
+  --navy-600: #4b69ba;
+  --navy-200: #4a5578;
+  /* Fills under white text stay deep enough for 4.5:1 or more; brick, as a
+     thin bar or mixed into text, is lighter so it reads on the dark ground. */
+  --burgundy-900: #a63a4f;
+  --burgundy-600: #b8475d;
+  --burgundy-800: #952f44;
+  --brick: #c9586c;
+  --link: #9fb3e6;
+  --link-hover: #c3d0f2;
+  --heading: var(--link-hover); /* brand navy is too dark to read here */
+  --ink: #e9ebef;
+  --slate: #a6abb6;
+  --placeholder: #959aa6;
+  --faint: #6a6f7a;
+  --mist: #1a1b1f;
+  --rail: #182238; /* a deep navy, so the sidebar doesn't glare */
+  --rail-ink: #ffffff;
+  --rail-hint: #aeb8d3;
+  --rail-line: rgb(255 255 255 / 0.14);
+  --rail-hover: rgb(255 255 255 / 0.08);
+  --rail-card: rgb(255 255 255 / 0.04);
+  --rail-pill: rgb(166 58 79 / 0.45);
+  --rail-pill-line: rgb(166 58 79 / 0.6);
+  --rail-pill-ink: #ffffff;
+  --rail-pill-icon: #ffffff;
+  --rail-avatar: rgb(166 58 79 / 0.42);
+  --rail-avatar-ink: #ffffff;
+  --rail-light: radial-gradient(circle at 92% 6%, rgb(159 179 230 / 0.14) 0%, transparent 50%);
+  --rail-glow: radial-gradient(circle at 16% 82%, rgb(166 58 79 / 0.38) 0%, rgb(139 38 53 / 0.14) 44%, transparent 70%);
+  --rail-streaks: linear-gradient(128deg, transparent 32%, rgb(166 58 79 / 0.16) 48%, rgb(219 112 132 / 0.11) 56%, transparent 72%);
+  --rail-fade: linear-gradient(180deg, rgb(24 34 56 / 0.15) 0%, rgb(10 14 26 / 0.8) 100%);
+  --rail-grain: 0.045;
+  --ground: color-mix(in oklab, var(--mist) 82%, #182238);
+  --ground-light: radial-gradient(ellipse 55% 45% at 100% 0%, rgb(159 179 230 / 0.10) 0%, transparent 70%);
+  --ground-glow: radial-gradient(ellipse 45% 60% at 0% 100%, rgb(166 58 79 / 0.32) 0%, rgb(139 38 53 / 0.10) 50%, transparent 75%);
+  --ground-smear: radial-gradient(ellipse 40% 30% at 62% 8%, rgb(166 58 79 / 0.30) 0%, transparent 70%);
+  --ground-streaks: linear-gradient(128deg, transparent 28%, rgb(166 58 79 / 0.12) 42%, rgb(219 112 132 / 0.08) 50%, transparent 62%);
+  --ground-fade: linear-gradient(180deg, transparent 35%, rgb(10 14 26 / 0.45) 100%);
+  --card: color-mix(in oklab, var(--surface) 80%, transparent);
+  --surface: #242529;
+  --line: #6f7480;
+  --line-strong: #858a96;
+  --hairline: #47494e;
+  --rule: #3a3c41;
+  --copy-2: #2c2e33;
+  --copy-3: #34363c;
+  --copy-edge: #6f7480;
+  --active: #323439;
+  --backdrop: rgb(0 0 0 / 0.6);
+  --danger: #f97066;
+  --danger-bg: #3a1f1d;
+  --tag-bg: #2a3352;
+  --tag-ink: #c3d0f2;
+  --leave-bg: #3a2e14;
+  --leave-ink: #f5c97a;
+  --notice-bg: #33290f;
+  --notice-line: #6b5216;
+  --notice-ink: #f3c969;
+  --att-present: #4fd18b;
+  --att-absent: #f6828a;
+  --att-late: #f5b84a;
+  --att-overtime: #78a9f5;
+  --cutoff-past-bg: #383a40;
+  --cutoff-past-ink: #d1d5dd;
+  --cutoff-current-bg: #22335e;
+  --cutoff-current-ink: #b9cdff;
+  --cutoff-upcoming-bg: #173d2c;
+  --cutoff-upcoming-ink: #9be0bd;
+  --backdrop-ground: #131417;
+  --backdrop-wash: rgb(18 19 23 / 0.62);
+  --float-shadow-color: rgb(0 0 0 / 0.5);
+  --done-day: color-mix(in oklab, var(--navy-900) 22%, var(--surface));
+  --holiday-bg: color-mix(in oklab, var(--brick) 24%, var(--surface));
+  --holiday-ink: color-mix(in oklab, var(--brick) 45%, var(--ink));
+  --entered: var(--link);
+  --entered-track: color-mix(in oklab, var(--link) 18%, var(--surface));
+  --step-locked: var(--link);
+  --pay-less: color-mix(in oklab, var(--brick) 45%, var(--ink));
+  /* The chart hues lifted toward white so they read on the dark surface. */
+  --hue-indigo: color-mix(in oklab, #3b4a9c 72%, white);
+  --hue-terracotta: color-mix(in oklab, #b5532f 75%, white);
+  --hue-teal: color-mix(in oklab, #2c6e7f 72%, white);
+  --hue-saffron: color-mix(in oklab, #d19a2a 80%, white);
+  --hue-plum: color-mix(in oklab, #7a3b69 70%, white);
+  --hue-coral: color-mix(in oklab, #d9788a 80%, white);
+  --hue-steel: color-mix(in oklab, #4f7cac 75%, white);
+  --hue-nutmeg: color-mix(in oklab, #6b5440 70%, white);
+  --dept-tag-mix: 24%;
+  --dept-ink-mix: 45%;
+}
+
+@theme inline {
+  --color-navy-900: var(--navy-900);
+  --color-navy-800: var(--navy-800);
+  --color-navy-600: var(--navy-600);
+  --color-navy-200: var(--navy-200);
+  --color-burgundy-900: var(--burgundy-900);
+  --color-burgundy-600: var(--burgundy-600);
+  --color-burgundy-800: var(--burgundy-800);
+  --color-brick: var(--brick);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-brick: var(--brand-brick);
+  --color-heading: var(--heading);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
+  --color-placeholder: var(--placeholder);
+  --color-faint: var(--faint);
+  --color-mist: var(--mist);
+  --color-rail: var(--rail);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-hairline: var(--hairline);
+  --color-rule: var(--rule);
+  --color-copy-2: var(--copy-2);
+  --color-copy-3: var(--copy-3);
+  --color-copy-edge: var(--copy-edge);
+  --color-active: var(--active);
+  --color-backdrop: var(--backdrop);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-tag-bg: var(--tag-bg);
+  --color-tag-ink: var(--tag-ink);
+  --color-leave-bg: var(--leave-bg);
+  --color-leave-ink: var(--leave-ink);
+  --color-notice-bg: var(--notice-bg);
+  --color-notice-line: var(--notice-line);
+  --color-notice-ink: var(--notice-ink);
+  --color-att-present: var(--att-present);
+  --color-att-absent: var(--att-absent);
+  --color-att-late: var(--att-late);
+  --color-att-overtime: var(--att-overtime);
+  --color-cutoff-past-bg: var(--cutoff-past-bg);
+  --color-cutoff-past-ink: var(--cutoff-past-ink);
+  --color-cutoff-current-bg: var(--cutoff-current-bg);
+  --color-cutoff-current-ink: var(--cutoff-current-ink);
+  --color-cutoff-upcoming-bg: var(--cutoff-upcoming-bg);
+  --color-cutoff-upcoming-ink: var(--cutoff-upcoming-ink);
+  --color-on-navy: var(--on-navy);
+  --color-done-day: var(--done-day);
+  --color-holiday-bg: var(--holiday-bg);
+  --color-holiday-ink: var(--holiday-ink);
+  --color-entered: var(--entered);
+  --color-entered-track: var(--entered-track);
+  --color-pay-net: var(--pay-net);
+  --color-pay-less: var(--pay-less);
+  /* IBM Plex Sans for the interface (Tailwind's default `font-sans`); Playfair Display
+     (font-display) for page titles and the company name. Text sizes are Tailwind's own
+     (DES-6, 2026-10-27); the body is 15px. */
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), ui-serif, Georgia, serif;
+  --text-title: 2.5rem;
+  --text-title--line-height: 1.1;
+
+  /* Menus and calendars float on this. */
+  --shadow-float: 0 8px 24px var(--float-shadow-color);
+}
+
+/* The whole interface at 110% (DES-6, Super Admin, 2026-11-11). Every size is
+   in rem, so it all grows together, like the browser's zoom, while the
+   screen-width breakpoints stay where they are. */
+html {
+  font-size: 110%;
+}
+/* Iconoir icons are sized in px, so they grow with the text here. */
+svg[width="12"][height="12"] { width: 0.75rem; height: 0.75rem; }
+svg[width="14"][height="14"] { width: 0.875rem; height: 0.875rem; }
+svg[width="15"][height="15"] { width: 0.9375rem; height: 0.9375rem; }
+svg[width="16"][height="16"] { width: 1rem; height: 1rem; }
+svg[width="18"][height="18"] { width: 1.125rem; height: 1.125rem; }
+/* The payroll register stays at 100%, so all its columns fit without
+   scrolling sideways. */
+.unscaled { zoom: calc(1 / 1.1); }
+/* The register's cells are 6px a side instead of 8px, so all 17 columns fit
+   at 1920 (Super Admin, 2026-11-11). */
+#register table .px-2 { padding-inline: 0.375rem; }
+/* Its first and last columns keep 20px on the outer side, in line with the card heading. */
+#register table .pl-5 { padding-left: 1.25rem; }
+#register table .pr-5 { padding-right: 1.25rem; }
+
+body {
+  font-size: 0.9375rem;
+  background: var(--mist);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  caret-color: var(--link);
+}
+
+::selection {
+  background: var(--navy-600);
+  color: var(--on-navy);
+}
+
+/* The sidebar and phone menu: the tokens inside switch to the rail's, so the
+   nav keeps its usual classes. */
+.navy-rail {
+  --ink: var(--rail-ink);
+  --slate: var(--rail-hint);
+  --surface: var(--rail-card);
+  --active: var(--rail-hover);
+  --hairline: var(--rail-line);
+}
+
+/* The sidebar's texture (Super Admin, 2026-11-27): a cool light in the top
+   corner, a burgundy glow in the bottom one, soft burgundy streaks, a fade down
+   the rail and a fine grain over all of it. The current page is a burgundy pill. */
+.rail-texture {
+  background-color: var(--rail);
+  background-image: var(--rail-light), var(--rail-glow), var(--rail-streaks), var(--rail-fade);
+}
+.rail-texture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--rail-grain);
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.rail-texture > * { position: relative; z-index: 1; }
+.rail-texture nav a { border-radius: 0.625rem; }
+.rail-texture nav a[aria-current="page"] { background: var(--rail-pill); box-shadow: inset 0 0 0 1px var(--rail-pill-line); color: var(--rail-pill-ink); }
+.rail-texture nav a[aria-current="page"] svg { color: var(--rail-pill-icon); }
+.rail-me [role="radiogroup"] { border-radius: 0.625rem; }
+.rail-me [role="radio"][aria-checked="true"] { background: var(--navy-800); color: var(--on-navy); box-shadow: none; }
+
+/* The signed-in app's ground (design/shell.md › Shell): fixed, so the glow stays
+   put while the page scrolls. Isolated, so the grain sits over the ground and
+   under everything else. */
+.app-ground {
+  isolation: isolate;
+  background: var(--ground-light), var(--ground-smear), var(--ground-streaks), var(--ground-glow), var(--ground-fade), var(--ground);
+  background-attachment: fixed;
+}
+.app-ground::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--rail-grain);
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+/* The sidebar is glass over the ground. The blur sits on the pseudo-element: on
+   the rail itself it would trap the fixed Sidebar control menu inside the rail. */
+.rail-glass { background: none; }
+.rail-glass::before { opacity: 1; background: var(--rail-glass); backdrop-filter: blur(18px) saturate(1.2); }
+
+/* Keep saved-credential fills on the field's own colours. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  transition: background-color 9999s;
+}
+
+/* A department tag (REC-2): a wash of the department's swatch, darker text,
+   and a dot. `--dept` is set inline from the department's colour. */
+.dept-tag {
+  background: color-mix(in oklab, var(--dept) var(--dept-tag-mix), var(--surface));
+  color: color-mix(in oklab, var(--dept) var(--dept-ink-mix), var(--ink));
+}
+.dept-dot {
+  background: var(--dept);
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* Focus and anchor jumps stop clear of the sticky bars: the phone top bar and a
+   table's sticky header above, a table's floating totals bar below. */
+html {
+  scroll-padding-block: 6rem 4.5rem;
+  /* Room for the scrollbar on every page, so a short page and a long one line up. */
+  scrollbar-gutter: stable;
+}
+
+/* Every native dropdown, in the look of the Choice list (design/components.md ›
+   Dropdowns). Browsers without customizable select (Firefox) keep their own. */
+@supports (appearance: base-select) {
+  @layer base {
+    select,
+    select::picker(select) {
+      appearance: base-select;
+    }
+    select {
+      align-items: center;
+      gap: 0.5rem;
+      overflow: hidden;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    select:disabled {
+      cursor: default;
+    }
+    /* A chevron drawn with two edges. */
+    select::picker-icon {
+      content: "";
+      flex: none;
+      width: 0.375rem;
+      height: 0.375rem;
+      margin-inline: auto 0.125rem;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      translate: 0 -0.0625rem;
+      rotate: 45deg;
+    }
+    select:open::picker-icon {
+      translate: 0 0.0625rem;
+      rotate: 225deg;
+    }
+    select::picker(select) {
+      max-block-size: 20rem;
+      margin-block: 0.375rem;
+      padding: 0.375rem;
+      border: 1px solid var(--hairline);
+      border-radius: 0.5rem;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-float);
+    }
+    select option {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-height: 2rem;
+      padding: 0.375rem 0.625rem;
+      border-radius: 0.375rem;
+      font-size: 0.875rem;
+      font-weight: 400;
+      white-space: nowrap;
+      cursor: pointer;
+      outline: none;
+    }
+    select option:hover,
+    select option:focus-visible {
+      background: var(--copy-2);
+    }
+    select option:checked {
+      background: var(--mist);
+      font-weight: 500;
+    }
+    select option:disabled {
+      color: var(--slate);
+      cursor: default;
+    }
+    select option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      color: var(--link);
+    }
+    @media (width < 48rem) {
+      select option {
+        min-height: 2.75rem;
+      }
+    }
+    /* The date picker's years, four to a row. */
+    select.year-grid:open::picker(select) {
+      display: grid;
+      grid-template-columns: repeat(4, 4rem);
+      gap: 0.125rem;
+    }
+    select.year-grid option {
+      justify-content: center;
+    }
+    select.year-grid option::checkmark {
+      display: none;
+    }
+    select.year-grid option:checked {
+      background: var(--navy-800);
+      color: var(--on-navy);
+    }
+  }
+}
+
+/* The payslip peek (DES-11): it slides in from the right and back out, and its
+   payslip fades over when stepping to another employee. Quick and eased out,
+   with no bounce; prefers-reduced-motion turns all three off. */
+@theme {
+  --animate-peek-in: peek-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-peek-out: peek-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-peek-fade: peek-fade 120ms ease-out;
+  --animate-dim-in: dim-in 220ms ease-out;
+  --animate-dim-out: dim-out 160ms ease-in forwards;
+
+  @keyframes dim-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dim-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes peek-in {
+    from {
+      transform: translateX(calc(100% + 0.75rem));
+      opacity: 0;
+    }
+  }
+  @keyframes peek-out {
+    to {
+      transform: translateX(calc(100% + 0.75rem));
+      opacity: 0;
+    }
+  }
+  @keyframes peek-fade {
+    from {
+      opacity: 0.35;
+    }
+  }
+}

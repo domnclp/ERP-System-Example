@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Itinerary redesign · four prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/iconoir-icons/iconoir@main/css/iconoir.css">
+<style>
+  :root {
+    --bg: #f7f8fb; --card: #fff; --line: #e6e8ef; --line-2: #eef0f5;
+    --ink: #111827; --ink-2: #4b5563; --ink-3: #8a90a0;
+    --accent: #4f46e5; --accent-soft: #eef0ff; --accent-ink: #3730a3;
+    --amber: #b45309; --amber-soft: #fff7e6; --green: #15803d; --green-soft: #eaf7ee;
+    --navy: #14213d; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "IBM Plex Sans", system-ui, sans-serif; }
+  i[class^="iconoir-"] { font-size: 16px; vertical-align: -3px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  /* prototype switcher */
+  .switcher { position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; align-items: center; padding: 10px 24px; background: #111827; color: #fff; }
+  .switcher b { margin-right: 12px; font-weight: 600; }
+  .switcher button { border: 0; background: transparent; color: #cbd0dc; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+  .switcher button[aria-pressed="true"] { background: #fff; color: #111827; font-weight: 600; }
+  .switcher .note { margin-left: auto; color: #9aa1b2; font-size: 13px; }
+
+  .page { max-width: 1120px; margin: 0 auto; padding: 20px 24px 64px; }
+  .proto[hidden] { display: none; }
+
+  /* header */
+  .back { color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; text-decoration: none; font-size: 13px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 10px 0 20px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; display: flex; gap: 10px; align-items: center; }
+  .sub { margin: 2px 0 0; color: var(--ink-2); }
+  .pill { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; padding: 2px 10px; border-radius: 999px; border: 1px solid; }
+  .pill.draft { color: var(--amber); background: var(--amber-soft); border-color: #f6dfb2; }
+  .pill.draft::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .stats { display: inline-flex; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+  .stats b { color: var(--ink); }
+  .stats .dot { width: 4px; height: 4px; border-radius: 50%; background: #c9cdd8; }
+  .stats i { color: var(--accent); }
+
+  /* cards */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgb(16 24 40 / 0.04); }
+  .card-pad { padding: 20px; }
+  .card-title { display: flex; gap: 12px; align-items: center; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line-2); }
+  .card-title h2 { margin: 0; font-size: 16px; }
+  .card-title p { margin: 0; color: var(--ink-3); font-size: 12.5px; }
+  .ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+
+  /* fields */
+  .grid { display: grid; gap: 14px; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .gt { grid-template-columns: 160px 1fr; }
+  .field label, .lbl { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 500; margin-bottom: 6px; }
+  .opt { color: var(--ink-3); font-weight: 400; }
+  .input { width: 100%; height: 38px; border: 1px solid #dcdfe7; border-radius: 9px; padding: 0 12px; background: #fff; }
+  .input:focus, .input:focus-within { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  textarea.input { height: auto; min-height: 56px; padding: 9px 12px; resize: vertical; }
+  .with-ico { display: flex; align-items: center; gap: 8px; }
+  .with-ico input { border: 0; outline: 0; flex: 1; min-width: 0; background: transparent; }
+  .with-ico i { color: var(--ink-3); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; background: #f3f4f8; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px 4px 5px; font-size: 13px; }
+  .av { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 10px; font-weight: 600; background: var(--accent-soft); color: var(--accent-ink); }
+  .av.g { background: var(--green-soft); color: var(--green); }
+  .chip button { border: 0; background: none; color: var(--ink-3); cursor: pointer; padding: 0; }
+
+  .btn { display: inline-flex; gap: 6px; align-items: center; height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid #dcdfe7; background: #fff; cursor: pointer; font-weight: 500; white-space: nowrap; }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+  .btn.sm { height: 30px; padding: 0 10px; font-size: 13px; }
+  .icon-btn { border: 0; background: none; color: var(--ink-3); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; }
+  .icon-btn:hover { background: #f3f4f8; color: var(--ink); }
+  .hint { color: var(--ink-3); font-size: 12.5px; }
+  .badge-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; background: #eceef4; font-size: 12px; font-weight: 600; }
+  .num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600; flex: none; }
+  .num.end { background: #fff; color: var(--ink-2); border: 2px solid #9aa1b2; }
+  .time-pill { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; padding: 2px 8px; background: #f3f4f8; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); }
+  .handle { cursor: grab; color: #b3b8c5; }
+  .dragging { opacity: 0.45; }
+
+  /* route card */
+  .route .map { position: relative; background: #f4f5f9; border-block: 1px solid var(--line-2); }
+  .route .map svg { display: block; width: 100%; height: auto; }
+  .route-list { list-style: none; margin: 0; padding: 0; }
+  .route-list li { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line-2); align-items: flex-start; }
+  .route-list li:first-child { border-top: 0; }
+  .route-list .n { width: 20px; height: 20px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; font-weight: 600; display: grid; place-items: center; flex: none; margin-top: 1px; }
+  .route-list .n.o { background: #f0f1f5; color: var(--ink-2); }
+  .route-list .t { font-weight: 500; }
+  .route-list .m { color: var(--ink-3); font-size: 12.5px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; font-size: 13px; }
+  .kv span { color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+  .kv b { text-align: right; font-weight: 600; }
+  .sticky { position: sticky; top: 64px; }
+  .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: #f0f1f5; color: var(--ink-2); font-weight: 500; }
+
+  /* A: classic */
+  .a-layout { display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
+  .stop-card { padding: 18px 20px; }
+  .stop-head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line-2); }
+  .stop-head h3 { margin: 0; font-size: 15px; }
+  .stop-head .tools { margin-left: auto; display: flex; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 12px; }
+  .section-head h2 { margin: 0; font-size: 17px; display: flex; gap: 8px; align-items: center; }
+  .ends { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .end-box { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px dashed #cfd3dd; border-radius: 12px; background: #fbfbfd; }
+  .end-box small { display: block; color: var(--ink-3); font-size: 11.5px; }
+  .add-stop { width: 100%; height: 48px; margin-top: 12px; border: 1.5px dashed #cfd3dd; border-radius: 12px; background: transparent; color: var(--ink-2); cursor: pointer; font-weight: 500; }
+  .add-stop:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .stack > * + * { margin-top: 12px; }
+
+  /* B: timeline */
+  .b-layout { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+  .tl { position: relative; padding-left: 44px; }
+  .tl::before { content: ""; position: absolute; left: 15px; top: 18px; bottom: 18px; border-left: 2px dashed #c9cdf5; }
+  .tl-item { position: relative; margin-bottom: 12px; }
+  .tl-item > .num, .tl-item > .tl-dot { position: absolute; left: -44px; top: 14px; width: 32px; height: 32px; font-size: 13px; }
+  .tl-dot { border-radius: 50%; background: #fff; border: 2px solid #9aa1b2; display: grid; place-items: center; color: var(--ink-2); }
+  .tl-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; }
+  .tl-row .what { flex: 1; min-width: 0; }
+  .tl-row .what b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-row .what span { color: var(--ink-3); font-size: 12.5px; }
+  .tl-time { font-variant-numeric: tabular-nums; font-weight: 600; width: 70px; color: var(--accent-ink); }
+  .tl-body { padding: 4px 14px 16px; border-top: 1px solid var(--line-2); }
+  .tl-item.open .chev { transform: rotate(180deg); }
+  .tl-leg { margin: -4px 0 10px 4px; font-size: 12px; color: var(--ink-3); display: flex; gap: 6px; align-items: center; }
+
+  /* C: map first */
+  .c-map { overflow: hidden; margin-bottom: 20px; }
+  .c-map .map-wrap { position: relative; background: #eef0f6; }
+  .c-map svg { display: block; width: 100%; height: 280px; }
+  .c-overlay { position: absolute; left: 16px; top: 16px; display: flex; gap: 8px; }
+  .c-overlay .card { padding: 8px 12px; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .c-strip { display: flex; gap: 0; border-top: 1px solid var(--line); }
+  .c-strip > div { flex: 1; padding: 12px 16px; border-left: 1px solid var(--line-2); }
+  .c-strip > div:first-child { border-left: 0; }
+  .c-strip small { color: var(--ink-3); display: block; font-size: 12px; }
+  .c-strip b { font-size: 15px; }
+  .c-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+  .c-row { display: grid; grid-template-columns: 22px 28px 110px 1fr auto; gap: 10px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line-2); }
+  .c-row:first-of-type { border-top: 0; }
+  .c-row .place b { display: block; }
+  .c-row .place span { color: var(--ink-3); font-size: 12.5px; }
+  .c-detail { padding: 4px 16px 16px 76px; background: #fbfbfd; border-top: 1px dashed var(--line); }
+  .c-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .c-head h2 { margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: center; }
+  .c-foot { display: flex; gap: 8px; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--line); background: #fbfbfd; border-radius: 0 0 var(--radius) var(--radius); }
+
+  /* D: focused editor */
+  .d-bar { display: grid; grid-template-columns: 170px 140px 190px 1fr; gap: 14px; padding: 14px 16px; margin-bottom: 20px; align-items: end; }
+  .d-layout { display: grid; grid-template-columns: 250px 1fr 300px; gap: 20px; align-items: start; }
+  .d-nav { padding: 8px; }
+  .d-nav button.item { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; padding: 9px 10px; border: 0; background: none; border-radius: 10px; cursor: pointer; }
+  .d-nav button.item:hover { background: #f5f6f9; }
+  .d-nav button.item[aria-current="true"] { background: var(--accent-soft); }
+  .d-nav .what { min-width: 0; flex: 1; }
+  .d-nav .what b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+  .d-nav .what span { color: var(--ink-3); font-size: 12px; }
+  .d-nav hr { border: 0; border-top: 1px solid var(--line-2); margin: 6px 4px; }
+  .d-editor h2 { margin: 0; font-size: 20px; }
+  .d-editor .crumbs { color: var(--ink-3); font-size: 12.5px; margin-bottom: 4px; }
+  .d-actions { display: flex; justify-content: space-between; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+  .bottom-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<nav class="switcher" aria-label="Prototypes">
+  <b>Itinerary prototypes</b>
+  <button data-go="a" aria-pressed="true">A · Classic</button>
+  <button data-go="b" aria-pressed="false">B · Timeline</button>
+  <button data-go="c" aria-pressed="false">C · Map first</button>
+  <button data-go="d" aria-pressed="false">D · Focused editor</button>
+  <span class="note" id="note"></span>
+</nav>
+
+<main class="page">
+  <a class="back" href="#"><i class="iconoir-arrow-left"></i> Itinerary</a>
+  <div class="head">
+    <div>
+      <h1>New itinerary <span class="pill draft">Draft</span></h1>
+      <p class="sub">The day's errands for the people you send.</p>
+    </div>
+    <div class="stats"><i class="iconoir-group"></i><span><b data-people-n></b> assigned</span><span class="dot"></span><i class="iconoir-send-diagonal"></i><span><b data-stops-n></b> stops</span></div>
+  </div>
+
+  <section class="proto" id="a"></section>
+  <section class="proto" id="b" hidden></section>
+  <section class="proto" id="c" hidden></section>
+  <section class="proto" id="d" hidden></section>
+</main>
+
+<script>
+const NOTES = {
+  a: "Closest to the reference: form left, sticky route card right.",
+  b: "Stops as a timeline from the Office and back. Rows open to edit.",
+  c: "Big route map on top. Stops as compact rows below.",
+  d: "Stop list on the left, one stop at a time in the middle.",
+};
+
+const state = {
+  date: "2026-12-09", departure: "08:00", vehicle: "",
+  start: "Office · Sample City", end: "Office · Sample City",
+  people: [["AJ", "Abella, Jun"], ["AJ", "Alcantara, John"], ["AV", "Alvarez, Vicente"]],
+  stops: [
+    { place: "National Museum of Fine Arts", area: "Ermita, Manila", time: "09:00", purpose: "Drop Team Andy", contact: "Andy Reyes", phone: "0917 123 4567", notes: "Bring cash" },
+    { place: "DPWH Central Office", area: "Port Area, Manila", time: "10:30", purpose: "Submit bid documents", contact: "Ma. Cruz", phone: "0918 555 0192", notes: "Ask for a received copy" },
+    { place: "Sample City Hall", area: "Sample City", time: "14:00", purpose: "Pick up the purchase order", contact: "", phone: "", notes: "" },
+  ],
+  open: 0, current: 0,
+};
+let proto = "a";
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function ampm(t) {
+  if (!t) return "No time";
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+const longDate = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
+
+/* ---------- shared pieces ---------- */
+function dayFields(cols = "g3") {
+  return `
+  <div class="grid ${cols}">
+    <div class="field"><label>Date</label><input class="input" type="date" value="${state.date}" data-bind="date"></div>
+    <div class="field"><label>Departure time <span class="opt">optional</span></label><input class="input" type="time" value="${state.departure}" data-bind="departure"></div>
+    <div class="field"><label>Vehicle <span class="opt">optional</span></label>
+      <select class="input" data-bind="vehicle"><option value="">No vehicle</option><option ${state.vehicle === "Van · NBC 1234" ? "selected" : ""}>Van · NBC 1234</option><option ${state.vehicle === "Pickup · ABJ 5678" ? "selected" : ""}>Pickup · ABJ 5678</option></select></div>
+  </div>`;
+}
+function peopleField() {
+  return `
+  <div class="field" style="margin-top:14px">
+    <div class="lbl">People <span class="opt">${state.people.length} employees selected</span></div>
+    <div class="chips">${state.people.map(([ini, n], i) => `<span class="chip"><span class="av ${i === 2 ? "g" : ""}">${ini}</span>${esc(n)}<button data-act="unperson" data-i="${i}" aria-label="Remove ${esc(n)}"><i class="iconoir-xmark"></i></button></span>`).join("")}</div>
+    <div class="input with-ico"><i class="iconoir-user-plus"></i><input placeholder="Add an employee (search by name)" data-add-person></div>
+  </div>`;
+}
+function stopFields(s, i) {
+  return `
+  <div class="stack">
+    <div class="field"><label>Place</label><div class="input with-ico"><i class="iconoir-map-pin"></i><input value="${esc(s.place)}" placeholder="Search Google places" data-stop="${i}" data-k="place"></div></div>
+    <div class="grid gt">
+      <div class="field"><label>Time <span class="opt">optional</span></label><input class="input" type="time" value="${s.time}" data-stop="${i}" data-k="time"></div>
+      <div class="field"><label>Purpose</label><input class="input" value="${esc(s.purpose)}" placeholder="Drop Team Andy" data-stop="${i}" data-k="purpose"></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>Contact person <span class="opt">optional</span></label><div class="input with-ico"><i class="iconoir-user"></i><input value="${esc(s.contact)}" placeholder="Who they meet" data-stop="${i}" data-k="contact"></div></div>
+      <div class="field"><label>Contact number <span class="opt">optional</span></label><div class="input with-ico"><i class="iconoir-phone"></i><input value="${esc(s.phone)}" placeholder="0917 123 4567" data-stop="${i}" data-k="phone"></div></div>
+    </div>
+    <div class="field"><label>Instructions <span class="opt">optional</span></label><textarea class="input" placeholder="Bring cash" data-stop="${i}" data-k="notes">${esc(s.notes)}</textarea></div>
+  </div>`;
+}
+function stopTools(i) {
+  return `<button class="icon-btn" data-act="dup" data-i="${i}" title="Duplicate stop"><i class="iconoir-copy"></i></button>
+          <button class="icon-btn" data-act="del" data-i="${i}" title="Remove stop"><i class="iconoir-trash"></i></button>`;
+}
+
+/* faux map: points spread left to right, start and end at the Office */
+function mapSvg(w, h) {
+  const n = state.stops.length;
+  const pts = state.stops.map((_, i) => [70 + ((w - 140) * (i + 1)) / (n + 1), h * (i % 2 ? 0.62 : 0.34)]);
+  const home = [50, h * 0.78];
+  const all = [home, ...pts, home];
+  let d = `M${all[0]}`;
+  for (let i = 1; i < all.length; i++) {
+    const [x0, y0] = all[i - 1], [x1, y1] = all[i];
+    d += ` C${x0 + (x1 - x0) / 2},${y0} ${x0 + (x1 - x0) / 2},${y1} ${x1},${y1}`;
+  }
+  const roads = [];
+  for (let x = 40; x < w; x += 95) roads.push(`<line x1="${x}" y1="0" x2="${x + 30}" y2="${h}" />`);
+  for (let y = 30; y < h; y += 70) roads.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y + 18}" />`);
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Route preview">
+    <g stroke="#dde0ea" stroke-width="9" stroke-linecap="round">${roads.join("")}</g>
+    <path d="${d}" fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-dasharray="6 6" />
+    <circle cx="${home[0]}" cy="${home[1]}" r="9" fill="#fff" stroke="#14213d" stroke-width="3"/>
+    <text x="${home[0] - 8}" y="${home[1] + 24}" font-size="11" fill="#4b5563">Office</text>
+    ${pts.map(([x, y], i) => `<g><circle cx="${x}" cy="${y}" r="12" fill="#4f46e5" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 4}" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">${i + 1}</text></g>`).join("")}
+  </svg>`;
+}
+function routeList() {
+  return `<ul class="route-list">
+    <li><span class="n o"><i class="iconoir-home-simple" style="font-size:12px"></i></span><div><div class="t">${esc(state.start)}</div><div class="m">Leave ${ampm(state.departure)}</div></div></li>
+    ${state.stops.map((s, i) => `<li><span class="n">${i + 1}</span><div><div class="t">${esc(s.purpose || "No purpose yet")}, ${esc(s.place || "no place")}</div><div class="m">${ampm(s.time)}${s.notes ? " · " + esc(s.notes) : ""}</div></div></li>`).join("")}
+    <li><span class="n o"><i class="iconoir-home-simple" style="font-size:12px"></i></span><div><div class="t">${esc(state.end)}</div><div class="m">Back at the Office</div></div></li>
+  </ul>`;
+}
+function summaryKv() {
+  return `<div class="kv">
+    <span><i class="iconoir-calendar"></i>Date</span><b>${longDate(state.date)}</b>
+    <span><i class="iconoir-clock"></i>Departure</span><b>${ampm(state.departure)}</b>
+    <span><i class="iconoir-truck"></i>Vehicle</span><b>${esc(state.vehicle || "No vehicle")}</b>
+    <span><i class="iconoir-group"></i>People</span><b>${state.people.length}</b>
+  </div>`;
+}
+function endsRow() {
+  return `<div class="ends">
+    <div class="end-box"><i class="iconoir-home-simple"></i><div><small>Start</small>${esc(state.start)}</div><button class="icon-btn" style="margin-left:auto" title="Change start"><i class="iconoir-edit-pencil"></i></button></div>
+    <div class="end-box"><i class="iconoir-triangle-flag"></i><div><small>End</small>${esc(state.end)}</div><button class="icon-btn" style="margin-left:auto" title="Change end"><i class="iconoir-edit-pencil"></i></button></div>
+  </div>`;
+}
+const saveButtons = `<div class="bottom-actions"><button class="btn ghost">Cancel</button><button class="btn primary"><i class="iconoir-check"></i>Save itinerary</button></div>`;
+
+/* ---------- A: classic ---------- */
+function renderA() {
+  return `<div class="a-layout">
+    <div>
+      <div class="card card-pad">
+        <div class="card-title"><span class="ico"><i class="iconoir-calendar"></i></span><div><h2>The day</h2><p>Date, departure time, vehicle and the people you send</p></div></div>
+        ${dayFields()}${peopleField()}
+      </div>
+      <div class="section-head"><h2>Stops <span class="badge-n">${state.stops.length}</span></h2>
+        <div style="display:flex;gap:10px;align-items:center"><span class="hint">Drag the handles to reorder</span><button class="btn sm"><i class="iconoir-sparks"></i>Suggest order</button></div></div>
+      ${endsRow()}
+      <div class="stack" data-drag-list>
+        ${state.stops.map((s, i) => `
+        <div class="card stop-card" draggable="true" data-drag="${i}">
+          <div class="stop-head"><i class="iconoir-drag-hand-gesture handle"></i><span class="num">${i + 1}</span><h3>Stop ${i + 1}</h3><span class="time-pill"><i class="iconoir-clock" style="font-size:12px"></i>${ampm(s.time)}</span>
+            <div class="tools">${stopTools(i)}</div></div>
+          ${stopFields(s, i)}
+        </div>`).join("")}
+      </div>
+      <button class="add-stop" data-act="add"><i class="iconoir-plus"></i> Add a stop</button>
+      ${saveButtons}
+    </div>
+    <aside class="card route sticky">
+      <div class="card-title" style="padding:16px 18px 14px;margin:0"><span class="ico"><i class="iconoir-path-arrow"></i></span><h2>Route</h2><span class="tag" style="margin-left:auto">Preview</span></div>
+      <div class="map">${mapSvg(340, 190)}</div>
+      <div style="padding:6px 18px 4px">${routeList()}</div>
+      <div style="padding:14px 18px;border-top:1px solid var(--line-2)">${summaryKv()}</div>
+    </aside>
+  </div>`;
+}
+
+/* ---------- B: timeline ---------- */
+function renderB() {
+  return `<div class="b-layout">
+    <div>
+      <div class="section-head" style="margin-top:0"><h2>Stops <span class="badge-n">${state.stops.length}</span></h2>
+        <div style="display:flex;gap:8px"><button class="btn sm"><i class="iconoir-sparks"></i>Suggest order</button><button class="btn sm accent" data-act="add"><i class="iconoir-plus"></i>Add a stop</button></div></div>
+      <div class="tl" data-drag-list>
+        <div class="tl-item"><span class="tl-dot"><i class="iconoir-home-simple"></i></span>
+          <div class="card tl-row" style="cursor:default"><span class="tl-time">${ampm(state.departure)}</span><div class="what"><b>Leave ${esc(state.start)}</b><span>Start</span></div><button class="icon-btn" title="Change start"><i class="iconoir-edit-pencil"></i></button></div></div>
+        ${state.stops.map((s, i) => `
+        <div class="tl-leg"><i class="iconoir-car"></i>About ${18 + i * 7} min</div>
+        <div class="tl-item ${state.open === i ? "open" : ""}" draggable="true" data-drag="${i}"><span class="num">${i + 1}</span>
+          <div class="card">
+            <div class="tl-row" data-act="toggle" data-i="${i}">
+              <i class="iconoir-drag-hand-gesture handle"></i>
+              <span class="tl-time">${ampm(s.time)}</span>
+              <div class="what"><b>${esc(s.purpose || "New stop")}</b><span><i class="iconoir-map-pin" style="font-size:12px"></i> ${esc(s.place || "No place yet")}${s.contact ? " · " + esc(s.contact) : ""}</span></div>
+              ${stopTools(i)}<i class="iconoir-nav-arrow-down chev" style="color:var(--ink-3)"></i>
+            </div>
+            ${state.open === i ? `<div class="tl-body"><div style="height:12px"></div>${stopFields(s, i)}</div>` : ""}
+          </div>
+        </div>`).join("")}
+        <div class="tl-leg"><i class="iconoir-car"></i>About 45 min</div>
+        <div class="tl-item"><span class="tl-dot"><i class="iconoir-triangle-flag"></i></span>
+          <div class="card tl-row" style="cursor:default"><span class="tl-time" style="color:var(--ink-3)">—</span><div class="what"><b>Back at ${esc(state.end)}</b><span>End</span></div><button class="icon-btn" title="Change end"><i class="iconoir-edit-pencil"></i></button></div></div>
+      </div>
+      ${saveButtons}
+    </div>
+    <aside class="sticky stack">
+      <div class="card card-pad">
+        <div class="card-title"><span class="ico"><i class="iconoir-calendar"></i></span><div><h2>The day</h2><p>Who goes, when and how</p></div></div>
+        ${dayFields("g2").replace('<div class="field"><label>Vehicle', '<div class="field" style="grid-column:1/-1"><label>Vehicle')}${peopleField()}
+      </div>
+      <div class="card route" style="overflow:hidden">
+        <div class="map" style="border-top:0">${mapSvg(360, 170)}</div>
+      </div>
+    </aside>
+  </div>`;
+}
+
+/* ---------- C: map first ---------- */
+function renderC() {
+  return `
+  <div class="card c-map">
+    <div class="map-wrap">${mapSvg(1070, 280)}
+      <div class="c-overlay"><div class="card"><i class="iconoir-path-arrow" style="color:var(--accent)"></i><b>Route</b><span class="hint">Office → ${state.stops.length} stops → Office</span></div></div>
+    </div>
+    <div class="c-strip">
+      <div><small>Date</small><b>${longDate(state.date)}</b></div>
+      <div><small>Leave</small><b>${ampm(state.departure)}</b></div>
+      <div><small>Stops</small><b>${state.stops.length}</b></div>
+      <div><small>Drive time</small><b>About 2 h 10 min</b></div>
+      <div><small>Vehicle</small><b>${esc(state.vehicle || "No vehicle")}</b></div>
+    </div>
+  </div>
+  <div class="c-layout">
+    <div class="card card-pad sticky">
+      <div class="card-title"><span class="ico"><i class="iconoir-calendar"></i></span><div><h2>The day</h2><p>Who goes, when and how</p></div></div>
+      ${dayFields("").replace('class="grid "', 'class="grid"')}${peopleField()}
+    </div>
+    <div class="card">
+      <div class="c-head"><h2>Stops <span class="badge-n">${state.stops.length}</span></h2><div style="display:flex;gap:8px"><button class="btn sm"><i class="iconoir-sparks"></i>Suggest order</button><button class="btn sm accent" data-act="add"><i class="iconoir-plus"></i>Add a stop</button></div></div>
+      <div class="c-row" style="background:#fbfbfd"><span></span><span class="num end" style="width:24px;height:24px"><i class="iconoir-home-simple" style="font-size:12px"></i></span><span class="tl-time">${ampm(state.departure)}</span><div class="place"><b>${esc(state.start)}</b><span>Start</span></div><span></span></div>
+      <div data-drag-list>
+      ${state.stops.map((s, i) => `
+        <div draggable="true" data-drag="${i}">
+          <div class="c-row" data-act="toggle" data-i="${i}" style="cursor:pointer">
+            <i class="iconoir-drag-hand-gesture handle"></i><span class="num">${i + 1}</span>
+            <span class="tl-time">${ampm(s.time)}</span>
+            <div class="place"><b>${esc(s.purpose || "New stop")}</b><span>${esc(s.place || "No place yet")}${s.phone ? " · " + esc(s.phone) : ""}</span></div>
+            <div style="display:flex">${stopTools(i)}</div>
+          </div>
+          ${state.open === i ? `<div class="c-detail"><div style="height:12px"></div>${stopFields(s, i)}</div>` : ""}
+        </div>`).join("")}
+      </div>
+      <div class="c-row" style="background:#fbfbfd"><span></span><span class="num end" style="width:24px;height:24px"><i class="iconoir-triangle-flag" style="font-size:12px"></i></span><span class="tl-time" style="color:var(--ink-3)">—</span><div class="place"><b>${esc(state.end)}</b><span>End</span></div><span></span></div>
+      <div class="c-foot"><span class="hint" style="align-self:center">Click a stop to edit it. Drag to reorder.</span><div style="display:flex;gap:8px"><button class="btn ghost">Cancel</button><button class="btn primary"><i class="iconoir-check"></i>Save itinerary</button></div></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- D: focused editor ---------- */
+function renderD() {
+  const i = Math.min(state.current, state.stops.length - 1);
+  const s = state.stops[i];
+  return `
+  <div class="card d-bar">
+    <div class="field"><label>Date</label><input class="input" type="date" value="${state.date}" data-bind="date"></div>
+    <div class="field"><label>Departure <span class="opt">optional</span></label><input class="input" type="time" value="${state.departure}" data-bind="departure"></div>
+    <div class="field"><label>Vehicle <span class="opt">optional</span></label><select class="input" data-bind="vehicle"><option value="">No vehicle</option><option>Van · NBC 1234</option><option>Pickup · ABJ 5678</option></select></div>
+    <div class="field"><div class="lbl">People <span class="opt">${state.people.length} selected</span></div>
+      <div class="input with-ico" style="height:auto;min-height:38px;flex-wrap:wrap;padding:4px 8px;gap:6px">${state.people.map(([ini, n], k) => `<span class="chip" style="padding:2px 6px 2px 3px"><span class="av ${k === 2 ? "g" : ""}" style="width:20px;height:20px">${ini}</span>${esc(n)}<button data-act="unperson" data-i="${k}" aria-label="Remove ${esc(n)}"><i class="iconoir-xmark"></i></button></span>`).join("")}<input placeholder="Add…" data-add-person style="min-width:60px"></div></div>
+  </div>
+  <div class="d-layout">
+    <nav class="card d-nav sticky" aria-label="Stops">
+      <div class="lbl" style="padding:6px 10px 2px">Stops <span class="opt">${state.stops.length}</span></div>
+      <button class="item" style="cursor:default"><span class="num end"><i class="iconoir-home-simple" style="font-size:12px"></i></span><div class="what"><b>${esc(state.start)}</b><span>Start · ${ampm(state.departure)}</span></div></button>
+      <hr>
+      <div data-drag-list>
+      ${state.stops.map((t, k) => `<button class="item" draggable="true" data-drag="${k}" data-act="pick" data-i="${k}" aria-current="${k === i}"><span class="num">${k + 1}</span><div class="what"><b>${esc(t.purpose || "New stop")}</b><span>${ampm(t.time)} · ${esc(t.place || "No place")}</span></div></button>`).join("")}
+      </div>
+      <button class="item" data-act="add" style="color:var(--accent)"><span class="num end" style="border-style:dashed;border-color:var(--accent);color:var(--accent)"><i class="iconoir-plus" style="font-size:12px"></i></span><b style="font-weight:500">Add a stop</b></button>
+      <hr>
+      <button class="item" style="cursor:default"><span class="num end"><i class="iconoir-triangle-flag" style="font-size:12px"></i></span><div class="what"><b>${esc(state.end)}</b><span>End</span></div></button>
+      <div style="padding:8px 6px 4px"><button class="btn sm" style="width:100%;justify-content:center"><i class="iconoir-sparks"></i>Suggest order</button></div>
+    </nav>
+    <div class="card card-pad d-editor">
+      <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:16px">
+        <span class="num" style="width:34px;height:34px;font-size:14px">${i + 1}</span>
+        <div><div class="crumbs">Stop ${i + 1} of ${state.stops.length}</div><h2>${esc(s.purpose || "New stop")}</h2></div>
+        <div style="margin-left:auto;display:flex">${stopTools(i)}</div>
+      </div>
+      ${stopFields(s, i)}
+      <div class="d-actions">
+        <button class="btn sm" data-act="pick" data-i="${i - 1}" ${i === 0 ? "disabled" : ""}><i class="iconoir-nav-arrow-left"></i>Previous stop</button>
+        ${i === state.stops.length - 1
+          ? `<button class="btn sm accent" data-act="add"><i class="iconoir-plus"></i>Add the next stop</button>`
+          : `<button class="btn sm" data-act="pick" data-i="${i + 1}">Next stop<i class="iconoir-nav-arrow-right"></i></button>`}
+      </div>
+    </div>
+    <aside class="stack sticky">
+      <div class="card route" style="overflow:hidden">
+        <div class="card-title" style="padding:14px 16px 12px;margin:0"><span class="ico"><i class="iconoir-path-arrow"></i></span><h2>Route</h2></div>
+        <div class="map">${mapSvg(300, 160)}</div>
+        <div style="padding:14px 16px">${summaryKv()}</div>
+      </div>
+      <button class="btn primary" style="width:100%;justify-content:center;height:42px"><i class="iconoir-check"></i>Save itinerary</button>
+      <button class="btn ghost" style="width:100%;justify-content:center">Cancel</button>
+    </aside>
+  </div>`;
+}
+
+/* ---------- wiring ---------- */
+const RENDER = { a: renderA, b: renderB, c: renderC, d: renderD };
+function render() {
+  const el = document.getElementById(proto);
+  el.innerHTML = RENDER[proto]();
+  document.querySelectorAll("[data-people-n]").forEach((n) => (n.textContent = state.people.length));
+  document.querySelectorAll("[data-stops-n]").forEach((n) => (n.textContent = state.stops.length));
+  document.getElementById("note").textContent = NOTES[proto];
+  el.querySelectorAll("select[data-bind]").forEach((s) => (s.value = state[s.dataset.bind]));
+}
+
+document.querySelector(".switcher").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-go]"); if (!b) return;
+  document.querySelectorAll("[data-go]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll(".proto").forEach((p) => (p.hidden = p.id !== b.dataset.go));
+  proto = b.dataset.go; render();
+});
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  if (e.target.closest("input, textarea, select")) return;
+  const i = Number(b.dataset.i);
+  const act = b.dataset.act;
+  if (act === "toggle" && e.target.closest(".icon-btn")) return;
+  if (act === "add") { state.stops.push({ place: "", area: "", time: "", purpose: "", contact: "", phone: "", notes: "" }); state.open = state.current = state.stops.length - 1; }
+  if (act === "dup") { state.stops.splice(i + 1, 0, { ...state.stops[i] }); state.open = state.current = i + 1; }
+  if (act === "del" && state.stops.length > 1) { state.stops.splice(i, 1); state.current = Math.max(0, Math.min(state.current, state.stops.length - 1)); }
+  if (act === "toggle") state.open = state.open === i ? -1 : i;
+  if (act === "pick" && i >= 0) state.current = i;
+  if (act === "unperson") state.people.splice(i, 1);
+  render();
+});
+
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.bind) { state[t.dataset.bind] = t.value; render(); }
+  if (t.dataset.stop) { state.stops[t.dataset.stop][t.dataset.k] = t.value; render(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || !e.target.matches("[data-add-person]") || !e.target.value.trim()) return;
+  const n = e.target.value.trim();
+  state.people.push([n.split(/[ ,]+/).filter(Boolean).map((w) => w[0].toUpperCase()).slice(0, 2).join(""), n]);
+  render();
+  document.querySelector(`#${proto} [data-add-person]`)?.focus();
+});
+
+/* drag to reorder (native drag and drop) */
+let from = null;
+document.addEventListener("dragstart", (e) => {
+  const d = e.target.closest?.("[data-drag]"); if (!d) return;
+  if (e.target.closest("input, textarea")) { e.preventDefault(); return; }
+  from = Number(d.dataset.drag); d.classList.add("dragging");
+});
+document.addEventListener("dragover", (e) => { if (from !== null && e.target.closest("[data-drag]")) e.preventDefault(); });
+document.addEventListener("drop", (e) => {
+  const d = e.target.closest("[data-drag]"); if (from === null || !d) return;
+  e.preventDefault();
+  const to = Number(d.dataset.drag);
+  const [moved] = state.stops.splice(from, 1);
+  state.stops.splice(to, 0, moved);
+  state.open = state.current = to; from = null; render();
+});
+document.addEventListener("dragend", () => { from = null; document.querySelectorAll(".dragging").forEach((x) => x.classList.remove("dragging")); });
+
+render();
+</script>
+</body>
+</html>

@@ -17,9 +17,9 @@ export async function Sidebar() {
 
   const brand = (
     <p className={`px-2.5 font-display text-[1.0625rem] leading-tight font-extrabold whitespace-nowrap text-ink ${RAIL_TEXT}`}>
-      Acme
+      Example
       <br />
-      Enterprises
+      ERP
     </p>
   );
 

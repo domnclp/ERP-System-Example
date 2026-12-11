@@ -8,7 +8,7 @@ import { Example, HelpArticle, HelpTable, Needs, Note, Section, SpecialCases, St
 // Covers PAY-16, PAY-17 (with a field day's hours by calendar date) and PAY-18, and adr/0007 (holidays follow DOLE). The rates come from the payslip's own holiday pay guide.
 
 export const metadata: Metadata = {
-  title: "Holidays and rest days · Acme Enterprises",
+  title: "Holidays and rest days · Example ERP",
 };
 
 const h = headings("payroll", "holidays-and-rest-days");

@@ -11,7 +11,7 @@ import { loadHolidays, loadRestDays } from "./data";
 import { CutoffView } from "./cutoffs/[id]/cutoff-view";
 
 export const metadata: Metadata = {
-  title: "Payroll · Acme Enterprises",
+  title: "Payroll · Example ERP",
 };
 
 export default function PayrollPage() {

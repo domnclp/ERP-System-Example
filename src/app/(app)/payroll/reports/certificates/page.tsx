@@ -10,7 +10,7 @@ import { loadCertificates } from "../report-data";
 import { YearSwitcher, reportYear } from "../year-switcher";
 
 export const metadata: Metadata = {
-  title: "Certificate of Compensation (BIR 2316) · Acme Enterprises",
+  title: "Certificate of Compensation (BIR 2316) · Example ERP",
 };
 
 export default function CertificatesPage({ searchParams }: PageProps<"/payroll/reports/certificates">) {

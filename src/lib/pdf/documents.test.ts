@@ -36,7 +36,7 @@ const cutoff: CutoffInfo = {
   status: "In review",
   approved: false,
   generated: "Nov 10, 2026, 2:00 PM",
-  company: "Acme Enterprises",
+  company: "Example ERP",
   preparedBy: "Juan Dela Cruz",
   approvedBy: "Maria Santos",
 };
@@ -53,7 +53,7 @@ describe("RegisterDocument", () => {
 
   it("heads the register like the payslip, with the full company details", async () => {
     const [first] = (await pages(await renderToBuffer(RegisterDocument({ docs, cutoff })))).text;
-    expect(first).toContain("ACME ENTERPRISES");
+    expect(first).toContain("EXAMPLE ERP");
     expect(first).toContain("Sample City");
     expect(first).toContain("Tel. No.");
     expect(first).toContain("info@example.com");
@@ -154,14 +154,14 @@ describe("ItineraryDocument", () => {
     stops: Array.from({ length: count }, (_, i) => stop(i + 1)), preparedBy: "Juan Dela Cruz",
   });
   const render = (count: number, paper: "a4" | "a6") =>
-    renderToBuffer(ItineraryDocument({ itinerary: itinerary(count), company: "Acme Enterprises", tin: "123-456-789-000", paper })).then(pages);
+    renderToBuffer(ItineraryDocument({ itinerary: itinerary(count), company: "Example ERP", tin: "123-456-789-000", paper })).then(pages);
 
   it.each(["a4", "a6"] as const)("prints the sheet on %s", async (paper) => {
     const r = await render(3, paper);
     const text = r.text.join(" ");
     expect(r.count).toBe(1);
     expect(r.size[2]).toBeCloseTo(paper === "a4" ? 595.28 : 297.64, 1);
-    for (const s of ["ACME ENTERPRISES", "ITINERARY", "December 9, 2026", "123-456-789-000", "Andy Reyes, Ben Cruz", "Toyota Hiace", "7:30 AM"]) expect(text).toContain(s);
+    for (const s of ["EXAMPLE ERP", "ITINERARY", "December 9, 2026", "123-456-789-000", "Andy Reyes, Ben Cruz", "Toyota Hiace", "7:30 AM"]) expect(text).toContain(s);
     for (const s of ["Time", "Purpose", "Contact", "Status", "8:30 AM", "Drop Team 3, National Museum Manila", "Contact 2", "0917 123 4567", "Note: Bring cash"]) expect(text).toContain(s);
     expect(text.match(/Note:/g)).toHaveLength(1);
     expect(text).toContain("Prepared by: Juan Dela Cruz");
@@ -181,7 +181,7 @@ describe("ItineraryDocument", () => {
 
   it("says when there is no vehicle or TIN", async () => {
     const doc = { ...itinerary(1), vehicle: null, departure: null };
-    const text = (await pages(await renderToBuffer(ItineraryDocument({ itinerary: doc, company: "Acme Enterprises", tin: null })))).text.join(" ");
+    const text = (await pages(await renderToBuffer(ItineraryDocument({ itinerary: doc, company: "Example ERP", tin: null })))).text.join(" ");
     expect(text).toContain("No vehicle");
     expect(text).not.toContain("Departure");
   });

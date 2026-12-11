@@ -13,7 +13,7 @@ import { CountForm } from "./count-form";
 import { loadCountItems, loadYearEndCounts } from "./data";
 
 export const metadata: Metadata = {
-  title: "Count · Acme Enterprises",
+  title: "Count · Example ERP",
 };
 
 const STOCKROOMS = ["Materials", "Office"] as const;

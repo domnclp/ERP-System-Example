@@ -9,7 +9,7 @@ import { NewRole } from "../add-role-form";
 import { RoleList } from "../role-matrix";
 
 export const metadata: Metadata = {
-  title: "Roles · Acme Enterprises",
+  title: "Roles · Example ERP",
 };
 
 export default function RolesPage() {

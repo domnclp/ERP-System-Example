@@ -14,7 +14,7 @@ import { Example, HelpArticle, HelpTable, Note, Section, SpecialCases, StillDeci
 // Covers PAY-4 (government loans too), PAY-26 (government loans at final pay), PAY-9, PAY-14, PAY-22, PAY-23, PAY-24 and PAY-27 (contributions during maternity leave). The tables are read live, the ones payroll uses today.
 
 export const metadata: Metadata = {
-  title: "Deductions · Acme Enterprises",
+  title: "Deductions · Example ERP",
 };
 
 const h = headings("payroll", "deductions");

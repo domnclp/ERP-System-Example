@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteEmployeeButton, RestoreEmployeeButton } from "./restore-button";
 
 export const metadata: Metadata = {
-  title: "Archived employees · Acme Enterprises",
+  title: "Archived employees · Example ERP",
 };
 
 export default function ArchivedEmployeesPage() {

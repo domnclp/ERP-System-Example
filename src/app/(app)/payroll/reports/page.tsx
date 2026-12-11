@@ -20,7 +20,7 @@ import { loadCutoffPayroll, loadSavedPayslips } from "../payslips";
 import { YearSwitcher, reportYear } from "./year-switcher";
 
 export const metadata: Metadata = {
-  title: "Reports & Exports · Acme Enterprises",
+  title: "Reports & Exports · Example ERP",
 };
 
 // A cutoff that isn't approved or locked yet: its files are marked DRAFT (PAY-10).

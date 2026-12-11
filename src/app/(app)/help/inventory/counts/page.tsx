@@ -5,7 +5,7 @@ import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, Where } from ".
 // Covers INV-10 (counts and the Year-end count), INV-11 (count differences and Waiting counts) and INV-12 (opening balances).
 
 export const metadata: Metadata = {
-  title: "Counts · Acme Enterprises",
+  title: "Counts · Example ERP",
 };
 
 const h = headings("inventory", "counts");

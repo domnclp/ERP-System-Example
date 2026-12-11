@@ -11,7 +11,7 @@ import { loadCutoffAttendance } from "../payroll/data";
 import { loadCurrentSchedule, loadCutoffStarting, loadExpectedToAttend } from "./data";
 
 export const metadata: Metadata = {
-  title: "Dashboard · Acme Enterprises",
+  title: "Dashboard · Example ERP",
 };
 
 // The screen everyone opens on after signing in: the days of the cutoff that

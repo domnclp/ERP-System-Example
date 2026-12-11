@@ -3,7 +3,7 @@ import { AuthCard } from "../auth-card";
 import { TwoFactorForm } from "./two-factor-form";
 
 export const metadata: Metadata = {
-  title: "Authenticator code · Acme Enterprises",
+  title: "Authenticator code · Example ERP",
 };
 
 export default function TwoFactorPage() {

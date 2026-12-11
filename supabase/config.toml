@@ -2,7 +2,7 @@
 # https://supabase.com/docs/guides/local-development/cli/config
 # A string used to distinguish different Supabase projects on the same host. Defaults to the
 # working directory name when running `supabase init`.
-project_id = "acme-enterprises"
+project_id = "example-erp"
 
 [api]
 enabled = true
@@ -328,7 +328,7 @@ max_frequency = "5s"
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
 [auth.external.google]
 enabled = true
-# Not secret. Google Cloud project "Acme Enterprises", client "Acme web".
+# Not secret. Google Cloud project "Example ERP", client "Example ERP web".
 client_id = "854167144182-5bd7o2739342aov6cuvlksq9iurvb8gb.apps.googleusercontent.com"
 # Read from the git-ignored .env at the project root.
 secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)"

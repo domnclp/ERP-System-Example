@@ -16,8 +16,8 @@ const display = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Acme Enterprises",
-  description: "Internal system for Acme Enterprises.",
+  title: "Example ERP",
+  description: "Internal system for Example ERP.",
   robots: { index: false, follow: false },
 };
 

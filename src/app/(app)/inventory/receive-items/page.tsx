@@ -10,7 +10,7 @@ import { loadCategories, loadItems, loadLastPrices, loadReceivers, loadSuppliers
 import { ReceiveItemsForm } from "../receive-items-form";
 
 export const metadata: Metadata = {
-  title: "Receive Items · Acme Enterprises",
+  title: "Receive Items · Example ERP",
 };
 
 export default function ReceiveItemsPage() {

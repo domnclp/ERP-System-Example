@@ -17,7 +17,7 @@ Admins work mainly on office computers. Phones are a secondary device and must s
 
 ## Product Purpose
 
-An internal system for Acme Enterprises, a government procurement services company in the Philippines. It replaces the company's manual Excel work one module at a time: payroll first, then inventory, maintenance of vehicles, machines and computers, employee records, documents and audit (SYS-2).
+An internal system for Example ERP, a government procurement services company in the Philippines. It replaces the company's manual Excel work one module at a time: payroll first, then inventory, maintenance of vehicles, machines and computers, employee records, documents and audit (SYS-2).
 
 Success means a cutoff's payroll takes fewer, clearer steps than the Excel sheet it replaces and gives the same numbers to the centavo.
 
@@ -42,7 +42,7 @@ A private tool built for one company's Philippine payroll: semi-monthly cutoffs 
 
 ## Brand Commitments
 
-- The name is Acme Enterprises, with its existing logo mark (`src/components/brand-mark.tsx`).
+- The name is Example ERP, with its existing logo mark (`src/components/brand-mark.tsx`).
 - The voice is plain English in short sentences, using glossary terms. Errors say what to do next.
 
 ## Evidence on Hand

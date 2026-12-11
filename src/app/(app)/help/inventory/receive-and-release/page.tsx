@@ -6,7 +6,7 @@ import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, Where } from ".
 // replacements) and INV-15 (Movements).
 
 export const metadata: Metadata = {
-  title: "Receive and release · Acme Enterprises",
+  title: "Receive and release · Example ERP",
 };
 
 const h = headings("inventory", "receive-and-release");

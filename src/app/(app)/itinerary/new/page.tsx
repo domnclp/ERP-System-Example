@@ -8,7 +8,7 @@ import { todayInManila } from "@/lib/dates";
 import { canSuggestOrder, loadBusy, loadChoices, loadOfficePlace } from "../data";
 import { ItineraryForm } from "../itinerary-form";
 
-export const metadata: Metadata = { title: "New itinerary · Acme Enterprises" };
+export const metadata: Metadata = { title: "New itinerary · Example ERP" };
 
 export default function NewItineraryPage() {
   return (

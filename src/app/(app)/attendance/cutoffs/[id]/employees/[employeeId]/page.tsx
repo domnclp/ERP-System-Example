@@ -21,7 +21,7 @@ import { loadLeave } from "@/app/(app)/payroll/yearly-data";
 import { DaySheet, RequestsPanel, type RequestRow } from "./controls";
 
 export const metadata: Metadata = {
-  title: "Attendance · Acme Enterprises",
+  title: "Attendance · Example ERP",
 };
 
 export default function EmployeeAttendancePage({ params }: PageProps<"/attendance/cutoffs/[id]/employees/[employeeId]">) {

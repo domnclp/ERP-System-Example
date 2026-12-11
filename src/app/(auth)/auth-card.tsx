@@ -26,8 +26,8 @@ export function AuthCard({
             <BrandMark size={44} tone="dark" className="md:hidden" />
             <BrandMark size={128} tone="dark" className="hidden md:flex" />
             <p className="font-display text-xl leading-tight font-semibold text-ink md:text-center md:text-2xl">
-              Acme
-              <br className="hidden md:block" /> Enterprises
+              Example
+              <br className="hidden md:block" /> ERP
             </p>
           </div>
           <p className="hidden text-sm text-ink md:block">

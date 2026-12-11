@@ -19,7 +19,7 @@ import { ComputeRail } from "./try-month";
 import { loadApprovedCutoffs, loadContributionTables, loadPayrollSettings, loadWithholdingTables } from "../payslips";
 
 export const metadata: Metadata = {
-  title: "Deductions · Acme Enterprises",
+  title: "Deductions · Example ERP",
 };
 
 export default function DeductionsPage() {

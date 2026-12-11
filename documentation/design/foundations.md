@@ -4,7 +4,7 @@ Part of the [design system](../DESIGN.md).
 
 ## Brand
 
-The logo is a red outlined cut diamond (crown filled with an X crosshatch, pavilion lines meeting at the point) with a blue "ae" monogram inside, above a bold white "ACME ENTERPRISES" wordmark, usually on royal blue. Company materials use deep navy, saturated red and light gray. On screen, navy leads: it fills primary buttons and selected states. Burgundy `#8B2635` is a brand mark only, never a control (Super Admin, 2026-11-20).
+The logo is a red outlined cut diamond (crown filled with an X crosshatch, pavilion lines meeting at the point) with a blue "ae" monogram inside, above a bold white "EXAMPLE ERP" wordmark, usually on royal blue. Company materials use deep navy, saturated red and light gray. On screen, navy leads: it fills primary buttons and selected states. Burgundy `#8B2635` is a brand mark only, never a control (Super Admin, 2026-11-20).
 
 Until the logo file is supplied (DES-3, `public/logo.png` or `.svg`), a **logo tile** stands in: a `brand-navy` square with 6px corners and a bold white "ae" monogram at 36% of its size. The real logo replaces it at the same size.
 

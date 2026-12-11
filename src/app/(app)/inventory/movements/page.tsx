@@ -13,7 +13,7 @@ import { loadMovements, loadSupplierName } from "../data";
 import { MovementList } from "./controls";
 
 export const metadata: Metadata = {
-  title: "Movements · Acme Enterprises",
+  title: "Movements · Example ERP",
 };
 
 type Props = PageProps<"/inventory/movements">;

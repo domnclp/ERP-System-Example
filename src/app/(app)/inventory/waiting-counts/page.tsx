@@ -11,7 +11,7 @@ import { DecideButtons } from "./controls";
 import { loadWaitingCounts } from "./data";
 
 export const metadata: Metadata = {
-  title: "Waiting counts · Acme Enterprises",
+  title: "Waiting counts · Example ERP",
 };
 
 const quantity = (value: string, unit: string) => `${Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${unit}`;

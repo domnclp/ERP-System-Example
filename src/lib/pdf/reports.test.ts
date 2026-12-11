@@ -63,7 +63,7 @@ describe("certificateLines", () => {
 });
 
 describe("RemittanceDocument government loans (PAY-4, PAY-21)", () => {
-  const header = { company: "Acme Enterprises", registeredName: null, tin: null, address: null, zipCode: null, rdoCode: null, generated: "Nov 27, 2026", preparedBy: null, approvedBy: null };
+  const header = { company: "Example ERP", registeredName: null, tin: null, address: null, zipCode: null, rdoCode: null, generated: "Nov 27, 2026", preparedBy: null, approvedBy: null };
   const line = { no: "AEP-2026-1", name: "Cruz, Lito", idNo: "34-1234567-8", gross: d(17000), employee: d(850), paidByEmployer: d(0), employer: d(1700), ec: d(30), total: d(2580) };
   const text = async (loans?: Parameters<typeof RemittanceDocument>[0]["loans"]) => {
     const doc = RemittanceDocument({ agency: { name: "SSS", idLabel: "SSS no.", employerNoLabel: "SSS employer no.", ec: true }, month: "November 2026", employerNo: null, header, lines: [line], loans });

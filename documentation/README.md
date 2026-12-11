@@ -2,7 +2,7 @@
 
 ## What this is
 
-A private web system for **Acme Enterprises**, a government procurement services company in the Philippines (sourcing projects through PhilGEPS and other bidding platforms, pricing raw and finished products, deliveries). It replaces the company's manual Excel work, one module at a time: payroll first, then inventory; maintenance of vehicles, machines and computers; employee records; documents; and audit (SYS-2).
+A private web system for **Example ERP**, a government procurement services company in the Philippines (sourcing projects through PhilGEPS and other bidding platforms, pricing raw and finished products, deliveries). It replaces the company's manual Excel work, one module at a time: payroll first, then inventory; maintenance of vehicles, machines and computers; employee records; documents; and audit (SYS-2).
 
 **Who uses it**
 - About 120 **employees** are on the payroll. They don't sign in; their records and pay are kept here.

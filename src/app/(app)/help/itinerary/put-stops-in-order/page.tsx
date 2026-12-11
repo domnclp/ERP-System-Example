@@ -6,7 +6,7 @@ import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, Where } from ".
 // and ITIN-11 (without Google).
 
 export const metadata: Metadata = {
-  title: "Put the stops in order · Acme Enterprises",
+  title: "Put the stops in order · Example ERP",
 };
 
 const h = headings("itinerary", "put-stops-in-order");

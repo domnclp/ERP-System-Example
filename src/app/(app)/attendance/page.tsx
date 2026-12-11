@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AttendanceView } from "./cutoffs/[id]/attendance-view";
 
 export const metadata: Metadata = {
-  title: "Attendance · Acme Enterprises",
+  title: "Attendance · Example ERP",
 };
 
 export default function AttendancePage() {

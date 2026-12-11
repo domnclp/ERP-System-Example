@@ -1,6 +1,6 @@
-# Acme Enterprises internal system
+# Example ERP internal system
 
-A private system for Acme Enterprises, a government procurement services company in the Philippines, replacing manual Excel work: payroll first, then inventory, maintenance (vehicles, machines, computers), employee records, documents, and audit.
+A private system for Example ERP, a government procurement services company in the Philippines, replacing manual Excel work: payroll first, then inventory, maintenance (vehicles, machines, computers), employee records, documents, and audit.
 
 This is the glossary. Use its terms in code, UI and chat. Read this index first, then only the file you need; each term lives in one file under `context/`.
 

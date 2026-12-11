@@ -50,7 +50,7 @@ export async function loadCutoffExport(cutoffId: string) {
     status: CUTOFF_STATUS_LABEL[c.status],
     approved: c.status === "approved" || c.status === "locked",
     generated: formatStamp(new Date()),
-    company: employer?.business_name?.trim() || employer?.registered_name?.trim() || "Acme Enterprises",
+    company: employer?.business_name?.trim() || employer?.registered_name?.trim() || "Example ERP",
     preparedBy: signer("prepared_by"),
     approvedBy: signer("approved_by"),
   };
@@ -94,7 +94,7 @@ export async function loadReportHeader() {
   if (error || signerError) return null;
   const signer = (kind: "prepared_by" | "approved_by") => (signers ?? []).find((x) => x.role_name === kind)?.display_name ?? null;
   const header: ReportHeader = {
-    company: e?.business_name?.trim() || e?.registered_name?.trim() || "Acme Enterprises",
+    company: e?.business_name?.trim() || e?.registered_name?.trim() || "Example ERP",
     registeredName: e?.registered_name ?? null,
     tin: e?.tin ?? null,
     address: e?.address ?? null,

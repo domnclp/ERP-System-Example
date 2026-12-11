@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EmployerForm } from "./employer-form";
 
 export const metadata: Metadata = {
-  title: "Employer · Acme Enterprises",
+  title: "Employer · Example ERP",
 };
 
 export default function EmployerPage() {

@@ -12,7 +12,7 @@ import { AddHoliday } from "./controls";
 import { HolidayYear } from "./holiday-year";
 
 export const metadata: Metadata = {
-  title: "Holidays · Acme Enterprises",
+  title: "Holidays · Example ERP",
 };
 
 export default function HolidaysPage({ searchParams }: PageProps<"/payroll/holidays">) {

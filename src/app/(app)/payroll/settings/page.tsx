@@ -22,7 +22,7 @@ import { RunHistory } from "./run-history";
 const eyebrow = "text-xs font-semibold uppercase tracking-wider text-slate";
 
 export const metadata: Metadata = {
-  title: "Payroll settings · Acme Enterprises",
+  title: "Payroll settings · Example ERP",
 };
 
 // Payroll's settings on one page: the cutoff's dates, the work schedule, leave,

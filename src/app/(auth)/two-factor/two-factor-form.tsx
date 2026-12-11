@@ -54,7 +54,7 @@ export function TwoFactorForm() {
         factorType: "totp",
         // The name the authenticator app shows above the admin's email.
         // Without it, apps show the site address (e.g. "localhost:3000").
-        issuer: "Acme Web",
+        issuer: "Example ERP",
         // Unique, because a factor name can't repeat for one account.
         friendlyName: `Authenticator app ${Date.now()}`,
       });

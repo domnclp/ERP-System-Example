@@ -19,7 +19,7 @@ import { ArchiveItemButton, EditItemButton, FigureForm } from "./controls";
 import { PriceChart } from "./price-chart";
 
 export const metadata: Metadata = {
-  title: "Item · Acme Enterprises",
+  title: "Item · Example ERP",
 };
 
 // The same number format as the Inventory screen's table.

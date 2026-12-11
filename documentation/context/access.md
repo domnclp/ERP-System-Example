@@ -25,7 +25,7 @@ The person who owns the business. Not an employee and not on payroll, but has an
 _Avoid_: owner, boss, proprietor
 
 **Employer**:
-The business as BIR sees it: a sole proprietorship under the Proprietress's name and TIN, doing business as Acme Enterprises. Its tax details and two payslip signatories ("Approved by": the Proprietress; "Prepared by") are on the Employer settings page, which only the Super Admin can change. The tax details are for the Certificate of Compensation (BIR 2316), built later. Being a signatory gives no access. ("Employer share" means something else: the company's part of SSS, PhilHealth and Pag-IBIG.)
+The business as BIR sees it: a sole proprietorship under the Proprietress's name and TIN, doing business as Example ERP. Its tax details and two payslip signatories ("Approved by": the Proprietress; "Prepared by") are on the Employer settings page, which only the Super Admin can change. The tax details are for the Certificate of Compensation (BIR 2316), built later. Being a signatory gives no access. ("Employer share" means something else: the company's part of SSS, PhilHealth and Pag-IBIG.)
 _Avoid_: company account, employer role
 
 **Account**:

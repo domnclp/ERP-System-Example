@@ -4,7 +4,7 @@ Status: Accepted · 2026-10-23
 
 A solo developer needs managed hosting within the US$100 monthly hosting budget. Next.js runs on Vercel Pro. The database, authentication, and app file storage run on Supabase Pro. Both use Singapore for proximity to the Philippines.
 
-On 2026-11-14, Acme chose Google Workspace Business Starter for 20 Acme Web admins. Staff use Google Shared Drives for team documents. Acme Web manages employee, attendance, and payroll records. Supabase Storage holds files the app needs to serve or protect through app permissions.
+On 2026-11-14, the company chose Google Workspace Business Starter for 20 Example ERP admins. Staff use Google Shared Drives for team documents. Example ERP manages employee, attendance, and payroll records. Supabase Storage holds files the app needs to serve or protect through app permissions.
 
 | Subscription | Monthly budget |
 | --- | ---: |

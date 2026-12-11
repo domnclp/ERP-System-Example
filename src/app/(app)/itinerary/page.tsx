@@ -9,7 +9,7 @@ import { todayInManila } from "@/lib/dates";
 import { ItineraryList, type ListItem } from "./controls";
 import { loadItineraries } from "./data";
 
-export const metadata: Metadata = { title: "Itinerary · Acme Enterprises" };
+export const metadata: Metadata = { title: "Itinerary · Example ERP" };
 
 export default function ItineraryPage() {
   return (

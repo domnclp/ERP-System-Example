@@ -14,7 +14,7 @@ import { loadApprovedCutoffs, loadContributionTables, loadWithholdingTables } fr
 import { TableForm } from "./table-form";
 
 export const metadata: Metadata = {
-  title: "Deduction table · Acme Enterprises",
+  title: "Deduction table · Example ERP",
 };
 
 export default function TablePage({ params, searchParams }: PageProps<"/payroll/deductions/[table]">) {

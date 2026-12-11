@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadUnusedPunches } from "./data";
 
 export const metadata: Metadata = {
-  title: "Unused punches · Acme Enterprises",
+  title: "Unused punches · Example ERP",
 };
 
 // The reason the database saved, in the table's words (ATT-11).

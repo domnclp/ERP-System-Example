@@ -13,7 +13,7 @@ import { archiveDepartment, restoreDepartment, restoreDesignation } from "../act
 import { AddDepartmentForm, AddDesignationForm, ArchiveButton, DeleteDepartmentButton, DepartmentColourPicker, DepartmentName, DesignationRow, RestoreButton } from "./controls";
 
 export const metadata: Metadata = {
-  title: "Departments · Acme Enterprises",
+  title: "Departments · Example ERP",
 };
 
 export default function DepartmentsPage({ searchParams }: PageProps<"/employees/departments">) {

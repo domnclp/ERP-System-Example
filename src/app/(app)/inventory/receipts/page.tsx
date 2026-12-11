@@ -19,7 +19,7 @@ import { ReceiptBand } from "./receipt-band";
 import { EditSupplierButton, SupplierArchiveButton } from "./supplier-controls";
 
 export const metadata: Metadata = {
-  title: "Receipts · Acme Enterprises",
+  title: "Receipts · Example ERP",
 };
 
 type Props = PageProps<"/inventory/receipts">;

@@ -7,7 +7,7 @@ import { isId } from "@/lib/forms";
 import { CutoffView } from "./cutoff-view";
 
 export const metadata: Metadata = {
-  title: "Payroll · Acme Enterprises",
+  title: "Payroll · Example ERP",
 };
 
 export default function CutoffPage({ params }: PageProps<"/payroll/cutoffs/[id]">) {

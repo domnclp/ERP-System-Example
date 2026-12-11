@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AddAccountForm } from "../add-account-form";
 
 export const metadata: Metadata = {
-  title: "Add account · Acme Enterprises",
+  title: "Add account · Example ERP",
 };
 
 export default function NewAccountPage() {

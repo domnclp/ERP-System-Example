@@ -19,7 +19,7 @@ Each is a setting or a small change once answered. The details are in [open-ques
 
 ## 2. Set up the cloud database
 
-The cloud project `acme-enterprises` (ref `<project-ref>`, Singapore) exists and the CLI is linked to it (2026-10-23). Public sign-up is off and the authenticator (TOTP) is on there. As of 2026-11-12 all migrations are pushed, Google sign-in is on and sessions use an ES256 key, so 2.2, 2.4 and 2.5 are done. Still to check: the Pro plan (2.1).
+The cloud project `example-erp` (ref `<project-ref>`, Singapore) exists and the CLI is linked to it (2026-10-23). Public sign-up is off and the authenticator (TOTP) is on there. As of 2026-11-12 all migrations are pushed, Google sign-in is on and sessions use an ES256 key, so 2.2, 2.4 and 2.5 are done. Still to check: the Pro plan (2.1).
 
 1. Upgrade the Supabase organization to **Pro** ($25 a month) before any real data goes in: free projects pause when idle and get no daily backups.
 2. Push the migrations. You'll be asked for the database password from your password manager. Keep `--remote`: since Supabase CLI 3, a plain `db push` goes to the local database.
@@ -52,7 +52,7 @@ Deployed 2026-11-12 at `https://your-app.vercel.app`; every push to `main` deplo
    Set them for Production only. Preview deploys of other branches would otherwise run against the real database.
 3. Deploy, then point everything at the production address above. Don't use the address shown on a single deployment (`…-<code>.vercel.app`): it changes every deploy and sits behind Vercel's login.
    - Supabase → **Authentication → URL Configuration**: set the **Site URL** to it and add `https://<your-address>/**` to the redirect URLs. Without `https://` and `/**`, sign-in breaks.
-   - Google Cloud → the `Acme web` client: add it under **Authorized JavaScript origins**.
+   - Google Cloud → the `Example ERP web` client: add it under **Authorized JavaScript origins**.
 4. Upgrade to **Vercel Pro** ($20 a month) when cron jobs or team access are needed.
 
 ## 4. Create the first admin and check sign-in
@@ -139,7 +139,7 @@ The ZKTeco SpeedFace-V3L Lite at the door (ATT-2, ATT-11), serial `<terminal-ser
 
 Itinerary works without Google; places, Suggest order and the route map need it (ITIN-8, ITIN-9, ITIN-11, ITIN-13). Google's global price list, read 2026-12-09: Dynamic Maps $7 per 1,000 map loads (10,000 free a month), Place Details Pro $17 per 1,000 (5,000 free), Compute Routes Essentials $5 per 1,000 (10,000 free). Check them again before turning billing on.
 
-1. In Google Cloud, create a project for the Maps keys (it can be the project that holds the `Acme web` sign-in client).
+1. In Google Cloud, create a project for the Maps keys (it can be the project that holds the `Example ERP web` sign-in client).
 2. Link a billing account. Google asks for one even when use stays within the free monthly limits (unverified).
 3. Enable **Maps JavaScript API**, **Places API (New)** and **Routes API**. Nothing else.
 4. Create two API keys:

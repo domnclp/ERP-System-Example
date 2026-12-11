@@ -13,7 +13,7 @@ import { loadSavedLists, loadYearEndPreview, loadYearEndStates, type Stockroom }
 import { YearEndTables } from "./year-end-tables";
 
 export const metadata: Metadata = {
-  title: "Year-end · Acme Enterprises",
+  title: "Year-end · Example ERP",
 };
 
 const STOCKROOMS: Stockroom[] = ["Materials", "Office"];

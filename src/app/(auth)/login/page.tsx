@@ -4,7 +4,7 @@ import { AuthCard } from "../auth-card";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = {
-  title: "Sign in · Acme Enterprises",
+  title: "Sign in · Example ERP",
 };
 
 // The password shortcut exists only while the app points at local Supabase,

@@ -6,7 +6,7 @@ import { todayInManila } from "@/lib/dates";
 import { MaintenanceControls } from "./controls";
 import { loadEquipment } from "./data";
 
-export const metadata: Metadata = { title: "Maintenance · Acme Enterprises" };
+export const metadata: Metadata = { title: "Maintenance · Example ERP" };
 
 export default function MaintenancePage() {
   return (

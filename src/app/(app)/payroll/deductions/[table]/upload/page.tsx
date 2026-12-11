@@ -11,7 +11,7 @@ import { saveTableVersion, type TableKind } from "../../../deduction-actions";
 import { UploadForm } from "./upload-form";
 
 export const metadata: Metadata = {
-  title: "Upload a table · Acme Enterprises",
+  title: "Upload a table · Example ERP",
 };
 
 export default function UploadPage({ params }: PageProps<"/payroll/deductions/[table]/upload">) {

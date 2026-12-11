@@ -9,7 +9,7 @@ export function decideLocalRequests(cutoffIds) {
   }
   const desktopDocker = join(process.env.LOCALAPPDATA ?? "", "Programs", "DockerDesktop", "resources", "bin", "docker.exe");
   const docker = process.platform === "win32" && existsSync(desktopDocker) ? desktopDocker : "docker";
-  execFileSync(docker, ["exec", "-i", "supabase_db_acme-enterprises", "psql", "-U", "postgres", "-d", "postgres", "-q", "-v", "ON_ERROR_STOP=1", "-v", `cutoff_ids=${cutoffIds.join(",")}`], {
+  execFileSync(docker, ["exec", "-i", "supabase_db_example-erp", "psql", "-U", "postgres", "-d", "postgres", "-q", "-v", "ON_ERROR_STOP=1", "-v", `cutoff_ids=${cutoffIds.join(",")}`], {
     input: `
       begin;
       select set_config('request.jwt.claims',

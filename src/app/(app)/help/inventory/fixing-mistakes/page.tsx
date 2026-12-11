@@ -6,7 +6,7 @@ import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, Where } from ".
 // deleting items).
 
 export const metadata: Metadata = {
-  title: "Fixing mistakes · Acme Enterprises",
+  title: "Fixing mistakes · Example ERP",
 };
 
 const h = headings("inventory", "fixing-mistakes");

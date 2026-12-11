@@ -14,7 +14,7 @@ import { canSuggestOrder, loadBusy, loadChoices, loadItinerary, loadOfficePlace 
 import { ArchiveItineraryButton } from "../controls";
 import { ItineraryForm } from "../itinerary-form";
 
-export const metadata: Metadata = { title: "Itinerary · Acme Enterprises" };
+export const metadata: Metadata = { title: "Itinerary · Example ERP" };
 
 type Props = PageProps<"/itinerary/[id]">;
 

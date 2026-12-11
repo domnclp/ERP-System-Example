@@ -17,7 +17,7 @@ import { RecordRemittance } from "./remittance-form";
 import { YearSwitcher, reportYear } from "../year-switcher";
 
 export const metadata: Metadata = {
-  title: "Government remittances · Acme Enterprises",
+  title: "Government remittances · Example ERP",
 };
 
 

@@ -12,7 +12,7 @@ import { InventoryMenu, ItemTable } from "./controls";
 import { InventoryBand } from "./inventory-band";
 
 export const metadata: Metadata = {
-  title: "Inventory · Acme Enterprises",
+  title: "Inventory · Example ERP",
 };
 
 // Iconoir has no box-plus or box-minus, so PlusCircle or MinusCircle sits on the box's corner.

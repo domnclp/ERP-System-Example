@@ -46,7 +46,7 @@ Find a requirement by its ID: each has its own heading below.
 
 **Status:** Settled
 
-- A private internal web system for Acme Enterprises (government procurement services, Calabarzon, Philippines), replacing manual Excel work.
+- A private internal web system for Example ERP (government procurement services, Calabarzon, Philippines), replacing manual Excel work.
 
 ## SYS-2: Modules
 
@@ -126,7 +126,7 @@ Find a requirement by its ID: each has its own heading below.
 **Status:** Built (Google sign-in not yet tried with a real Google account)
 
 - Admins sign in with their Google account, then a 6-digit **authenticator code**; every admin, no exceptions ([adr/0005](../adr/0005-google-sign-in-plus-authenticator-code.md)).
-- First sign-in sets up the authenticator from a QR code, shown in the app as "Acme Web".
+- First sign-in sets up the authenticator from a QR code, shown in the app as "Example ERP".
 
 ## ACC-3: Accounts and employee records
 

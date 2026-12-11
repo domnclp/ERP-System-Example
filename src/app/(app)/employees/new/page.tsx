@@ -10,7 +10,7 @@ import { loadDepartments, loadDesignations } from "../data";
 import { EmployeeForm } from "../employee-form";
 
 export const metadata: Metadata = {
-  title: "Add employee · Acme Enterprises",
+  title: "Add employee · Example ERP",
 };
 
 export default function NewEmployeePage() {

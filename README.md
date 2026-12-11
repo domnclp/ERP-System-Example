@@ -2,7 +2,7 @@
 
 An internal web system I built alone for a government procurement services company in the Philippines. It replaces manual Excel work: payroll, attendance, inventory, itineraries and maintenance.
 
-This is a portfolio copy. The company name (shown as "Acme Enterprises"), people, addresses and cloud identifiers are placeholders, and all data is fake.
+This is a portfolio copy. The company name (shown as "Example ERP"), people, addresses and cloud identifiers are placeholders, and all data is fake.
 
 Built with Next.js 16, React 19, TypeScript, Tailwind v4 and Supabase (Postgres with Row Level Security). Admins sign in with Google, then an authenticator code. Accounts are invite-only.
 

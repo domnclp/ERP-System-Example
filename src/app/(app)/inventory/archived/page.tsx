@@ -10,7 +10,7 @@ import { loadItems, loadUsedItems } from "../data";
 import { ArchiveItemButton, DeleteItemButton } from "../items/[id]/controls";
 
 export const metadata: Metadata = {
-  title: "Archived items · Acme Enterprises",
+  title: "Archived items · Example ERP",
 };
 
 export default function ArchivedItemsPage() {

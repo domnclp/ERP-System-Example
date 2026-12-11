@@ -6,7 +6,7 @@ import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, Where } from ".
 // ITIN-6 (editing and keeping) and ITIN-7 (warnings).
 
 export const metadata: Metadata = {
-  title: "Make an itinerary · Acme Enterprises",
+  title: "Make an itinerary · Example ERP",
 };
 
 const h = headings("itinerary", "make-an-itinerary");

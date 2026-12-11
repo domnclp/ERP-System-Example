@@ -14,7 +14,7 @@ import { ChangeReceiptForm } from "../../../change-receipt-form";
 import { loadItems, loadMovementToChange, loadReceivers, loadSuppliers } from "../../../data";
 
 export const metadata: Metadata = {
-  title: "Change movement · Acme Enterprises",
+  title: "Change movement · Example ERP",
 };
 
 type Props = PageProps<"/inventory/movements/[id]/change">;

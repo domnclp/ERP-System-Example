@@ -1,8 +1,8 @@
 @AGENTS.md
 
-# Acme Enterprises internal system
+# Example ERP internal system
 
-A private web system for Acme Enterprises (government procurement services, Philippines) that replaces manual Excel work, payroll first. One developer, who is also the Super Admin. In development: local Supabase with fake data only. See [Go-live](documentation/GO-LIVE.md) for cloud migration and deployment status.
+A private web system for Example ERP (government procurement services, Philippines) that replaces manual Excel work, payroll first. One developer, who is also the Super Admin. In development: local Supabase with fake data only. See [Go-live](documentation/GO-LIVE.md) for cloud migration and deployment status.
 
 Stack: Next.js 16 (App Router, `cacheComponents`, Turbopack; middleware is `src/proxy.ts`), React 19, TypeScript, Tailwind v4, Supabase (Postgres, Auth, RLS) via `@supabase/ssr`, zod, decimal.js, `@react-pdf/renderer`, papaparse, unpdf (reading uploaded PDFs). Vitest and pgTAP.
 
@@ -66,7 +66,7 @@ Reasons and examples for each are in `documentation/architecture/conventions.md`
 - **Layers:** pages compose; `data.ts` loads (starts with `import "server-only"`); `actions.ts` / `*-actions.ts` are Server Actions; `controls.tsx` and `*-form.tsx` are client parts; pure logic lives in `src/lib/*.ts` with a `*.test.ts` beside it and no database access.
 - **Reuse the shared helpers, never copy them:** `lib/forms.ts` (`FormResult`, `typedValues`, `isId`, `explainDbError`), `lib/dates.ts`, `lib/labels.ts`, `lib/access-labels.ts`, `lib/auth.ts`, `lib/select-all.ts` (any read that can pass 1,000 rows); UI from `components/` (`ui.ts` class names, `DataTable`, `PageHeader`, `EmptyState`, `BackLink`).
 - **Payroll reads:** a cutoff's payslips and their summary come only from `loadCutoffPayroll` (`payroll/payslips.ts`, pure part `lib/cutoff-payroll.ts`); reports read saved payslips only through `loadSavedPayslips`, which uses `fromSaved`. Never read `payslips.lines` or filter employees yourself.
-- **Pages:** the default export renders `<Suspense>` with a skeleton around an async component that loads. `metadata.title` is `"<Page> · Acme Enterprises"`.
+- **Pages:** the default export renders `<Suspense>` with a skeleton around an async component that loads. `metadata.title` is `"<Page> · Example ERP"`.
 - **Access:** RLS with `has_permission(module, action)` decides; `getCurrentAdmin().can()` only decides what to show. Use the secret-key client (`lib/supabase/admin.ts`) only for Super Admin work, after `requireSuperAdmin()`.
 - **Server Actions:** `typedValues(formData, FIELDS)` → zod → return a `FormResult`; translate database errors with `explainDbError` and a `KNOWN_ERRORS` map; `revalidatePath` after writes.
 - **Money:** always `Decimal` via `lib/money.ts` (`peso`, `sum`, `formatPeso`), rounded half-up to the centavo. Never JavaScript numbers for amounts.

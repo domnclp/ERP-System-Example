@@ -211,7 +211,7 @@ describe("movingAverages and stockValue", () => {
 
 describe("priceChart", () => {
   const line = (id: string, movedOn: string, kind: string, quantity: string, lineTotal: string | null = null, over = {}) =>
-    ({ id, movementId: `m${id}`, linkedId: null, kind, movedOn, recordedAt: `${movedOn}T08:00:00Z`, quantity, lineTotal, supplier: "Acme", ...over });
+    ({ id, movementId: `m${id}`, linkedId: null, kind, movedOn, recordedAt: `${movedOn}T08:00:00Z`, quantity, lineTotal, supplier: "Example Supplier", ...over });
 
   it("shows nothing without a priced receipt", () => {
     expect(priceChart([line("1", "2026-05-01", "Receipt", "5")], "2026-12-06")).toBeNull();
@@ -237,7 +237,7 @@ describe("priceChart", () => {
     ]);
     expect(chart.dots).toEqual([
       { id: "3", on: "2026-03-01", supplier: "Bolt", price: "9.00" },
-      { id: "6", on: "2026-06-01", supplier: "Acme", price: "12.00" },
+      { id: "6", on: "2026-06-01", supplier: "Example Supplier", price: "12.00" },
     ]);
     expect([chart.first, chart.latest, chart.highest, chart.lowest]).toEqual(["5.00", "12.00", "12.00", "9.00"]);
   });

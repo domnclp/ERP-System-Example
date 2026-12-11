@@ -6,7 +6,7 @@ import { getCurrentAdmin } from "@/lib/auth";
 import { helpHref, visibleChapters } from "@/lib/help";
 
 export const metadata: Metadata = {
-  title: "Help · Acme Enterprises",
+  title: "Help · Example ERP",
 };
 
 // SYS-11: every chapter the admin can see, with its pages.

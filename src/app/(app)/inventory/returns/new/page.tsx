@@ -12,7 +12,7 @@ import { loadReturnSource } from "../../data";
 import { ReturnForm } from "../../return-form";
 
 export const metadata: Metadata = {
-  title: "Return · Acme Enterprises",
+  title: "Return · Example ERP",
 };
 
 type Props = PageProps<"/inventory/returns/new">;

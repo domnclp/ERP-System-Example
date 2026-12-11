@@ -86,7 +86,7 @@ export function EmployerForm({
         }
       >
         {field("registeredName", "Registered name", { placeholder: "As on the BIR registration" })}
-        {field("businessName", "Business name", { placeholder: "Acme Enterprises" })}
+        {field("businessName", "Business name", { placeholder: "Example ERP" })}
         {field("tin", "TIN", { inputMode: "numeric", placeholder: "123-456-789-000" })}
         {field("address", "Registered address", {}, true)}
         {field("zipCode", "ZIP code", { inputMode: "numeric", maxLength: 4 })}

@@ -10,7 +10,7 @@ import { loadSavedList } from "../data";
 import { YearEndTables } from "../year-end-tables";
 
 export const metadata: Metadata = {
-  title: "Year-end list · Acme Enterprises",
+  title: "Year-end list · Example ERP",
 };
 
 export default function YearEndListPage({ params }: PageProps<"/inventory/year-end/[year]">) {

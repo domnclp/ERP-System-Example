@@ -17,7 +17,7 @@ import { PayslipHeader } from "./payslip-header";
 import { loadLeave } from "../../../../yearly-data";
 
 export const metadata: Metadata = {
-  title: "Payslip · Acme Enterprises",
+  title: "Payslip · Example ERP",
 };
 
 export default function PayslipPage({ params }: PageProps<"/payroll/cutoffs/[id]/payslips/[employeeId]">) {

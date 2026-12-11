@@ -26,7 +26,7 @@ import { DeliveriesPanel, MaternityPanel } from "./personal-panel";
 import { GovernmentLoansPanel } from "./loan-panel";
 
 export const metadata: Metadata = {
-  title: "Employee · Acme Enterprises",
+  title: "Employee · Example ERP",
 };
 
 const NOTES: Record<string, string> = {

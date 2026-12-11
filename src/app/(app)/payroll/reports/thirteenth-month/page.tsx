@@ -18,7 +18,7 @@ import { PayThirteenthMonthButton } from "./controls";
 import { YearSwitcher, reportYear } from "../year-switcher";
 
 export const metadata: Metadata = {
-  title: "13th-month pay · Acme Enterprises",
+  title: "13th-month pay · Example ERP",
 };
 
 export default function ThirteenthMonthPage({ searchParams }: PageProps<"/payroll/reports/thirteenth-month">) {

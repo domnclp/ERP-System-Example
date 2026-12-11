@@ -26,7 +26,7 @@ export function BrandMark({
     return (
       <Image
         src={`/${logo}`}
-        alt="Acme Enterprises logo"
+        alt="Example ERP logo"
         width={size}
         height={size}
         priority

@@ -5,7 +5,7 @@ import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, StillDeciding, 
 // Covers PAY-27 (paternity, solo parent and Confidential leave, special leave for women, the maternity leave allocation, the maternity leave period and maternity pay), PAY-3, PAY-4 (the month-end cutoff waits for the first), PAY-6, PAY-18, PAY-19, PAY-11 (field-day overtime and the regular-hours night differential), PAY-13 (field-day undertime), PAY-8 and PAY-20 (adjustment kinds and basic pay, the 13th-month payment and shortfall), ATT-4, ATT-6 (field days, and their import rows), ATT-8, ATT-11 (field staff punches), ATT-9, ATT-10 and ACC-3 (nobody enters or decides their own attendance).
 
 export const metadata: Metadata = {
-  title: "Run a cutoff · Acme Enterprises",
+  title: "Run a cutoff · Example ERP",
 };
 
 const h = headings("payroll", "run-a-cutoff");

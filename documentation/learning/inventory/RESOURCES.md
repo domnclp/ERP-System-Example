@@ -19,7 +19,7 @@
 
 ## Wisdom (Communities)
 
-- The Inventory Manager and Procurement Head at Acme
+- The Inventory Manager and Procurement Head at the company
   Use for: testing every feature idea against the real stockrooms.
 - [Philippine Institute for Supply Management (PISM)](https://pism.org)
   Philippine professional association with inventory training. Not yet visited from this workspace.

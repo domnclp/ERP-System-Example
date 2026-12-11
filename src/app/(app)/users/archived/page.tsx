@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteAccountButton, RestoreButton } from "./restore-button";
 
 export const metadata: Metadata = {
-  title: "Archived accounts · Acme Enterprises",
+  title: "Archived accounts · Example ERP",
 };
 
 const SUB =

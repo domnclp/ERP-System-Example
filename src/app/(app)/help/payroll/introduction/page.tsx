@@ -9,7 +9,7 @@ import { HelpArticle, HelpTable, Needs, Note, Section, Steps, Where } from "../.
 // The three cards and the register follow design/payroll.md.
 
 export const metadata: Metadata = {
-  title: "Payroll introduction · Acme Enterprises",
+  title: "Payroll introduction · Example ERP",
 };
 
 const h = headings("payroll", "introduction");
@@ -107,7 +107,7 @@ export default function PayrollIntroductionPage() {
       <Section id="what-is-payroll" title={h("what-is-payroll")}>
         <p>Payroll is how we work out what each employee earns, and get it to them.</p>
         <p>
-          At Acme, every peso is counted with care and follows the rules of DOLE (the labor department), the BIR (taxes) and the law. One wrong
+          At this company, every peso is counted with care and follows the rules of DOLE (the labor department), the BIR (taxes) and the law. One wrong
           figure means someone is paid too much or too little, so every step has a check before money goes out.
         </p>
         <p>

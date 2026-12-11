@@ -9,7 +9,7 @@ import { loadItems, loadReceivers } from "../data";
 import { ReleaseItemsForm } from "../release-items-form";
 
 export const metadata: Metadata = {
-  title: "Release Items · Acme Enterprises",
+  title: "Release Items · Example ERP",
 };
 
 export default function ReleaseItemsPage() {

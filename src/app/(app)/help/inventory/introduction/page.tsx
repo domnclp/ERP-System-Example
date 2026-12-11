@@ -6,7 +6,7 @@ import { HelpArticle, HelpTable, Note, Section } from "../../parts";
 // INV-8 (stock card), INV-14 (Low stock and Out of stock) and INV-16 (access).
 
 export const metadata: Metadata = {
-  title: "Inventory introduction · Acme Enterprises",
+  title: "Inventory introduction · Example ERP",
 };
 
 const h = headings("inventory", "introduction");

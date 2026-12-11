@@ -5,7 +5,7 @@ import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, Where } from ".
 // Covers ITIN-10 (the PDF).
 
 export const metadata: Metadata = {
-  title: "Print it · Acme Enterprises",
+  title: "Print it · Example ERP",
 };
 
 const h = headings("itinerary", "print-it");

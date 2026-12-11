@@ -7,7 +7,7 @@ import { isId } from "@/lib/forms";
 import { AttendanceView } from "./attendance-view";
 
 export const metadata: Metadata = {
-  title: "Attendance · Acme Enterprises",
+  title: "Attendance · Example ERP",
 };
 
 export default function AttendanceCutoffPage({ params }: PageProps<"/attendance/cutoffs/[id]">) {

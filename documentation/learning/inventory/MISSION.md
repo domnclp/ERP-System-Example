@@ -1,7 +1,7 @@
 # Mission: Inventory management
 
 ## Why
-Pick and order the next features for the Inventory module of the Acme Enterprises system, so it fixes real stockroom problems: records that don't match the shelf, items running out, and unclear spend and job cost.
+Pick and order the next features for the Inventory module of the Example ERP system, so it fixes real stockroom problems: records that don't match the shelf, items running out, and unclear spend and job cost.
 
 ## Success looks like
 - Name the parts of an inventory management system and say which ones ours has.

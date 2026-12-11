@@ -12,7 +12,7 @@ import { loadItems } from "../../../data";
 import { WriteOffForm } from "../../../write-off-form";
 
 export const metadata: Metadata = {
-  title: "Write off · Acme Enterprises",
+  title: "Write off · Example ERP",
 };
 
 type Props = PageProps<"/inventory/items/[id]/write-off">;

@@ -5,7 +5,7 @@ import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, Where } from ".
 // Covers INV-20 (the Year-end list and the closed year).
 
 export const metadata: Metadata = {
-  title: "The Year-end list · Acme Enterprises",
+  title: "The Year-end list · Example ERP",
 };
 
 const h = headings("inventory", "year-end");

@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadSignInStatus, statusLabel } from "./data";
 
 export const metadata: Metadata = {
-  title: "Admins · Acme Enterprises",
+  title: "Admins · Example ERP",
 };
 
 export default function AdminsPage() {

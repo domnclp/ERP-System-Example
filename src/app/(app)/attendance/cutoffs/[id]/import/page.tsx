@@ -11,7 +11,7 @@ import { formatPeriod } from "@/lib/dates";
 import { ImportForm } from "./import-form";
 
 export const metadata: Metadata = {
-  title: "Import attendance · Acme Enterprises",
+  title: "Import attendance · Example ERP",
 };
 
 export default function ImportPage({ params }: PageProps<"/attendance/cutoffs/[id]/import">) {

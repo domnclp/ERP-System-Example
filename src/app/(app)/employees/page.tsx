@@ -14,7 +14,7 @@ import { loadRates } from "./data";
 import { EmployeeBand } from "./employee-band";
 
 export const metadata: Metadata = {
-  title: "Employees · Acme Enterprises",
+  title: "Employees · Example ERP",
 };
 
 export default function EmployeesPage() {

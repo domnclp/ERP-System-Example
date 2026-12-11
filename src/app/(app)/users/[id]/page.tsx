@@ -13,7 +13,7 @@ import { effectiveAccess, loadSignInStatus, statusLabel } from "../data";
 import { AccessEditor, AccountControls, EmployeeLinkForm } from "./controls";
 
 export const metadata: Metadata = {
-  title: "Admin · Acme Enterprises",
+  title: "Admin · Example ERP",
 };
 
 const NOTES: Record<string, string> = {

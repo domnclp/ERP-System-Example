@@ -1,4 +1,4 @@
-# Payroll and operations system
+# ERP System Example
 
 An internal web system I built alone for a government procurement services company in the Philippines. It replaces manual Excel work: payroll, attendance, inventory, itineraries and maintenance.
 

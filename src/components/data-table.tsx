@@ -10,7 +10,7 @@ import { formatLongDate } from "@/lib/dates";
 import { formatPeso } from "@/lib/money";
 import { pageNumbers } from "@/lib/pages";
 import { DepartmentTag } from "./department-tag";
-import { Status, type StatusTone } from "./status";
+import { FILLED, Status, type StatusTone } from "./status";
 import { card } from "./ui";
 
 // A table people work in: search, a dropdown filter per category column, and
@@ -47,7 +47,7 @@ export type Column = {
   status?: string;
   /** employee: key of an amber flag's text, like "Needs a look", shown after the name as a status. */
   flag?: string;
-  /** Employee cell key for the waiting requests badge. */
+  /** employee: key of a navy flag's text, shown after the name: waiting requests, or Previous employer on the BIR 2316 tab. */
   waitingFlag?: string;
   /** Key holding a link: the value becomes a link that covers the whole row. */
   link?: string;
@@ -113,14 +113,6 @@ const BREAKPOINTS = Object.keys(SHOWN_FROM) as (keyof typeof SHOWN_FROM)[];
 const STATUS_FLAG: Record<string, [string, StatusTone]> = {
   on_leave: ["On leave", "amber"],
   separated: ["Separated", "grey"],
-};
-// The filled pill's tints: the tone's ink on a pale wash, no border.
-const FILLED: Record<StatusTone, string> = {
-  green: "bg-pay-net/10 text-pay-net",
-  amber: "bg-leave-bg text-leave-ink",
-  red: "bg-danger-bg text-danger",
-  navy: "bg-tag-bg text-tag-ink",
-  grey: "bg-copy-3 text-slate",
 };
 // Quiet controls: no border until hovered or focused, like the rest of the toolbar.
 const control =

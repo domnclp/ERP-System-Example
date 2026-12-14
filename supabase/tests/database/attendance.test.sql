@@ -66,7 +66,7 @@ select throws_ok($$ delete from public.attendance_days $$, '42501', null, 'nobod
 reset role;
 
 -- Decide the advance before review.
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select public.decide_cash_advance(id, cutoff_id, updated_at, 'approved')
 from public.cash_advances where cutoff_id = '00000000-0000-4000-e000-000000000001';
 reset role;

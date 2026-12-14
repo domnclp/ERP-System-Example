@@ -23,21 +23,27 @@ export async function Sidebar() {
     </p>
   );
 
+  // A line, as wide as the rail's icons until it opens, starts each group of links.
+  const line = <hr className="my-3 border-hairline lg:w-10 lg:rail-open:w-full" />;
+  const canPeople = (["payroll", "attendance", "employees"] as const).some((m) => admin.can(m, "view"));
+  const canAssets = admin.can("inventory", "view") || admin.can("maintenance", "view");
+
   const nav = (
     <nav aria-label="Main" className="flex flex-col gap-0.5">
       <NavLink href="/dashboard" icon="dashboard">Dashboard</NavLink>
-      {admin.can("inventory", "view") ? <NavLink href="/inventory" icon="inventory">Inventory</NavLink> : null}
+      {admin.can("itinerary", "view") ? <NavLink href="/itinerary" icon="itinerary">Itinerary</NavLink> : null}
+      {canPeople ? line : null}
       {admin.can("payroll", "view") ? <NavLink href="/payroll" icon="payroll">Payroll</NavLink> : null}
       {admin.can("attendance", "view") ? <NavLink href="/attendance" icon="attendance">Attendance</NavLink> : null}
       {admin.can("employees", "view") ? <NavLink href="/employees" icon="employees">Employees</NavLink> : null}
+      {canAssets ? line : null}
+      {admin.can("inventory", "view") ? <NavLink href="/inventory" icon="inventory">Inventory</NavLink> : null}
       {admin.can("maintenance", "view") ? (
         <NavLink href="/maintenance" icon="maintenance">Maintenance</NavLink>
       ) : null}
-      {admin.can("itinerary", "view") ? <NavLink href="/itinerary" icon="itinerary">Itinerary</NavLink> : null}
       {admin.can("users", "view") ? (
         <>
-          {/* Admin-only items sit under a line, as wide as the rail's icons until it opens. */}
-          <hr className="my-3 border-hairline lg:w-10 lg:rail-open:w-full" />
+          {line}
           <NavLink href="/users" icon="users" except="/users/roles">Admins</NavLink>
           <NavLink href="/employer" icon="employer">Employer</NavLink>
           <NavLink href="/users/roles" icon="roles">Roles</NavLink>
@@ -46,7 +52,7 @@ export async function Sidebar() {
       {/* SYS-11: Help sits under its own line, once the admin can see one of its chapters. */}
       {visibleChapters(admin.can).length ? (
         <>
-          <hr className="my-3 border-hairline lg:w-10 lg:rail-open:w-full" />
+          {line}
           <NavLink href="/help" icon="help">Help</NavLink>
         </>
       ) : null}

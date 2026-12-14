@@ -19,7 +19,7 @@ Each is a setting or a small change once answered. The details are in [open-ques
 
 ## 2. Set up the cloud database
 
-The cloud project `example-erp` (ref `<project-ref>`, Singapore) exists and the CLI is linked to it (2026-10-23). Public sign-up is off and the authenticator (TOTP) is on there. As of 2026-11-12 all migrations are pushed, Google sign-in is on and sessions use an ES256 key, so 2.2, 2.4 and 2.5 are done. Still to check: the Pro plan (2.1).
+The cloud project `example-erp` (ref `<project-ref>`, Singapore) exists and the CLI is linked to it (2026-10-23). Its organization is owned by the owner account since 2026-12-14 ([SECURITY.md](SECURITY.md)). Public sign-up is off and the authenticator (TOTP) is on there. As of 2026-11-12 all migrations are pushed, Google sign-in is on and sessions use an ES256 key, so 2.2, 2.4 and 2.5 are done. Still to check: the Pro plan (2.1).
 
 1. Upgrade the Supabase organization to **Pro** ($25 a month) before any real data goes in: free projects pause when idle and get no daily backups.
 2. Push the migrations. You'll be asked for the database password from your password manager. Keep `--remote`: since Supabase CLI 3, a plain `db push` goes to the local database.
@@ -52,7 +52,7 @@ Deployed 2026-11-12 at `https://your-app.vercel.app`; every push to `main` deplo
    Set them for Production only. Preview deploys of other branches would otherwise run against the real database.
 3. Deploy, then point everything at the production address above. Don't use the address shown on a single deployment (`…-<code>.vercel.app`): it changes every deploy and sits behind Vercel's login.
    - Supabase → **Authentication → URL Configuration**: set the **Site URL** to it and add `https://<your-address>/**` to the redirect URLs. Without `https://` and `/**`, sign-in breaks.
-   - Google Cloud → the `Example ERP web` client: add it under **Authorized JavaScript origins**.
+   - Google Cloud → the `Example ERP` client: add it under **Authorized JavaScript origins**.
 4. Upgrade to **Vercel Pro** ($20 a month) when cron jobs or team access are needed.
 
 ## 4. Create the first admin and check sign-in
@@ -67,14 +67,14 @@ Deployed 2026-11-12 at `https://your-app.vercel.app`; every push to `main` deplo
 2. Create your Super Admin (done 2026-11-12). The script refuses to run if one already exists:
 
    ```bash
-   node --env-file=.env.cloud scripts/bootstrap-super-admin.mjs admin@example.com "Juan Dela Cruz"
+   node --env-file=.env.cloud scripts/bootstrap-super-admin.mjs <your email> "<your name>"
    ```
 
 3. Sign in on the Vercel address with Google and set up your authenticator. This is also the first real check that Google sign-in works for a pre-created account while public sign-up is off (ACC-2, [adr/0005](adr/0005-google-sign-in-plus-authenticator-code.md)).
-4. Add a second Super Admin (ACC-9), so a lost phone never locks everyone out. Until then, if you lose your own authenticator, clear it from the laptop and set up a new one at the next sign-in:
+4. Add the Recovery Super Admin (ACC-9), so a lost phone never locks everyone out: invite the owner account from Users with the Super Admin role, sign in with it once and set up its authenticator. Until then, if you lose your own authenticator, clear it from the laptop and set up a new one at the next sign-in:
 
    ```bash
-   node --env-file=.env.cloud scripts/reset-authenticator.mjs admin@example.com
+   node --env-file=.env.cloud scripts/reset-authenticator.mjs <your email>
    ```
 5. Decide on Cloudflare Access or Vercel Firewall in front of the site (ACC-14), and a maximum session length (ACC-12).
 6. Check speed from the office: every click should finish within 300 ms (speed spec). The timing script refuses non-local databases, so time a few clicks by hand in the browser's network panel instead: save an attendance day, archive and restore an employee, send a cutoff for review.
@@ -139,7 +139,7 @@ The ZKTeco SpeedFace-V3L Lite at the door (ATT-2, ATT-11), serial `<terminal-ser
 
 Itinerary works without Google; places, Suggest order and the route map need it (ITIN-8, ITIN-9, ITIN-11, ITIN-13). Google's global price list, read 2026-12-09: Dynamic Maps $7 per 1,000 map loads (10,000 free a month), Place Details Pro $17 per 1,000 (5,000 free), Compute Routes Essentials $5 per 1,000 (10,000 free). Check them again before turning billing on.
 
-1. In Google Cloud, create a project for the Maps keys (it can be the project that holds the `Example ERP web` sign-in client).
+1. In Google Cloud, create a project for the Maps keys (it can be the project that holds the `Example ERP` sign-in client).
 2. Link a billing account. Google asks for one even when use stays within the free monthly limits (unverified).
 3. Enable **Maps JavaScript API**, **Places API (New)** and **Routes API**. Nothing else.
 4. Create two API keys:

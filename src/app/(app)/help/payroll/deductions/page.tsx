@@ -11,7 +11,7 @@ import { loadMinimumWages } from "../../../payroll/data";
 import { loadContributionTables, loadWithholdingTables } from "../../../payroll/payslips";
 import { Example, HelpArticle, HelpTable, Note, Section, SpecialCases, StillDeciding, Where } from "../../parts";
 
-// Covers PAY-4 (government loans too), PAY-26 (government loans at final pay), PAY-9, PAY-14, PAY-22, PAY-23, PAY-24 and PAY-27 (contributions during maternity leave). The tables are read live, the ones payroll uses today.
+// Covers PAY-4 (government loans too), PAY-21 (remittances, filing, due dates and the BIR 2316), PAY-26 (government loans at final pay), PAY-9, PAY-14, PAY-22, PAY-23, PAY-24 and PAY-27 (contributions during maternity leave). The tables are read live, the ones payroll uses today.
 
 export const metadata: Metadata = {
   title: "Deductions · Example ERP",
@@ -214,10 +214,146 @@ async function Live() {
           later month than the last day of work. The agency bills the rest to them. The final payslip lists each loan&apos;s months left, so you can tell them.
         </p>
         <p>
-          To remit them, open Payroll › Reports &amp; Exports › Government remittances and the SSS or Pag-IBIG tab. Under the contributions, <b>Government loans</b> lists
+          To remit them, open Payroll › Reports &amp; Exports › Government remittances and the SSS or Pag-IBIG tab. Under Employees, <b>SSS loans</b> or <b>Pag-IBIG loans</b> lists
           each employee&apos;s payments by kind for the month, with what wasn&apos;t taken, and the totals. Its PDF has the same list. Remit what was taken with the
           month&apos;s contributions.
         </p>
+      </Section>
+
+      <Section id="withholding-return" title={h("withholding-return")}>
+        <Where>Payroll › Menu › Reports &amp; Exports › BIR 1601-C › View, or the BIR 1601-C tab of Government remittances</Where>
+        <p>
+          Pick a month to see Part II of the Monthly withholding return (BIR 1601-C), items 14 to 36, from the saved payslips of the cutoffs marked that
+          month, in three parts: compensation, tax and penalties. Type each amount into eBIRForms or eFPS from top to bottom. With Payroll Export, <b>Figures (CSV)</b> downloads the same list.
+        </p>
+        <p>The figures split pay the way the Certificate of Compensation (BIR 2316) does, so the 12 months add up to the year&apos;s 2316s.</p>
+        <HelpTable
+          caption="What each item of the 1601-C holds"
+          head={["Item", "Holds"]}
+          rows={[
+            ["14", "Pay earned (gross pay less late and undertime), adjustments and the 13th month paid"],
+            ["15", "A minimum wage earner's statutory minimum wage, less its contributions"],
+            ["16", "A minimum wage earner's holiday pay and premium, overtime and night differential"],
+            ["17", "The 13th month and other benefits, up to ₱90,000 for the year"],
+            ["18", "Up to 12 days of unused leave paid out"],
+            ["19", "The employees' SSS, PhilHealth and Pag-IBIG contributions"],
+            ["20", "Other untaxed pay, such as an adjustment not ticked Taxable"],
+            ["22", "What each payslip taxed, plus the 13th month and other benefits over ₱90,000 in the month they pass it"],
+            ["23", "The taxable pay of employees, other than minimum wage earners, with no tax withheld so far that year"],
+            ["25", "The tax withheld on the month's payslips, year-end adjustments and refunds included"],
+          ]}
+        />
+        <p>
+          The 13th month counts in the month it&apos;s paid: December for the 13th-month payment, or the month of a leaver&apos;s final pay. Items 26, 28 and 29
+          (adjustments and earlier remittances) and 32 to 34 (penalties) show ₱0.00 in a dashed box for the accountant to fill in. Once it&apos;s filed, record it
+          with <b>Record filing</b> on the same tab (PAY-21).
+        </p>
+      </Section>
+
+      <Section id="remit" title={h("remit")}>
+        <Where>Payroll › Menu › Reports &amp; Exports › Government remittances</Where>
+        <p>
+          Pick a month, then a tab: SSS, PhilHealth, Pag-IBIG or BIR 1601-C. Each tab shows a dot by how near its due date is, or a check once recorded. Once the month&apos;s second cutoff is approved, someone with Payroll Edit records each
+          agency&apos;s remittance, and BIR&apos;s Monthly withholding return (BIR 1601-C) once it&apos;s filed: the date paid or filed (not before the month&apos;s
+          last day, not in the future), the reference number and an optional note. The tab then says &ldquo;Remitted&rdquo; or &ldquo;Filed&rdquo; with the date. A
+          record can be changed, never removed, and the month&apos;s second cutoff can&apos;t be sent back while it has one.
+        </p>
+        <HelpTable
+          caption="When each month is due"
+          head={["Agency", "Due"]}
+          rows={[
+            ["SSS", "The last day of the next month"],
+            ["PhilHealth", "The 15th of the next month"],
+            ["Pag-IBIG", "The 15th of the next month"],
+            ["BIR", "The 10th of the next month; December's on January 15"],
+          ]}
+        />
+        <p>
+          These are the starting rules. The Super Admin changes them under <b>Set due dates</b>, picking a day on a calendar of the month it lands in. They apply to every month. A date on a weekend or holiday isn&apos;t moved for you.
+        </p>
+        <p>
+          Before the second cutoff is approved, nothing is due. Then the tab shows &ldquo;Due&rdquo; with the date, in amber from 7 days before, and
+          &ldquo;Late · was due&rdquo; in red once the date passes with nothing recorded (PAY-21).
+        </p>
+        <p>
+          With Payroll Export, each agency&apos;s <b>Export</b> menu has its PDF and CSV lists and the month&apos;s <b>upload file</b> (PAY-22). PhilHealth&apos;s is the EPRS upload CSV, with no
+          header row. SSS and Pag-IBIG get a plain CSV: ID number, last, first and middle name, the month, the employee share (with what was paid by
+          employer), the employer share and, for SSS, EC. Use the SSS file to check the contribution list My.SSS fills in. Each file says
+          &ldquo;Unconfirmed&rdquo; because no upload with it has worked yet. An employee with no ID number for that agency has it blank in the file, so
+          add it on their page first.
+        </p>
+        <p>
+          <b>Reports &amp; Exports</b> sums it up. Pick a month, and switch between <b>Monthly remittances</b> (SSS, PhilHealth, Pag-IBIG and BIR
+          1601-C) and <b>Year-end reports</b> (13th-month pay, BIR 2316, Alphalist and Annex F). Each report has a row with its figures and its next step.
+          Show more opens its checklist. A step ticks itself only when the system sees the work done: the cutoff approved, missing ID numbers added, the
+          file downloaded after approval, the remittance or filing recorded. Clicking a step opens the page where you do it. A late row has a red border.
+        </p>
+        <p>
+          From 7 days before a due date with nothing recorded, the top of Payroll shows one line for the most urgent month. It turns red
+          once the date passes and goes away once that month is recorded.
+        </p>
+      </Section>
+
+      <Section id="certificate" title={h("certificate")}>
+        <Where>Payroll › Menu › Reports &amp; Exports › Year-end reports › BIR 2316</Where>
+        <p>
+          Each employee gets a Certificate of Compensation (BIR 2316) for the year by January 31. <b>BIR 2316 forms (PDF)</b> fills every
+          employee&apos;s figures onto BIR&apos;s own form (the September 2021 version), one page each, sorted by last name. It needs Payroll Export. The
+          figures are the same ones the worksheets and the table show, from approved payslips only. The table lists each employee&apos;s taxable
+          pay and tax withheld. Click a name to see their whole certificate beside the table.
+        </p>
+        <p>
+          Taxable compensation is the taxable pay on every approved payslip, plus the part of the 13th month and other benefits over the ₱90,000
+          exemption. Tax withheld adds up the withholding tax on every approved payslip, year-end adjustments and refunds included. Pay and tax from
+          previous employers are shown separately.
+        </p>
+        <p>
+          The employer&apos;s signer is printed by name and title under their signature line. The Super Admin sets them on the Employer page under{" "}
+          <b>BIR 2316 signer</b>. The employer and the employee still sign by hand. An employee with no TIN gets a form with the TIN boxes blank. The BIR 2316
+          tab flags them and the 2316 card counts them, so add their TINs before you print.
+        </p>
+        <p>
+          To reprint one employee&apos;s form, click their name on the BIR 2316 tab and use <b>Download this 2316</b>. Their employee page has it
+          too: use <b>Download</b> under Certificate of Compensation (BIR 2316). It shows last
+          year&apos;s until the end of February, then this year&apos;s so far. A leaver&apos;s is for the year of their final pay and is dated on its pay day,
+          so they get it with their final pay (PAY-26).
+        </p>
+      </Section>
+
+      <Section id="annex-f" title={h("annex-f")}>
+        <Where>Payroll › Menu › Reports &amp; Exports › Year-end reports › Annex F</Where>
+        <p>
+          With <b>substituted filing</b>, an employee&apos;s Certificate of Compensation (BIR 2316) counts as their income tax return. The system works it out
+          for each employee and year. They qualify when all three hold (PAY-21):
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5 marker:text-slate">
+          <li>no previous employer&apos;s figures were entered for them that year,</li>
+          <li>the year-end tax adjustment was made: on December 16–31, or on a leaver&apos;s final cutoff,</li>
+          <li>tax due equals tax withheld, to the centavo.</li>
+        </ul>
+        <p>
+          The Annex F tab lists everyone paid that year, and says why anyone doesn&apos;t qualify. Its PDF is the certified list for the notary: each qualified
+          employee&apos;s name, TIN, compensation, tax due and tax withheld, the totals, then blank lines for the signature and the notary. Downloading it
+          needs Payroll Export. Add any missing TIN first: the card and the PDF flag it.
+        </p>
+        <p>Have it notarized, then send it to BIR with the 2316 copies by February 28.</p>
+      </Section>
+
+      <Section id="alphalist" title={h("alphalist")}>
+        <Where>Payroll › Menu › Reports &amp; Exports › Year-end reports › Alphalist</Where>
+        <p>
+          The alphalist lists every employee&apos;s pay and tax for the year, for the Annual information return (BIR 1604-C), due January 31. Its figures are the
+          same as each employee&apos;s Certificate of Compensation (BIR 2316). <b>Schedule 1</b> lists employees with tax. <b>Schedule 2</b> lists anyone who was a
+          minimum wage earner at any point in the year.
+        </p>
+        <p>
+          With Payroll Export, download the <b>DAT file</b> and open it in BIR&apos;s Alphalist Validation Module. It needs the company&apos;s TIN with its branch code
+          on the Employer page. If the module rejects the file, type the figures in from the two CSVs, one per schedule (PAY-21).
+        </p>
+        <Note>
+          Check the file in BIR&apos;s Validation Module before sending it. It follows BIR&apos;s latest published layout (RMC 25-2024), but BIR doesn&apos;t publish the
+          separator or the region codes, so the module may ask for changes.
+        </Note>
       </Section>
 
       <Section id="other-benefits" title={h("other-benefits")}>
@@ -293,12 +429,12 @@ async function Live() {
           <li>When the first cutoff&apos;s pay is too small for its Pag-IBIG and SSS, the rest moves to the month-end cutoff.</li>
           <li>
             Contributions never take net pay below ₱0. What the month-end cutoff can&apos;t take shows under Needs attention as <b>Contributions not taken</b>. The
-            company remits it. To recover it, add a deduction adjustment, except in a month with maternity leave. The agency bills it, so the remittance lists count it in the employee share and show it as <b>Paid by employer</b>.
+            company remits it. To recover it, add a deduction adjustment, except in a month with maternity leave. The agency bills it, so the remittance lists count it in the employee share and show it as <b>Covered by employer</b>.
           </li>
           <li>
             <b>Maternity leave.</b> In a month with any maternity leave day, the month-end cutoff takes SSS and Pag-IBIG on at least her usual monthly salary
             (daily rate × 26), and the payslip says when it uses that. PhilHealth is owed even with no pay, and the company pays its share as usual. Her share comes
-            out of her pay, the maternity benefit advance and the salary differential on that payslip. What they can&apos;t cover is paid by employer and never taken
+            out of her pay, the maternity benefit advance and the salary differential on that payslip. The employer covers the rest and never takes it
             back. The first cutoff works as usual.
           </li>
           <li>
@@ -313,7 +449,7 @@ async function Live() {
         </SpecialCases>
         <StillDeciding>
           <li>Contributions after late.</li>
-          <li>Each agency&apos;s upload file. For now, use the remittance lists under Payroll › Menu › Reports &amp; Exports.</li>
+          <li>Each agency&apos;s upload layout. The upload files are unconfirmed until a real upload works.</li>
           <li>The tables were typed from summaries of the circulars and are still to be checked against the official ones.</li>
         </StillDeciding>
       </Section>

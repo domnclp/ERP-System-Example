@@ -20,9 +20,11 @@ const KNOWN_ERRORS = {
   employer_philhealth_no_check: "Enter the PhilHealth employer number as digits and dashes.",
   employer_pagibig_no_check: "Enter the Pag-IBIG employer ID as digits and dashes.",
   employer_office_place_id: "Pick the Office place again from Google Maps.",
+  employer_certificate_signer_name_check: "The BIR 2316 signer's name can be at most 100 characters.",
+  employer_certificate_signer_title_check: "The BIR 2316 signer's title can be at most 100 characters.",
 };
 
-const FIELDS = ["registeredName", "businessName", "tin", "address", "zipCode", "rdoCode", "sssNo", "philhealthNo", "pagibigNo", "approvedBy", "preparedBy", "officePlace"];
+const FIELDS = ["registeredName", "businessName", "tin", "address", "zipCode", "rdoCode", "sssNo", "philhealthNo", "pagibigNo", "approvedBy", "preparedBy", "officePlace", "signerName", "signerTitle"];
 const text = (max: number, label: string) =>
   z.string().trim().max(max, `${label} can be at most ${max} characters.`).transform((v) => v || null);
 // The agencies print these in different shapes, so any digits with dashes (PAY-10).
@@ -43,6 +45,9 @@ const EmployerInput = z.object({
   preparedBy: signatory,
   // ITIN-8. A Google place ID only, never a name or an address.
   officePlace: z.string().refine((v) => !v || isPlaceId(v), "Pick the Office place again from Google Maps.").transform((v) => v || null),
+  // PAY-21: printed under the employer's signature on each BIR 2316.
+  signerName: text(100, "The BIR 2316 signer's name"),
+  signerTitle: text(100, "The BIR 2316 signer's title"),
 });
 
 // The Employer's tax details and payslip signatories (employer spec). Only the
@@ -73,6 +78,8 @@ export async function updateEmployer(_prev: FormResult, formData: FormData): Pro
       approved_by: d.approvedBy,
       prepared_by: d.preparedBy,
       office_place_id: d.officePlace,
+      certificate_signer_name: d.signerName,
+      certificate_signer_title: d.signerTitle,
       updated_by: claims?.claims.sub ?? null,
     })
     .eq("id", true)

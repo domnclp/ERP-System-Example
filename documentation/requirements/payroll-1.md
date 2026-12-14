@@ -88,7 +88,7 @@ Find a requirement by its ID: each has its own heading below.
 - A month with any maternity leave day (a maternity leave period touching that calendar month, PAY-27) takes SSS and Pag-IBIG on the second cutoff on the higher of the month's base and the **usual monthly salary**: the daily rate on that cutoff's last day × 26 (Super Admin, 2026-11-27, open question A3; PhilHealth FAQ on PC 2020-0005; DOLE Department Advisory 01 s. 2019). When the usual salary is used, the payslip says why.
 - PhilHealth is owed even with no pay, on the same salary. The employer share and EC are paid as usual.
 - The employee share comes out of pay less late, plus the maternity benefit advance and the salary differential when they're on that payslip. Those two never count in the base. Other adjustments still come after contributions.
-- What these can't cover is paid by employer and never taken back later.
+- The employer covers the rest and never takes it back later.
 - The first cutoff works as in any month, so maternity pay added to a first cutoff leaves the second cutoff nothing to take from. Final pay on a month's first cutoff works like a second cutoff.
 
 ### When pay can’t cover contributions
@@ -178,8 +178,8 @@ Find a requirement by its ID: each has its own heading below.
 - It's saved once and never changed.
 - It waits for every earlier cutoff of the year to be approved, and is refused once the next January's first cutoff is approved, since that cutoff pays the shortfall.
 - Once it's paid, December's first cutoff can't go back, and December's second can't go back once the next January's first cutoff is approved: correct them with an adjustment on a later cutoff.
-- From December 1 the page says "Pay the 13th month by December 24."; from December 25 it warns "The 13th month was due December 24. Pay it now."
-- Neither shows once it's paid.
+- From December 25 the 13th month tab warns "The 13th month was due December 24. Pay it now."
+- It doesn't show once it's paid.
 
 ### The January shortfall and leavers
 
@@ -227,7 +227,7 @@ Find a requirement by its ID: each has its own heading below.
 
 ### 13th-month downloads
 
-- 13th-month pay downloads for the year from the 13th-month page, with the cutoff Export menu's choices less the payout list: the **13th-month payslips** (PDF, in the payslip's look: basic pay by month, blank for a month not counted, then ÷ 12; nothing deducted; signed Prepared by, Approved by and Received by) and the **13th-month register** as PDF (landscape, signed) and CSV: employee no., name, department, status, cutoffs counted, basic pay and 13th-month pay, with a total row.
+- 13th-month pay downloads for the year from the 13th month tab of Year-end reports, with the cutoff Export menu's choices less the payout list: the **13th-month payslips** (PDF, in the payslip's look: basic pay by month, blank for a month not counted, then ÷ 12; nothing deducted; signed Prepared by, Approved by and Received by) and the **13th-month register** as PDF (landscape, signed) and CSV: employee no., name, department, status, cutoffs counted, basic pay and 13th-month pay, with a total row.
 - Once the 13th month is owed or paid (PAY-8), they show the basic pay counted, the December 16–31 estimate and the amount owed or paid, and after December's second cutoff the 13th month earned and the shortfall.
 - They're marked DRAFT until the 13th month is paid or every cutoff of the year, December's month-end one included, is approved; a draft payslip says which months it covers, and what later cutoffs add is paid as an adjustment / others.
 
@@ -236,6 +236,16 @@ Find a requirement by its ID: each has its own heading below.
 - Files from a cutoff that isn't approved are marked DRAFT.
 - Every download is also on one Reports & Exports page with the reports (Payroll › Menu › Reports & Exports), with the same choices as the Export menu.
 - Needs Payroll Export.
+
+### Reports & Exports and the download log
+
+- Reports & Exports is a summary page (2026-12-12, direction A · Stacked rows). A month picker opens on the latest month with an approved cutoff; later months can't be picked. Beside it, one line gives the month's cutoffs' status: "Both cutoffs locked" when both match, else the cutoff that is behind ("Nov 16–30 cutoff open").
+- **Export** (the Export menu's choices) first asks which cutoff when the month has two.
+- A Monthly remittances | Year-end reports toggle shows four report rows: SSS, PhilHealth, Pag-IBIG and BIR 1601-C for the picked month, or 13th-month pay, BIR 2316, Alphalist and Annex F for its year. Each row's checklist and status are in PAY-21.
+- Each monthly row opens its tab of Government remittances, and each year-end row its tab of Year-end reports. The tab holds the full figures, the files and Record.
+- **Year-end reports** (2026-12-12, direction A · Tabs) holds 13th-month pay, BIR 2316, the alphalist (BIR 1604-C) and Annex F as tabs for one year, the way Government remittances holds the agencies. A year picker lists the years with an approved cutoff and opens on the latest. An address for a year with none says "No approved payrolls in 2025 yet". Each tab's mark and due line follow its report row (PAY-21). Only the 13th month tab has a button, **Pay 13th month** (PAY-8): the other three are done once their final files are downloaded. Set due dates isn't there, since year-end due dates are fixed. The four old report pages' addresses open their tabs.
+- The system logs every report download: the report, the period (the month, or the year), who and when. The SSS, PhilHealth, Pag-IBIG, the year's BIR 2316 and the year's 13th-month files write a row after the Payroll Export check; one employee's own file doesn't. A failed write never blocks the download. Payroll View reads the log; nothing changes or deletes it.
+- Without Payroll Export, Export and every download step are hidden.
 
 ## PAY-11: Overtime and night differential
 

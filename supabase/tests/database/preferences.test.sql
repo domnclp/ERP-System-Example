@@ -21,7 +21,7 @@ $$;
 
 delete from public.admin_preferences;
 insert into public.admin_preferences (user_id, theme)
-  select id, 'dark' from auth.users where email = 'admin@example.com';
+  select id, 'dark' from auth.users where email = 'super-admin-test@example.test';
 
 set local role anon;
 select throws_ok($$ select count(*) from public.admin_preferences $$, '42501', null, 'signed-out visitors cannot read preferences');
@@ -38,7 +38,7 @@ select lives_ok(
   'an admin can change their own theme');
 select throws_ok(
   $$ insert into public.admin_preferences (user_id, theme)
-     select id, 'light' from auth.users where email = 'admin@example.com' $$,
+     select id, 'light' from auth.users where email = 'super-admin-test@example.test' $$,
   '42501', null, 'an admin cannot save someone else''s theme');
 select throws_ok(
   $$ update public.admin_preferences set theme = 'sepia' where user_id = auth.uid() $$,
@@ -46,7 +46,7 @@ select throws_ok(
 reset role;
 
 select is(
-  (select theme from public.admin_preferences p join auth.users u on u.id = p.user_id where u.email = 'admin@example.com'),
+  (select theme from public.admin_preferences p join auth.users u on u.id = p.user_id where u.email = 'super-admin-test@example.test'),
   'dark', 'the other admin''s theme is untouched');
 
 select * from finish();

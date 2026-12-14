@@ -112,7 +112,7 @@ function OfflineNotice() {
 // from DEV_LOGIN_PASSWORD in .env.local, so the app can be used before Google
 // sign-in is configured.
 function DevSignIn({ onSignedIn }: { onSignedIn: () => void }) {
-  const [email, setEmail] = useState("admin@example.com");
+  const [email, setEmail] = useState("super-admin-test@example.test");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -149,8 +149,9 @@ function DevSignIn({ onSignedIn }: { onSignedIn: () => void }) {
           onChange={(e) => setEmail(e.target.value)}
           className="h-10 rounded-md border border-line bg-surface px-2 text-sm"
         >
-          <option value="admin@example.com">Super Admin (personal Gmail)</option>
+          <option value="super-admin-test@example.test">Super Admin (test account)</option>
           <option value="admin-test@example.test">Admin (test account)</option>
+          <option value="no-access-test@example.test">No access (test account)</option>
         </select>
         <label className="text-sm font-medium text-ink" htmlFor="dev-password">
           Password (DEV_LOGIN_PASSWORD in .env.local)

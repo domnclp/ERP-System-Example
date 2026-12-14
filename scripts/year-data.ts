@@ -4,7 +4,7 @@
 // Dec 1–15 is Open with plain present days, so it has no requests waiting.
 // Every cutoff before it (Jan 1 to Nov 30) is approved and locked with payslips the app itself computes
 // (loadCutoffPayroll and toSaved, as approveCutoff does), so the reports read
-// real saved payslips. Local Supabase only; every name and number is made up
+// real saved payslips. Every one of those months is remitted and filed. Local Supabase only; every name and number is made up
 // (SYS-9). Run it right after a reset:
 //
 //   npm run db:reset
@@ -331,6 +331,15 @@ test("fills 2026 with fake payroll", async () => {
     ok("approve", await db.from("cutoffs").update({ status: "approved" }).eq("id", c.id));
     ok("lock", await db.from("cutoffs").update({ status: "locked" }).eq("id", c.id));
   }
+
+  // Every locked month is remitted and filed (PAY-21), paid on the 8th of the
+  // next month, before every due date, and never after today.
+  const AGENCIES = ["sss", "philhealth", "pagibig", "bir"] as const;
+  const paidMonths = cutoffs.slice(0, -1).filter((c) => c.half === "month_end").map((c) => c.pay_month);
+  ok("record remittances", await db.from("remittances").insert(paidMonths.flatMap((month) => AGENCIES.map((agency) => {
+    const eighth = addDays(lastOfMonth(Number(month.slice(5, 7))), 8);
+    return { agency, month, paid_on: eighth < todayInManila() ? eighth : todayInManila(), reference_no: `${agency.toUpperCase()}-${month.slice(0, 7)}-${digits(agency + month, 6)}` };
+  }))));
 
   // What the reports will read: remittances every month, ₱0 tax for minimum
   // wage earners, and tax for the higher earners.

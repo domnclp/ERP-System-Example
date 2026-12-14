@@ -99,7 +99,7 @@ export async function payThirteenthMonth(year: number, total: string): Promise<F
     .select("id");
   if (error) return { error: explainDbError(error, "pay the 13th month", PAY_ERRORS), at: Date.now() };
   if (data.length !== rows.length) return { error: "You don't have permission to pay the 13th month.", at: Date.now() };
-  revalidatePath("/payroll/reports/thirteenth-month");
+  revalidatePath("/payroll/reports/year-end");
   return { ok: `13th month for ${year} paid.`, at: Date.now() };
 }
 

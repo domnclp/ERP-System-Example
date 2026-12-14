@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function EmployerPage() {
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Employer" sub="The business's tax details, who signs payslips, and the Office place. Only the Super Admin can change them." />
+      <PageHeader title="Employer" sub="The business's tax details, who signs payslips and BIR 2316 certificates, and the Office place. Only the Super Admin can change them." />
       <Suspense fallback={<div className={`${card} h-72`} />}>
         <Employer />
       </Suspense>
@@ -30,7 +30,7 @@ async function Employer() {
   // The Super Admin picks from the admin list (it needs Users View, which they
   // always have); anyone else only sees the current signers' names.
   const [{ data: e }, { data: signers }, { data: accounts }] = await Promise.all([
-    supabase.from("employer").select("registered_name, business_name, tin, address, zip_code, rdo_code, sss_no, philhealth_no, pagibig_no, approved_by, prepared_by, office_place_id").maybeSingle(),
+    supabase.from("employer").select("registered_name, business_name, tin, address, zip_code, rdo_code, sss_no, philhealth_no, pagibig_no, approved_by, prepared_by, office_place_id, certificate_signer_name, certificate_signer_title").maybeSingle(),
     me.isSuperAdmin ? Promise.resolve({ data: null }) : supabase.rpc("payslip_signatories"),
     me.isSuperAdmin
       ? supabase.from("admin_accounts").select("user_id, display_name, archived_at").is("deleted_at", null).order("display_name")
@@ -66,6 +66,8 @@ async function Employer() {
         approvedBy: e.approved_by ?? "",
         preparedBy: e.prepared_by ?? "",
         officePlace: e.office_place_id ?? "",
+        signerName: e.certificate_signer_name ?? "",
+        signerTitle: e.certificate_signer_title ?? "",
       }}
     />
   );

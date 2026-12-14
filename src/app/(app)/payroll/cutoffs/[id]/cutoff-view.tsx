@@ -1,4 +1,5 @@
-﻿import { notFound } from "next/navigation";
+﻿import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
 import { Download } from "iconoir-react";
 import { Menu } from "@/components/menu";
 import { LookCallout } from "@/components/flagged-table";
@@ -25,9 +26,10 @@ import { BandCard, TotalsSum } from "./totals-card";
 
 
 // One cutoff's payroll, top to bottom: header with the callout, totals
-// and the register (workspace redesign; the day strip is on the Dashboard, DES-10). Attendance has its own screen.
-// Payroll opens on the current cutoff; the switcher moves to others.
-export async function CutoffView({ id }: { id: string }) {
+// and the register (workspace redesign). Attendance has its own screen.
+// Payroll opens on the current cutoff; the switcher moves to others. `notice`
+// sits in the switcher row (the due line on Payroll, PAY-21).
+export async function CutoffView({ id, notice }: { id: string; notice?: ReactNode }) {
   const supabase = await createClient();
   // RLS hides the cutoffs from anyone without Payroll view, so these can start
   // before the permission check.
@@ -132,6 +134,7 @@ export async function CutoffView({ id }: { id: string }) {
         <div className="mr-auto">
           <CutoffSwitcher current={c.id} options={options} />
         </div>
+        {notice}
         <LookCallout
           warned={payroll?.summary.needsALook ?? 0}
           before={c.status === "open" ? "sending for review" : c.status === "in_review" ? "approving" : null}

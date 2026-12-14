@@ -7,7 +7,7 @@ import { monthsLeft, type GovernmentLoanKind } from "./government-loans";
 import { lookbackDays } from "./holiday-pay";
 import { computePayslip, cutoffTotals, deductionParts, type AdjustmentKind, type FirstTook, type Payslip, type PayslipInput } from "./payslip";
 import type { EmploymentType, SeparationReason } from "./labels";
-import { expectedInCutoff, keptBale } from "./cutoff-membership";
+import { expectedInCutoff, hiredBy, keptBale } from "./cutoff-membership";
 import { formatDayMonth } from "./dates";
 import { formatPeso, peso } from "./money";
 import { minimumOn, rateOn, type RateRow } from "./rates";
@@ -318,7 +318,8 @@ function shortfalls<E extends PayrollEmployee>(s: PayrollSnapshot<E>) {
 // or with anything entered (a later adjustment); and, at month end, a
 // separated employee paid on the month's first cutoff, whose payslip works out
 // the month's contributions (Contributions only). Archived employees are out
-// (the database refuses archiving anyone with unpaid entries).
+// (the database refuses archiving anyone with unpaid entries), and so is
+// anyone hired after the period end with nothing entered (PAY-19).
 export function buildCutoffPayroll<E extends PayrollEmployee>(s: PayrollSnapshot<E>): CutoffPayroll<E> {
   const c = s.contributions;
   const differentials = wageDifferentials(s);
@@ -343,7 +344,7 @@ export function buildCutoffPayroll<E extends PayrollEmployee>(s: PayrollSnapshot
     return !!t && Decimal.max(t.gross, new Decimal(t.gross).minus(t.adjusted ?? 0)).greaterThan(0);
   };
   const rows = s.employees
-    .filter((e) => !e.archived_at && (e.status !== "separated" || s.finalPay?.has(e.id) || hasEntries(e.id) || paidOnFirst(e.id)))
+    .filter((e) => !e.archived_at && (hiredBy({ hireDate: e.hire_date }, s.period.end) || hasEntries(e.id)) && (e.status !== "separated" || s.finalPay?.has(e.id) || hasEntries(e.id) || paidOnFirst(e.id)))
     .sort(byName)
     .map((e) => ({ employee: e, payslip: payslipOf(e) }));
 

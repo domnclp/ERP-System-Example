@@ -17,8 +17,12 @@ const pathOf = (url: string) => url.split("?")[0];
 const placeOf = (url: string) => pathOf(url).replace(/^(\/payroll\/cutoffs)\/[^/]+(\/payslips\/)/, "$1/*$2");
 // Form pages you leave by saving aren't a place to go back to.
 const passing = (url: string) => /\/(new|upload|import)$/.test(pathOf(url));
-// Set by a back link, so opening a page you saw before by a normal link still adds a step.
-let goingBack = false;
+// Set by a back link or the browser's Back and Forward, so opening a page you saw before by a
+// normal link still adds a step.
+let returning = false;
+// The heading the last step was named by: right after a link the old page can still show it,
+// and naming the new step by it made a back link say one page and open another.
+let lastHeading: Element | null = null;
 const entryKey = () => (window as { navigation?: { currentEntry?: { key: string } | null } }).navigation?.currentEntry?.key;
 
 function read(): Step[] {
@@ -41,18 +45,23 @@ export function NavTrail() {
   const search = useSearchParams().toString();
 
   useEffect(() => {
+    const traverse = () => (returning = true);
+    window.addEventListener("popstate", traverse);
+    return () => window.removeEventListener("popstate", traverse);
+  }, []);
+
+  useEffect(() => {
     const url = search ? `${pathname}?${search}` : pathname;
     const key = entryKey();
     const trail = read();
-    if (goingBack) {
-      const i = trail.findLastIndex((s) => s.url === url);
-      if (i >= 0) trail.length = i + 1;
-    } else if (key !== undefined) {
-      // The browser's Back or Forward lands on an entry in the trail: drop the steps after it.
-      const i = trail.findLastIndex((s) => s.key === key);
+    if (returning) {
+      // Back to a page in the trail: drop the steps after it. The browser's entry finds it exactly;
+      // else its last step, so going back never adds a step and loops between two pages.
+      let i = key === undefined ? -1 : trail.findLastIndex((s) => s.key === key);
+      if (i < 0) i = trail.findLastIndex((s) => placeOf(s.url) === placeOf(pathname));
       if (i >= 0) trail.length = i + 1;
     }
-    goingBack = false;
+    returning = false;
     const top = trail.at(-1);
     // Same page (its filters changed, or a back link returned to it): one step, on its latest entry.
     if (top && placeOf(top.url) === placeOf(pathname)) {
@@ -63,8 +72,10 @@ export function NavTrail() {
 
     // Name the step by the page's heading once it has loaded (pages stream in).
     const name = () => {
-      const heading = document.querySelector("main h1")?.textContent?.trim();
-      if (!heading || location.pathname !== pathname) return false;
+      const h1 = document.querySelector("main h1");
+      const heading = h1?.textContent?.trim();
+      if (!heading || h1 === lastHeading || location.pathname !== pathname) return false;
+      lastHeading = h1;
       const now = read();
       const step = now.at(-1);
       if (step && pathOf(step.url) === pathname && step.name !== heading) {
@@ -105,7 +116,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
     <Link
       href={came?.url ?? href}
       onClick={() => {
-        goingBack = Boolean(came);
+        returning = Boolean(came);
       }}
       className="mb-3 inline-flex items-center gap-1.5 rounded text-sm font-medium text-link hover:text-link-hover"
     >

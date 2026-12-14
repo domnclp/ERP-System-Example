@@ -18,7 +18,7 @@ Find a requirement by its ID: each has its own heading below.
 | DES-6 | Typography | Built |
 | DES-7 | Tables | Built |
 | DES-9 | Screens | Built |
-| DES-10 | Dashboard | Built |
+| DES-10 | Dashboard | Deferred |
 | DES-11 | Payslip peek | Built |
 | DES-12 | Totals cards | Built |
 | DES-8 | Colour redesign | Built |
@@ -49,9 +49,9 @@ Find a requirement by its ID: each has its own heading below.
 
 **Status:** Settled
 
-- UI work follows [DESIGN.md](../DESIGN.md).
-- Design skills (Frontend Design, web design guidelines, `emil-design-eng`) work within it.
-- UI that adds something `DESIGN.md` doesn't have is proposed as an HTML mockup with three variations, and the Super Admin picks one before any screen changes (2026-10-27; three variations in a mockup since 2026-11-22).
+- Built UI follows [DESIGN.md](../DESIGN.md). Claude Design runs the design loop from brief to pick; no design skills are used (2026-12-11).
+- A new screen or a redesign is explored first in a Claude Design session: three distinct directions on one design canvas, with different layouts. They keep the brand (colours, type, logo, icons, plain-English copy); layouts are open. The Super Admin picks one before any screen changes (2026-10-27; three variations since 2026-11-22; explored in Claude Design since 2026-12-11).
+- The Claude Design design system is a copy of the repo's design rules. Changes go repo first, then a re-sync; it is never edited by hand (2026-12-11).
 
 ## DES-5: Workspace style
 
@@ -77,6 +77,7 @@ Find a requirement by its ID: each has its own heading below.
 - Tables people work in have a search box, a dropdown filter per category, and click-to-sort headers.
 - Rows are one line, with no column separators.
 - Each employee shows an initials disc in their department's colour and their name as a link, and each department shows as its tag.
+- Government remittances' lists are read and checked, not worked in: they follow its picked direction (2026-12-12) with search and pages, no sort, filter or initials disc, and a totals row.
 - The header and totals stay in view while the page scrolls.
 - On the Payroll cutoff page, when any payslip has warnings, a callout above the register says how many employees need a look, and **Show them** filters the register to those rows.
 - Payroll and Attendance open on the current cutoff; previous and upcoming cutoffs are reached with Previous, Next, or the cutoff list.
@@ -87,13 +88,15 @@ Find a requirement by its ID: each has its own heading below.
 
 - Screens split 2026-10-27:
 - Attendance has its own screen (it was a section of Payroll), with the same cutoff switcher and the Payroll permissions.
-- Everyone opens on the Dashboard after sign-in; it shows the current cutoff's day strip (DES-10, 2026-10-31).
+- Everyone opens on the Dashboard after sign-in (DES-10).
 
 ## DES-10: Dashboard
 
-**Status:** Built
+**Status:** Deferred
 
-- The **Dashboard** shows a **day strip** for the cutoff that covers today, one tile per day (Super Admin, 2026-10-31).
+- The Dashboard is an empty scaffold for now: its title only. The day strip and the due line were taken off it until the new Dashboard is designed (Super Admin, 2026-12-12).
+- What it showed until then:
+- The **Dashboard** showed a **day strip** for the cutoff that covers today, one tile per day (Super Admin, 2026-10-31).
 - Working days, today, rest days and holidays look different; each working day has a bar for how many of the cutoff's employees (not counting separated ones) have attendance entered, and a day after today that already has attendance counts as "filled ahead", never as done.
 - Everyone sees the schedule; the bars, counts and the link to that cutoff's Attendance need Attendance View, and the Payroll link needs Payroll View.
 - The counts read only employees and attendance, never pay (ACC-5).

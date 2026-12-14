@@ -7,7 +7,8 @@ export type Member = { status: string; hireDate: string | null; separatedOn?: st
 /** A date that has passed: before today in Manila. Today and later are No entry yet (ATT-6). */
 export const passed = (date: string, today: string) => date < today;
 
-const hiredBy = (p: Member, date: string) => !p.hireDate || p.hireDate <= date;
+/** Hired on or before the date; no hire date counts as hired. */
+export const hiredBy = (p: Pick<Member, "hireDate">, date: string) => !p.hireDate || p.hireDate <= date;
 
 /** Separated, and the date is on or before their last day of work (decision 20). */
 const stillWorking = (p: Member, date: string) => p.status === "separated" && !!p.separatedOn && date <= p.separatedOn;

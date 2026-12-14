@@ -38,7 +38,7 @@ select throws_ok($$ update public.attendance_days set afternoon_out = '06:45'
   '23514', 'A next-day time out must be before the next day''s time in.', 'moving a next-day time out past the next day''s time in is refused');
 
 select set_config('request.jwt.claims',
-  json_build_object('sub', (select id from auth.users where email = 'admin@example.com'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  json_build_object('sub', (select id from auth.users where email = 'super-admin-test@example.test'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
 create function pg_temp.approve(p_minutes integer) returns void language sql as $$
   select public.decide_day_overtime(id, '00000000-0000-4000-e000-000000000401', updated_at, 'approved', p_minutes, 'Inventory')
   from public.attendance_days where work_date = '2031-03-04';

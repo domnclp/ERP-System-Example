@@ -175,7 +175,7 @@ These come from item 5 of the compliance plan. All were found on 2026-11-24.
 |---|---|---|---|
 | PAY-9 | Should annual leave be renamed **service incentive leave**? Should it also follow the law's rule of 12 months of service before the first 5 days? Today, days start from the hire month. Found 2026-11-24. | HR | Open |
 | PAY-15 | Can we get a past Excel payroll (names removed) to check the calculations to the centavo? | Super Admin | Open |
-| PAY-22 | What upload format does each government agency require? | Each agency | Open |
+| PAY-22 | What upload format does each government agency require? The files built 2026-12-11 are unconfirmed. PhilHealth's follows the 2017 EPRS advisory: does it still apply, and does EPRS want a header row? SSS and Pag-IBIG get a plain CSV until someone gets the R3 File Generator layout and the eSRS template. | Each agency | Open |
 | PAY-10 | What format does the bank require for payout uploads? Should the system keep bank account numbers? | Bank and Super Admin | Open |
 
 ### Scope of the system

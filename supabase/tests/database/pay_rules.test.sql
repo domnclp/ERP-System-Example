@@ -57,7 +57,7 @@ select ok(
 reset role;
 
 -- The Super Admin approves; who and when come from the server.
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select lives_ok($$ select pg_temp.decide_undertime('with_deduction') $$, 'an approver can approve undertime');
 select ok(
   (select undertime_decision = 'with_deduction' and undertime_decided_by = auth.uid() and undertime_decided_at is not null
@@ -74,14 +74,14 @@ select ok(
   'changing the times clears the decision');
 update public.attendance_days set note = 'Left for a clinic visit' where id = '00000000-0000-4000-e000-000000000202';
 reset role;
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select pg_temp.decide_undertime('not_approved');
 reset role;
 
 -- Past Open, the decision is fixed with the rest of the attendance.
 select set_config('request.jwt.claims', '', true);
 update public.cutoffs set status = 'in_review' where id = '00000000-0000-4000-e000-000000000201';
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select throws_ok(
   $$ select pg_temp.decide_undertime('undo') $$,
   '23514', 'This cutoff is no longer Open.', 'no deciding once the cutoff is past Open');

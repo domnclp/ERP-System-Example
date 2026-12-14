@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
-import { AdvancedMarker, ColorScheme, Map as GoogleMap, useMap } from "@vis.gl/react-google-maps";
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+import { AdvancedMarker, ColorScheme, Map as GoogleMap, Polyline, useMap } from "@vis.gl/react-google-maps";
 import { HomeSimple, MapPin, TriangleFlag } from "iconoir-react";
 import { card } from "@/components/ui";
-import { noPlaceLine, routeMap, type RoutePin, type SuggestInput } from "@/lib/itinerary";
+import { formatDriveTime, noPlaceLine, ROUTE_FAILED, routeMap, type RoutePin, type SuggestInput } from "@/lib/itinerary";
 import { MAP_ID, routeMapReady, usePlaces } from "./google-place";
 
 const iconProps = { width: 16, height: 16, strokeWidth: 1.5, "aria-hidden": true } as const;
@@ -22,16 +22,22 @@ const isDark = () => document.documentElement.dataset.theme === "dark";
 const pinLabel = (pin: RoutePin) =>
   pin.kind === "stop" ? `Stop ${pin.number}` : pin.kind === "startEnd" ? "Start and End" : pin.kind === "start" ? "Start" : "End";
 
+/** The driving line and drive time, an error, or null for no line (no server key, or fewer than two points). */
+type Line = { line: string; seconds: number } | { error: string } | null;
+type Props = { route: SuggestInput; isOn?: (pin: RoutePin) => boolean; onPick?: (pin: RoutePin) => void; className?: string };
+
 /**
- * ITIN-13. The Route card: a live Google map with a pin for the start, each stop with a place, and the end. Nothing
- * without the browser key or a Map ID. `isOn` highlights the pin shown in the editor; `onPick` makes pins clickable.
+ * ITIN-13. The Route card: a live Google map with a pin for the start, each stop with a place, and the end, and the driving
+ * line from `/itinerary/route-line`. Nothing without the browser key or a Map ID. `isOn` highlights the pin shown in the editor; `onPick`
+ * makes pins clickable.
  */
-export function RouteMap(props: { route: SuggestInput; isOn?: (pin: RoutePin) => boolean; onPick?: (pin: RoutePin) => void; className?: string }) {
+export function RouteMap(props: Props) {
   return routeMapReady ? <RouteCard {...props} /> : null;
 }
 
-function RouteCard({ route, isOn, onPick, className = "" }: { route: SuggestInput; isOn?: (pin: RoutePin) => boolean; onPick?: (pin: RoutePin) => void; className?: string }) {
-  const { pins, noPlace } = routeMap(route);
+function RouteCard({ route, isOn, onPick, className = "" }: Props) {
+  const { pins, noPlace, route: path } = routeMap(route);
+  const line = useLine(route, path.join());
   const find = usePlaces(pins.map((p) => p.placeId));
   const dark = useSyncExternalStore(watchTheme, isDark, () => false);
   // A place Google can't find gets no pin.
@@ -62,20 +68,23 @@ function RouteCard({ route, isOn, onPick, className = "" }: { route: SuggestInpu
             </AdvancedMarker>
           );
         })}
+        {line && "line" in line ? <Polyline encodedPath={line.line} strokeColor={linkColour()} strokeWeight={5} strokeOpacity={0.85} /> : null}
         <FitPins points={shown.map((s) => s.at)} />
       </GoogleMap>
-      {/* Ticket 02 puts the drive time here, above the no-place line. */}
+      {line && "seconds" in line ? <p className="text-sm font-medium text-ink">{formatDriveTime(line.seconds)} of driving</p> : null}
+      {line && "error" in line ? <p className="text-sm text-slate">{line.error}</p> : null}
       {missing ? <p className="text-sm text-slate">{missing}</p> : null}
     </section>
   );
 }
 
-// Fits the map to the pins whenever they change. The admin's own pan and zoom stay until then.
+// Fits the map to the pins whenever a pin is added, removed or moved on the map. The admin's own pan and zoom stay until then,
+// so Move up and Move down, which only renumber the pins, keep them.
 function FitPins({ points }: { points: google.maps.LatLngLiteral[] }) {
   const map = useMap();
-  const key = JSON.stringify(points);
+  const key = points.map((p) => `${p.lat},${p.lng}`).sort().join("|");
   useEffect(() => {
-    const at: google.maps.LatLngLiteral[] = JSON.parse(key);
+    const at = key ? key.split("|").map((p) => { const [lat, lng] = p.split(",").map(Number); return { lat, lng }; }) : [];
     if (!map || !at.length) return;
     if (at.length === 1) {
       map.setCenter(at[0]);
@@ -87,4 +96,26 @@ function FitPins({ points }: { points: google.maps.LatLngLiteral[] }) {
     map.fitBounds(bounds, 48);
   }, [map, key]);
   return null;
+}
+
+// The theme's link colour. Read only once a line has come back, so only in the browser; the map is drawn again on a theme change.
+const linkColour = () => getComputedStyle(document.documentElement).getPropertyValue("--link").trim();
+
+// Asks for the line about a second after the last change to the route's points. A reply for points that have changed since
+// is dropped. The last line stays on screen until the new one comes back, so the map doesn't flicker.
+function useLine(route: SuggestInput, path: string): Line {
+  const [line, setLine] = useState<Line>(null);
+  // A failed or signed-out reply isn't JSON, so it lands in the catch below.
+  const ask = useEffectEvent((): Promise<Line> =>
+    fetch("/itinerary/route-line", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(route) })
+      .then((response) => response.json()));
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    const wait = setTimeout(() => {
+      ask().catch((): Line => ({ error: ROUTE_FAILED })).then((reply) => { if (live) setLine(reply); });
+    }, 1000);
+    return () => { live = false; clearTimeout(wait); };
+  }, [path]);
+  return path ? line : null;
 }

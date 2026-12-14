@@ -34,11 +34,13 @@ if (!password) {
 
 const SUPER_ADMIN_ROLE = "00000000-0000-4000-a000-000000000001";
 const ADMIN_ROLE = "00000000-0000-4000-a000-000000000002";
+// A starter role with no permissions (ACC-7), for checking that nothing leaks.
+const BIDDING_OFFICER_ROLE = "00000000-0000-4000-a000-000000000010";
 
 const accounts = [
   {
-    email: "admin@example.com",
-    displayName: "Juan Dela Cruz",
+    email: "super-admin-test@example.test",
+    displayName: "Test Super Admin",
     roleId: SUPER_ADMIN_ROLE,
     employeeId: null,
   },
@@ -46,6 +48,12 @@ const accounts = [
     email: "admin-test@example.test",
     displayName: "Test Admin",
     roleId: ADMIN_ROLE,
+    employeeId: null,
+  },
+  {
+    email: "no-access-test@example.test",
+    displayName: "Test No Access",
+    roleId: BIDDING_OFFICER_ROLE,
     employeeId: null,
   },
 ];

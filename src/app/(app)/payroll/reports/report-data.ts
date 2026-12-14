@@ -1,8 +1,14 @@
 import "server-only";
+import { cache } from "react";
 import { peso, sum, type Money } from "@/lib/money";
 import { loanRemittanceFigures, remittanceFigures, type Agency, type LoanRemittance, type Remittance } from "@/lib/contributions";
+import { dueDate, urgentMonth, type DueRule, type MonthDue, type RemittanceAgency } from "@/lib/due-dates";
+import type { CutoffFact, Download } from "@/lib/report-cards";
+import { selectAll } from "@/lib/select-all";
+import type { Database } from "@/lib/supabase/database.types";
 import type { Payslip } from "@/lib/payslip";
 import { createClient } from "@/lib/supabase/server";
+import { withholdingReturn, type ReturnEmployee } from "@/lib/withholding-return";
 import { certificateFigures, statutoryMinimumWages } from "@/lib/yearly";
 import { loadPreviousEmployerPay, loadSavedPayslips, loadThirteenthMonthPayments } from "../payslips";
 
@@ -36,6 +42,8 @@ export type RemittanceRow = {
   sent: Record<Agency, Remittance>;
   /** Government loan payments by kind, for SSS and Pag-IBIG (PAY-4); none on payslips saved before v19. */
   loans: LoanRemittance[];
+  /** The monthly basic salary PhilHealth was looked up on, for the EPRS file (PAY-22); null before v9. */
+  philhealthBase: Money | null;
 };
 
 // What's sent to SSS, PhilHealth and Pag-IBIG for each employee for one month:
@@ -51,25 +59,37 @@ export async function loadRemittances(year: number, month: number) {
       gross: sum(payslips.map((p) => p.gross)),
       sent: remittanceFigures(payslips),
       loans: loanRemittanceFigures(payslips),
+      philhealthBase: payslips.findLast((p) => p.philhealthBase)?.philhealthBase ?? null,
     }))
     .sort(byName);
   return { rows: out, cutoffs: new Set(rows.map((r) => r.cutoffId)).size };
 }
 
-export type RecordedRemittance = { paidOn: string; referenceNo: string; note: string | null; changedBy: string; changedAt: string };
+// The first and latest months ("2026-11") with an approved cutoff, for the month picker.
+export async function loadApprovedMonths() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("cutoffs").select("pay_month").is("archived_at", null).in("status", ["approved", "locked"]).order("pay_month");
+  const months = (data ?? []).map((c) => c.pay_month.slice(0, 7));
+  return { first: months[0], latest: months.at(-1) };
+}
 
-// A month's recorded remittances by agency (PAY-21), and whether its second
-// cutoff is approved, which they need.
-export async function loadRecordedRemittances(year: number, month: number) {
+export type RecordedRemittance ={ paidOn: string; referenceNo: string; note: string | null; changedBy: string; changedAt: string };
+
+// A month's recorded remittances and BIR filing by agency (PAY-21), whether its
+// second cutoff is approved, and each agency's due-date rule and moved date.
+// Cached for the request: Reports & Exports reads it for the page and its cards.
+export const loadRecordedRemittances = cache(async (year: number, month: number) => {
   const pay = `${year}-${String(month).padStart(2, "0")}-01`;
   const supabase = await createClient();
-  const [{ data: records }, { data: second }] = await Promise.all([
+  const [{ data: records }, { data: second }, { data: rules }, { data: moved }] = await Promise.all([
     supabase.from("remittances").select("agency, paid_on, reference_no, note, updated_by, updated_at").eq("month", pay),
     supabase.from("cutoffs").select("id").eq("pay_month", pay).eq("half", "month_end").is("archived_at", null).in("status", ["approved", "locked"]).maybeSingle(),
+    supabase.from("due_date_rules").select("agency, day, december_day"),
+    supabase.from("moved_due_dates").select("agency, due_on").eq("month", pay),
   ]);
   const people = [...new Set((records ?? []).flatMap((r) => (r.updated_by ? [r.updated_by] : [])))];
   const { data: names } = people.length ? await supabase.rpc("admin_names", { p_ids: people }) : { data: [] };
-  const recorded: Partial<Record<Agency, RecordedRemittance>> = {};
+  const recorded: Partial<Record<RemittanceAgency, RecordedRemittance>> = {};
   for (const r of records ?? []) {
     recorded[r.agency] = {
       paidOn: r.paid_on,
@@ -79,8 +99,12 @@ export async function loadRecordedRemittances(year: number, month: number) {
       changedAt: r.updated_at,
     };
   }
-  return { recorded, secondCutoffApproved: Boolean(second) };
-}
+  const due: Partial<Record<RemittanceAgency, { rule: DueRule; moved: string | null }>> = {};
+  for (const r of rules ?? []) {
+    due[r.agency] = { rule: { day: r.day, decemberDay: r.december_day }, moved: moved?.find((m) => m.agency === r.agency)?.due_on ?? null };
+  }
+  return { recorded, secondCutoffApproved: Boolean(second), due };
+});
 
 export type CertificateRow = {
   employee: SavedRow["employee"];
@@ -111,7 +135,8 @@ export type CertificateRow = {
 };
 
 // The figures for each employee's Certificate of Compensation (BIR 2316) for a year.
-export async function loadCertificates(year: number) {
+// Cached for the request: Year-end reports reads it for its cards, Annex F and the alphalist.
+export const loadCertificates = cache(async (year: number) => {
   const [rows, previous, payments] = await Promise.all([loadSavedPayslips(`${year}-01-01`, `${year}-12-31`), loadPreviousEmployerPay(year), loadThirteenthMonthPayments(year)]);
   const by = groupByEmployee(rows);
   const smw = statutoryMinimumWages(
@@ -134,4 +159,76 @@ export async function loadCertificates(year: number) {
     })
     .sort(byName);
   return { rows: out, cutoffs: new Set(rows.map((r) => r.cutoffId)).size };
+});
+
+// A month's Monthly withholding return (BIR 1601-C, PAY-21): each employee's
+// payslips from January to the month, so the month's share of the year's
+// ₱90,000 ceiling is right. Cached for the request: the page and its card read it.
+export const loadWithholdingReturn = cache(async (year: number, month: number) => {
+  const mm = String(month).padStart(2, "0");
+  const [rows, payments] = await Promise.all([loadSavedPayslips(`${year}-01-01`, `${year}-${mm}-${lastDay(year, month)}`), loadThirteenthMonthPayments(year)]);
+  const by = new Map<string, ReturnEmployee>();
+  for (const r of rows) {
+    const paid = payments?.get(r.employee.id);
+    const e = by.get(r.employee.id) ?? { payslips: [], thirteenthMonthPayment: paid ? String(paid.amount) : null };
+    e.payslips.push({ ...r.payslip, payMonth: r.payMonth });
+    by.set(r.employee.id, e);
+  }
+  return { ...withholdingReturn(`${year}-${mm}-01`, [...by.values()]), cutoffs: new Set(rows.filter((r) => r.payMonth === `${year}-${mm}-01`).map((r) => r.cutoffId)).size };
+});
+
+type ReportKind = Database["public"]["Enums"]["report_kind"];
+
+// A period's logged downloads by report (PAY-10), each with who by name and when.
+export async function loadDownloads(period: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("report_downloads").select("report, downloaded_by, downloaded_at").eq("period", period);
+  const people = [...new Set((data ?? []).map((d) => d.downloaded_by))];
+  const { data: names } = people.length ? await supabase.rpc("admin_names", { p_ids: people }) : { data: [] };
+  const out: Partial<Record<ReportKind, Download[]>> = {};
+  for (const d of data ?? []) {
+    (out[d.report] ??= []).push({ by: (names ?? []).find((n) => n.user_id === d.downloaded_by)?.display_name ?? "An admin", at: d.downloaded_at });
+  }
+  return out;
+}
+
+// What a card knows of the cutoff it waits on: approved or not, and when it
+// was last approved (from its events), so only a later download ticks.
+export async function loadCutoffFact(cutoff: { id: string; status: string } | undefined): Promise<CutoffFact> {
+  if (!cutoff) return null;
+  const approved = cutoff.status === "approved" || cutoff.status === "locked";
+  if (!approved) return { id: cutoff.id, approved, approvedAt: null };
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("cutoff_events")
+    .select("created_at")
+    .eq("cutoff_id", cutoff.id)
+    .eq("to_status", "approved")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return { id: cutoff.id, approved, approvedAt: data?.created_at ?? null };
+}
+
+// The most urgent month due within 7 days or late, for the Dashboard and Payroll
+// line (PAY-21). Null when there's none.
+export async function loadUrgentMonth(today: string) {
+  const supabase = await createClient();
+  const [{ data: seconds }, { data: records }, { data: rules }, { data: moved }] = await Promise.all([
+    supabase.from("cutoffs").select("pay_month").eq("half", "month_end").is("archived_at", null).in("status", ["approved", "locked"]),
+    selectAll((from, to) => supabase.from("remittances").select("agency, month").order("id").range(from, to)),
+    supabase.from("due_date_rules").select("agency, day, december_day"),
+    supabase.from("moved_due_dates").select("agency, month, due_on"),
+  ]);
+  // Only months whose second cutoff is approved can be due (dueStatus).
+  const items: MonthDue[] = (seconds ?? []).flatMap((c) =>
+    (rules ?? []).map((r) => ({
+      month: c.pay_month,
+      agency: r.agency,
+      due: dueDate(c.pay_month, { day: r.day, decemberDay: r.december_day }, moved?.find((m) => m.agency === r.agency && m.month === c.pay_month)?.due_on),
+      approved: true,
+      recorded: records.some((x) => x.agency === r.agency && x.month === c.pay_month),
+    })),
+  );
+  return urgentMonth(items, today);
 }

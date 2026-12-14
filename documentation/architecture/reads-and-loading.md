@@ -34,7 +34,7 @@ After every save, the server rebuilds the whole page, so a read that runs twice 
 - The payslips read holidays one day past the period end, so overtime past midnight on the last day is priced from the next day's kind (PAY-11).
 - An employee's attendance sheet saves every changed day with `saveDays` in one upsert, all or none; it matches each day to its entry by date on the server rather than trusting an id from the page.
 - A day set back to the empty choice goes in the same upsert as its entry, unchanged but archived, so clearing needs Payroll Delete like any archive.
-- The Payroll page counts entered days from that attendance for Needs attention, and so does the Dashboard's day strip (`enteredByDay` in `lib/cutoffs.ts`).
+- The Payroll page counts entered days from that attendance for Needs attention (`enteredByDay` in `lib/cutoffs.ts`).
 - Pages start every read that doesn't depend on another together: the admin, the cutoff, rest days and the cutoff list go in one batch, before the permission check, since RLS hides the rows from anyone without access.
 - The Attendance page starts its section's attendance read early (`void loadCutoffAttendance(...)`), and the section picks up the cached result.
 - One employee's attendance sheet passes `employeeId`, so it reads that person's rows, not the whole cutoff.

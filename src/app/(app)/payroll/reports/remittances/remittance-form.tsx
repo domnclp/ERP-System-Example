@@ -9,8 +9,8 @@ import { recordRemittance } from "./actions";
 
 const label = "mb-1.5 block text-sm font-medium text-ink";
 
-// Record remittance (PAY-21): a dialog on the agency's tab. It edits the
-// month's record when there is one.
+// Record remittance, or Record filing on the BIR tab (PAY-21): a dialog on the
+// agency's tab. It edits the month's record when there is one.
 export function RecordRemittance(props: {
   agency: string;
   agencyLabel: string;
@@ -26,7 +26,8 @@ export function RecordRemittance(props: {
   );
   const id = useId();
   const typed = result.values ?? {};
-  const title = props.saved ? "Change remittance" : "Record remittance";
+  const bir = props.agency === "bir";
+  const title = `${props.saved ? "Change" : "Record"} ${bir ? "filing" : "remittance"}`;
 
   useEffect(() => {
     if (result.ok) dialog.current?.close();
@@ -41,13 +42,13 @@ export function RecordRemittance(props: {
       <Dialog ref={dialog} narrow title={title} sub={`${props.agencyLabel} · ${props.period}`}>
         <form key={result.at ?? "initial"} action={action} className="mt-5 flex flex-col gap-4">
           <div>
-            <label htmlFor={`${id}-paid`} className={label}>Date paid</label>
+            <label htmlFor={`${id}-paid`} className={label}>{bir ? "Date filed" : "Date paid"}</label>
             <DatePicker id={`${id}-paid`} name="paidOn" today={props.today} defaultValue={typed.paidOn ?? props.saved?.paidOn} openTo={props.today} />
           </div>
           <div>
             <label htmlFor={`${id}-ref`} className={label}>Reference number</label>
             <input id={`${id}-ref`} name="referenceNo" required maxLength={40} autoComplete="off" defaultValue={typed.referenceNo ?? props.saved?.referenceNo} className={input} />
-            <p className="mt-1 text-xs text-slate">The SSS PRN, or the PhilHealth or Pag-IBIG receipt number.</p>
+            <p className="mt-1 text-xs text-slate">{bir ? "The filing reference number from eFPS or eBIRForms." : "The SSS PRN, or the PhilHealth or Pag-IBIG receipt number."}</p>
           </div>
           <div>
             <label htmlFor={`${id}-note`} className={label}>Note <span className="font-normal text-slate">(optional)</span></label>

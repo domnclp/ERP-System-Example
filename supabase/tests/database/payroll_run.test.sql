@@ -54,7 +54,7 @@ select throws_ok(
 reset role;
 
 -- The Super Admin approves: payslips first, then the status.
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select throws_ok(
   $$ update public.cutoffs set status = 'approved' where id = '00000000-0000-4000-f000-000000000001' $$,
   '23514', 'Save the payslips before approving.', 'approving needs saved payslips');
@@ -126,7 +126,7 @@ update public.cutoffs set status = 'approved' where id = '00000000-0000-4000-f00
 update public.cutoffs set status = 'in_review' where id = '00000000-0000-4000-f000-000000000004';
 insert into public.adjustments (employee_id, cutoff_id, amount, reason) values ('00000000-0000-4000-d000-000000000008', '00000000-0000-4000-f000-000000000005', 500, 'Missed day');
 
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select throws_ok(
   $$ update public.cutoffs set archived_at = now() where id = '00000000-0000-4000-f000-000000000001' $$,
   '42501', 'Only an open cutoff can be removed.', 'a locked cutoff can''t be removed');

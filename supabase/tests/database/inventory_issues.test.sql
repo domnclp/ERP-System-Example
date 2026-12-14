@@ -6,7 +6,7 @@ create function pg_temp.act_as() returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object(
     'sub', (select a.user_id from public.admin_accounts a join public.roles r on a.role_id = r.id
-      where not r.is_super_admin and a.archived_at is null order by a.user_id limit 1),
+      where a.email = 'admin-test@example.test' and a.archived_at is null order by a.user_id limit 1),
     'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
 end;
@@ -44,7 +44,7 @@ select set_config('request.jwt.claims', '', true);
 insert into public.permission_grants (user_id, module, action)
   select a.user_id, 'inventory', act from public.admin_accounts a join public.roles r on a.role_id = r.id,
     unnest(array['view', 'create']::public.app_action[]) act
-  where not r.is_super_admin and a.archived_at is null order by a.user_id limit 2;
+  where a.email = 'admin-test@example.test' and a.archived_at is null order by a.user_id limit 2;
 
 -- Stock to release from: 10 bolts, 4 tarps, 5 office items.
 select pg_temp.act_as();

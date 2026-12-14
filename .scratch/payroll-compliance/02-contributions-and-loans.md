@@ -7,7 +7,7 @@
 | Depends on | The accountant's answers on PAY-7 and maternity. Item 3 builds the agency files from what this item saves |
 | Status | Done 2026-11-27. Spec: [spec.md](../contributions-and-loans-DONE/spec.md). Tickets 01 to 06, all `done`, in [issues/](../contributions-and-loans-DONE/issues/). Last commit: `c50ede7` |
 
-From [research.md](research.md) 2.3 and [payroll-check.md](payroll-check.md) sections 1, 2 and 7, plus the PAY-4 questions already in `documentation/requirements/open-questions.md`.
+From [research.md](research.md) 2.3 and `payroll-check.md` (removed; in git at `1605e27`) sections 1, 2 and 7, plus the PAY-4 questions already in `documentation/requirements/open-questions.md`.
 
 **Settled, don't reopen** (Super Admin, 2026-11-26): PhilHealth stays on daily rate × 26 (PAY-4). A month here is 26 working days or more.
 

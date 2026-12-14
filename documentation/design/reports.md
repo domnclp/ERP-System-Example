@@ -4,58 +4,68 @@ Part of the [design system](../DESIGN.md).
 
 ## Payroll reports
 
-The Reports index and its three reports (payroll-menu ticket 02; the Super Admin picked direction A, the figure box, 2026-10-28):
-- **Titles** follow the cutoff page: "13th-month pay for 2026", "Certificate of Compensation (BIR 2316) for 2026"; Remittances is "Government remittances", with the month at the start of its sub line. Every report's sub line keeps saying it counts approved and locked payrolls only.
-- **The year switcher** is one outlined 44px group: a previous arrow, the year in ink, a next arrow. On Remittances it keeps the chosen month.
-- **The index** is Reports & Exports (below); opened fresh, each report's back link returns to it.
-- **13th-month pay** leads with one full-width row of three figures (30px): the year's total in `pay-net` green (it's pay employees receive), Basic pay in `entered` navy, and the employee count.
-  - Each figure is a link that sorts the table by it (the two amounts highest first, Employees A to Z).
-  - On hover or focus it shows "Sort …", and the chosen figure stays shaded.
-  - Beside the year switcher, an **Export** menu (with Payroll Export, and only when the year has approved payslips) uses the cutoff Export menu's steps without the payout list: 13th-month payslips (1 or 4 per page, by paper), the 13th-month register (PDF, by paper) and its CSV.
-  - The 13th-month payslip is the cutoff payslip's A6 layout with one section, BASIC PAY BY MONTH, and, in place of NET PAY, a row with the working ("₱395,200.00 ÷ 12") and the 13th-month pay beside it at half the net pay size, then "Nothing is deducted."
-  - It has no due date.
-  - With Payroll Export, a name in the table opens that employee's own 13th-month payslip (A6 PDF) in a new tab; without it, the employee page. the 13th-month register is the payroll register's landscape page with its own columns.
-  - A leaver paid at final pay (PAY-8): in the table the 13th-month pay cell shows what December pays (₱0.00 when paid in full) with a 12px slate note after it, "Paid at final pay: ₱21,000.00", and only what December pays counts in the totals.
-  - The register PDF prints "Paid at final pay 21,000.00" in that cell when December pays nothing; the CSV adds a Paid at final pay column; the 13th-month payslip's working reads "₱252,000.00 ÷ 12, less ₱21,000.00 paid at final pay".
-  - **The 13th-month payment** (PAY-8, 2026-11-26): once December's first cutoff is approved, the table's columns become Basic pay counted, Dec 16–31 estimate (with a slate "11 days × ₱645.00" note) and Owed by Dec 24; once paid, 13th-month payment; after December's second cutoff, 13th month earned and Shortfall too.
-  - The first figure reads Owed by December 24 or Paid.
-  - Above the figures, on the left, from December 1 a status notice (mist fill, ink 14px text, 6px corners) says "Pay the 13th month by December 24."; from December 25 it's the notice-amber box with a WarningCircle: "The 13th month was due December 24. Pay it now."
-  - On the right, with Payroll Approve while it's owed, the primary **Pay 13th month** button opens a confirmation naming the total and the number of employees.
-  - Neither shows once it's paid; the sub line says "Paid Dec 20, 2027."
-  - The register PDF and CSV take the same columns, and the 13th-month payslip's working reads "(₱120,000.00 + ₱7,095.00 for Dec 16–31, 11 days × ₱645.00) ÷ 12", with "Earned for the year: …" and the shortfall under it once December's second cutoff is approved.
-- **Remittances** (Super Admin, 2026-11-20): under the header, the twelve month tabs in one row on a hairline (two rows of six on phones), slate text with the chosen month in ink over a 2px `navy-800` underline.
-  - Then two sections, each under a 24px Playfair heading and a slate 14px line.
-  - **Totals by agency** is a band between two hairlines with the three agencies in equal columns (the cutoff band's `bandRow`; stacked under 64rem of its width).
-  - Each column has the agency's name, the total sent at 30px in `entered`, a slate 12px line splitting it into employee, employer and (SSS) EC, and quiet **PDF** and **CSV** links with the download icon.
-  - A notice-amber line under the band names each missing ID with its count ("Missing ID numbers: SSS no. for 1 employee, PhilHealth no. for 1 employee."), and each such employee's row flag names theirs ("Missing PhilHealth no."; Super Admin, 2026-11-12).
-  - **Employee contributions** has agency tabs styled like the month tabs, then the DataTable at full width: ID number, employee share, paid by employer (the part of the employee share the company covers), employer share, EC for SSS, and total, with its search, ID-state filter, count and floating totals.
-  - Between the agency tabs and the table, a line on the left and, for Payroll Edit once the month's second cutoff is approved, a button on the right.
-  - A recorded remittance reads "Remitted Dec 10 · <reference no>" in the Status style with an outline check icon, then the note in ink and "Changed by <name>, <stamp>" in slate 12px; the button is the outline **Change remittance**.
-  - Unrecorded, a slate line says it isn't recorded yet (or to record it once the second cutoff is approved) and the button is the primary **Record remittance**.
-  - Either opens a narrow dialog titled with the button's words, the agency and month under it: Date paid (the date picker), Reference number (up to 40 characters, with a slate hint naming the SSS PRN or the receipt number), and an optional Note, then Cancel and Save (2026-11-24).
-  - **Government loans** (SSS and Pag-IBIG tabs, only when the month has loan payments; 2026-11-27) follows under the same heading style: a DataTable with employee, ID number, loan kind, taken and not taken, with its search, count and floating totals. The agency's PDF adds the same table under the contributions as "<AGENCY> LOAN PAYMENTS", with a total row and a note to remit what was taken.
-- **Certificate of Compensation (BIR 2316)** keeps the table, with **Worksheets (PDF)** and **All figures (CSV)** as outlined buttons on the right (the "no TIN" notice stays on the left). A name opens that employee's last approved payslip of the year. Where columns are hidden for width, a row opens to show that employee's 2316 lines (the table's details, below).
+- Every report counts approved and locked payrolls only, and its sub line says so.
+- **13th-month pay** (PAY-8): pay it by December 24. From December 1 a notice says so; from December 25 it turns amber: "The 13th month was due December 24. Pay it now." A leaver paid at final pay shows only what December pays in the totals, with a note of what was paid.
+
+## Year-end reports
+
+`payroll/reports/year-end`: 13th-month pay, BIR 2316, the alphalist (BIR 1604-C) and Annex F as tabs for one year (direction A · Tabs, 2026-12-12). It copies Remittances part for part, in a wider centred column, `max-w-[76rem]` (about 1216px), so the BIR 2316 peek fits beside its table; the other differences are below.
+
+- **Title row:** "Year-end reports", with the sub line "13th-month pay, certificates and BIR's year-end lists for 2026, from approved payslips." Its one action is the year picker: a `Menu` named by the year, listing the years with an approved cutoff, latest first. No Set due dates: year-end due dates are fixed.
+- **Tabs:** 13th month, BIR 2316, Alphalist 1604-C, Annex F, with the agency tabs' look and marks. The mark follows the report row's status, so a tab is checked once paid (13th month) or once its final files are downloaded. The address keeps `?year=` and `?report=`.
+- **Report header:** the report's full name, with the slate source line under it. At the right, **Export** (a `Menu` with the report's files) and, on the 13th month tab only, **Pay 13th month** (`btnPrimary`), then under them the due badge: "Due Dec 24, 2026", "Give to employees by Jan 31, 2027", "File by Jan 31, 2027" or "Send to BIR by Feb 28, 2027", in the Remittances badge's tones, or the report row's status once late or done.
+- **Source line:** 13px `slate`: which payslips the figures come from, and TINs missing in `notice-ink`. The rules behind the figures are on the Help page. The 13th month tab's notice or warning (PAY-8) sits under it.
+- **Figures band:** the Remittances band. The first figure is `pay-net` green on 13th month (what's owed or paid) and Annex F (Qualify), else `entered`.
+  - 13th month: Owed by December 24 (Paid once paid), Basic pay counted, Dec 16–31 estimate, Shortfall after December's second cutoff, Employees.
+  - BIR 2316: Taxable compensation, Pay earned, Tax withheld, Certificates.
+  - Alphalist: Tax withheld, Schedule 1, Schedule 2, Gross compensation.
+  - Annex F: Qualify, Don't qualify, Tax due, Tax withheld (qualified employees only).
+- **Table:** each report's `DataTable`, its columns unchanged, except on BIR 2316.
+- **BIR 2316 table and peek** (direction B · Side peek, 2026-12-12), `year-end/certificate-peek.tsx`:
+  - The card has no title (the report heading names it): the count, "100 certificates", and the search. Four columns: Employee, TIN, Taxable, Tax withheld, with Taxable and Tax withheld totalled in the floating bar. No details toggle.
+  - After the name: "No TIN yet" (amber), "Separated" (grey), and "Previous employer" (navy dot) when a previous employer's taxable pay or tax withheld is over ₱0.
+  - A plain click on a name opens the peek beside the table, which narrows to make room; the open row is marked as on the payroll register. The address holds `&employee=<id>` (`history.replaceState`). Escape or ✕ closes it. Under 1280px (beside the peek the table wouldn't fit its card), or with a modifier key, the name opens the year's last approved payslip instead.
+  - The peek: 400px, `surface`, hairline border, `rounded-lg`, `shadow-float`, sticky 12px from the top. Head: the name (18px bold), then "TIN 123-456-789-000 · 2026" in `slate` ("No TIN yet" in `notice-ink`), and a ✕. **This employer**: Pay earned, 13th month, SSS, PhilHealth, Pag-IBIG, Adjustments and others, Taxable (semibold), Tax withheld, one line each with a `rule` between, ₱0 as a dash. **Previous employer** (only with figures): Taxable, Tax withheld. No combined year figure: PAY-23 is open and the form's Part III stays blank. Then **Download this 2316** (`btnOutlineNavy`, Payroll Export only) and **Last payslip** (`btnOutline`). Each employee fades in (`animate-peek-fade`).
+- **Alphalist Export:** the DAT file with an amber "Check first", then a slate note to check it in BIR's Validation Module. Without the company's TIN the note links to the Employer page instead of the file.
+
+## Remittances
+
+`payroll/reports/remittances`: one agency at a time (direction B, 2026-12-12), in the same centred `max-w-[68rem]` column as Reports & Exports.
+
+- **Title row:** `PageHeader` with no sub line. Its actions: **Set due dates** (Super Admin) as a quiet `btnSecondary`, then the month picker (the one on Reports & Exports). The page opens on the latest month with an approved cutoff.
+- **Agency tabs:** SSS, PhilHealth, Pag-IBIG, BIR 1601-C, in the inventory category tab style: 44px tall, the picked tab `ink` 600 over a 2px `navy-800` underline, the rest `slate` 500, one `hairline` under the row. Each ends with its status mark: a `slate` dot when due, `leave-ink` due soon, `danger` late, a `pay-net` `CheckCircle` once recorded. No amounts.
+- **Agency header:** the agency name in Playfair 800 at 28px. At the right: **Export** (a `Menu`, quiet) and **Record remittance** (`btnPrimary`; "Record filing" on BIR 1601-C), the page's one primary, then under them the due badge (`StatusBadge`): "Due Dec 31, 2026" grey, amber when soon, "Late · was due Dec 10, 2026" red, or "Remitted Dec 8" green with a check. Once recorded, a slate line under the name gives the note, who changed it and when, and the reference number.
+- **Export menu:** the agency's PDF and CSV lists and its upload file (PAY-22) with an amber "Unconfirmed", then a slate note: no upload has worked yet, and how many employees have no ID number, so it's blank in the file (`notice-ink`). BIR 1601-C has its Figures (CSV).
+- **Figures band:** between two `hairline` rules, equal columns split by `rule` lines, tabular digits, aligned on the bottom edge. **Total to send** at 24px 600 in `entered`, then Employee share, Employer share and, for SSS, EC at 18px 600. BIR 1601-C has its own band (below).
+- **Lists** (`RemittanceList`, not `DataTable`: read and checked, never sorted or filtered): a heading with its count in slate, a slate line and the search on the right, then a `card`. Header row on `copy-2`, `ink` 600. Rows 12 × 10px, one line, no column lines, alternate rows on `mist`, hover `copy-2`; names as plain `link` text with no initials disc. A totals row over a 2px `navy-800` rule, 600 in `entered`, follows the search. Under it a pager: "Showing 1–25 of 96", previous, page numbers (the current one `navy-800` filled) and an outlined "Next page". 25 rows a page; the Employees search and page are kept in the address.
+- **Employees:** Playfair 26px heading. Columns: Employee, the agency's ID number, Employee share, Employer share, EC (SSS only), Covered by employer (PAY-21), Total (600 `entered`). A blank ID shows "Missing" in `notice-ink` 500, and an amber dot after the name names the missing IDs. The band's total repeats in the totals row on purpose.
+- **Loans:** "SSS loans" or "Pag-IBIG loans" (PAY-4) with a small 600 heading and no search, only when the month has loan payments.
+- **BIR 1601-C** (direction C · The form in three parts, 2026-12-12) shows the month's return, Part II items 14 to 36 (PAY-21). There is no separate page.
+  - The slate line under the header ends "· Part II, from 2 approved cutoffs marked November".
+  - **Figures band:** the form's sum, with a `slate` operator between figures: **Compensation · 14** − **Non-taxable · 21** = **Taxable · 22** → **Tax withheld · 25**. Labels 13px `slate` with the item number; the first three 22px 600, tax withheld 28px 600 in `entered`. It wraps on narrow screens.
+  - **Fill-in key:** one `slate` line, a small dashed box, then "A dashed box is for the accountant to fill in. Type each part into eBIRForms or eFPS from top to bottom."
+  - **Three tables**, each a `card` with the plain table style (`th`, `td`; Item, Line on the form, Amount) and a Plex 600 caption with the item range in `slate`: **Compensation · Items 14 to 24** full width, then **Tax · Items 25 to 31** and **Penalties · Items 32 to 36** side by side from 1024px, stacked below. The form's group headings are not rows. Total rows are 600, the amount in `entered`.
+  - **Fill-in box:** an amount the accountant fills in (items 26, 28, 29, 32 to 34) sits in a dashed `leave-ink` box. It marks a value to type, not a status, so it's not a Status dot.
+  - Under the tables, a `slate` note explains item 23.
+- **Due dates:** grey "Due Feb 15", amber from 7 days before, red "Late · was due Feb 15" once it passes. Only the Super Admin sets due dates.
+- **Set due dates** dialog: one field per rule, each opening a calendar of the month the rule lands in, so the weekday shows. Days 1 to 28 can be picked; 29 to 31 are struck through, as not every month has them. A full-width button under the grid picks the last day (for BIR's December: the same day as other months). Under each field, a slate line gives the month on screen's due date: "November's is due December 31, 2026."
+- A remittance is recorded only once the month's second cutoff is approved.
+- Missing ID numbers are named on each employee's row and counted in the Export menu.
+- The BIR tab records the Monthly withholding return (BIR 1601-C) filing instead of a remittance.
 
 ## Reports & Exports
 
-`payroll/reports` (Payroll › Menu › Reports & Exports): Reports and All downloads as one page at full width. `/payroll/downloads` and the older `/payroll/exports` redirect here.
-- **One year for the whole page:** the outlined year switcher from Reports sits on the right of the page header, whose slate line says reports use approved and locked payrolls only. The year is in the address (`?year=`), and the chosen month too (`&month=`). A cutoff belongs to the year of its marked month, as in the reports.
-- **Two sections**, each under a 24px Playfair heading with a slate 14px line and, on the right, a short slate note (Super Admin, 2026-11-20).
-- **Cutoffs** spans the full width: one card holding a table, newest first: Cutoff, Status (the cutoff's Status mark, the lock icon for Locked; amber with "· Draft" when it isn't approved or locked), Employees and Net pay (right-aligned, tabular), then a quiet **Payout list** link and the **Download** menu with the same steps as the Export menu.
-  - Approved cutoffs take their figures from their saved payslips; the rest are worked out as they stand.
-  - The section's note is the notice-amber warning when the year has a draft cutoff ("2 cutoffs aren't approved yet, so their files are marked DRAFT."), else "N cutoffs, all approved".
-  - The table has no scroll box, so the Download menu opens over the page.
-  - It fits by the card's own width instead: below 44rem it drops Employees and Net pay, below 36rem Payout list (it's in the menu too), and below 32rem Status, with the Draft dot moving under the period.
-  - It shows 5 cutoffs at a time: with more, a row under a hairline reads "1–5 of 21 cutoffs" (or "21 of 21 cutoffs" for a single row) on the left, with quiet **Newer** and **Older** links on the right, greyed at either end.
-  - The page is in the address (`&page=`) and stays when the month changes; a new year starts at page 1.
-- **Remittances and year-end reports:** from 56rem of the page's own width, Government remittances on the left (3 parts) and a column of 13th-month pay over the Certificate of Compensation on the right (2 parts). Narrower, they stack. Each panel is a card with a 16px semibold name and a 12px slate line.
-  - **Equal height:** the remittances panel and the two annual panels share one height from 56rem: the right column splits into two equal rows, the agency rows stretch to fill the left panel, and footers sit at each panel's bottom.
-  - **Government remittances:** beside the name, left of **View report ›**, an outline Coins icon with "Due to remit, with the employer's share: ₱68,048.00" (Status style, no link; every agency's employee shares (paid by employer included), employer shares and SSS EC for the chosen month's approved cutoffs, to the centavo), left out while the month has no approved cutoff.
-    - It counts only agencies not yet remitted; once all three are, it reads "Remitted, with the employer's share: ₱68,048.00" with an outline check icon (2026-11-24).
-    - **View report ›** goes to the Remittances report for the chosen month; the month tabs in one row of twelve (two rows of six under 36rem of the page's width), slate text with the chosen month in ink over a 2px `navy-800` underline, on a hairline (Sept for September).
-    - Under them, one row per agency (SSS, PhilHealth, Pag-IBIG) with the month in slate (a remitted agency adds "· Remitted Dec 10" in the Status style with an outline check icon), and quiet **PDF** and **CSV** links on the right (the download icon on PDF), or "Not approved yet" while no approved cutoff is marked for that month.
-    - Every report CSV keeps its header row even with no rows, so it always opens.
-  - **13th-month pay:** "N of 12 months" (a 24px figure) approved so far with the due date, and a 4px `navy-900` bar; footer under a hairline: **View report ›** and, with Payroll Export once a month is approved, a **Download** menu with the 13th-month page's Export choices.
-  - **Certificate of Compensation (BIR 2316):** "N of 24 cutoffs" approved so far, counted in the figures, with the same bar; footer **View report ›** and **PDF** and **CSV** links.
-- **Without Payroll Export** the Cutoffs section and the download links are left out, and the header's slate line adds "Downloads need the Payroll Export permission."
-- The cutoff page's **Export** menu downloads only that cutoff's files; this page holds every download.
+`payroll/reports`: one summary page in a centred column, `max-w-[68rem]` (about 1200px), with a row per report (direction A · Stacked rows, 2026-12-12).
+
+- **Title row:** `PageHeader` with **Export** (a `Menu`, `btnSecondary`) and **Set due dates** (`btnSecondary`, Super Admin) as its actions. When the month has two cutoffs, Export first asks which one.
+- **Toolbar:** the Monthly remittances | Year-end reports toggle on the left; the cutoffs' status line and the month picker on the right.
+- **Month picker** (`MonthPicker`, also on Government remittances): an outlined button, "Nov 2026" (`formatShortMonth`), opening a 320px floating panel: the year between arrows, a 4 × 3 grid of months, the picked one navy. Months after the latest with an approved cutoff are `faint` and can't be picked. A footer names the month's cutoffs.
+- **Report row:** its own white box, `hairline` border (`danger` when late), 16px apart. From 1024px the rows share the window's height, with a little room at the bottom, and centre their content. Line 1: the name (`font-display`, `text-2xl`, 600; a link to the report, underlined on hover) with its due badge (`StatusBadge`, a check once done) under it, and the figure boxes on the right. Line 2: a progress bar (one segment per step: green done, navy next, red next when late, `rule` to do), "3 of 4 steps done", "Next step: …" (red when late), then the action link and Show more.
+- **Figure boxes:** fixed width, `rule` border, no fill, so they line up across rows: a small slate label over the figure in `entered`, tabular digits. A row with one figure keeps it in the right slot; Alphalist and Annex F have none.
+- **Action link:** the next step's action as a quiet link, never a button: `link` colour, always underlined, with Iconoir `ArrowUpRight`.
+- **Show more** opens the numbered steps under a hairline (green check rings, the next ring navy or red, a connecting line), then "View <report> ›".
+- The page has no primary button: a late row stands out by its red border, status and next step.
+- Status in the Status style: grey due, amber from 7 days before, red when late, green when done. Dates in full: "Due December 31, 2026".
+- Screen readers hear "Done:", "Next:", "Late:" or "To do:" before each step.
+- Without Payroll Export, downloads are left out.
+- The **late line** on Payroll is red when late, amber when only due soon.

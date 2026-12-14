@@ -38,7 +38,7 @@ select is(
      join public.employees e on e.id = w.employee_id where e.hire_date > '2019-01-09'),
   0, 'nobody is absent before they were hired');
 
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select lives_ok(
   $$ select public.approve_empty_day('00000000-0000-4000-d000-000000000008', '00000000-0000-4000-e000-000000000401', '2019-01-08') $$,
   'Attendance Approve can approve an empty day''s absence');

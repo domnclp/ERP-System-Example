@@ -18,6 +18,7 @@ const withWeekday = fmt({ weekday: "short", month: "short", day: "numeric", year
 const withWeekdayNoYear = fmt({ weekday: "short", month: "short", day: "numeric" });
 const weekday = fmt({ weekday: "long" });
 const monthYear = fmt({ month: "long", year: "numeric" });
+const shortMonth = fmt({ month: "short" });
 const stampDay = fmt({ month: "short", day: "numeric", year: "numeric" }, MANILA);
 const stamp = fmt({ month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }, MANILA);
 const stampTime = fmt({ hour: "numeric", minute: "2-digit" }, MANILA);
@@ -77,6 +78,9 @@ export const formatFieldDate = formatDate;
 
 /** "2026-10-15" → "October 2026" */
 export const formatMonthYear = (iso: string) => monthYear(utc(iso));
+
+/** "2026-09-01" → "Sept" */
+export const formatShortMonth = (iso: string) => shortMonth(utc(iso));
 
 /** "2026-11-15" → "Sunday" */
 export const formatWeekday = (iso: string) => weekday(utc(iso));

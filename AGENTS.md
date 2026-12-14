@@ -12,6 +12,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 `CLAUDE.md` holds this project's rules: the docs map, coding rules, commands and hard rules. Read it before any work, whichever agent you are.
 
-- Code: follow ponytail (`/ponytail`). Make the smallest change that fully solves the task, and review changes with `/ponytail-review`.
+- Code: follow ponytail (`/ponytail`). Make the smallest change that fully solves the task, and review changes with `/ponytail-review`, then the built-in `/code-review`.
 - Text (docs, UI copy, errors, comments, commit messages): write plainly, as `CLAUDE.md` describes.
 - The workflow and its skills are in `documentation/WORKFLOW.md`.

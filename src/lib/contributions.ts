@@ -56,11 +56,11 @@ export function contributionBasis(table: ContributionTable, monthPay: Decimal.Va
   return `${money(pay)} ${what}, bracket ${bracket}`;
 }
 
-export type Remittance = { employee: Money; paidByEmployer: Money; employer: Money; ec: Money; total: Money };
+export type Remittance = { employee: Money; coveredByEmployer: Money; employer: Money; ec: Money; total: Money };
 
 /**
  * What each agency bills for saved payslips (PAY-21): the employee share,
- * including what pay couldn't cover (paid by employer), the employer share,
+ * including what pay couldn't cover (covered by employer), the employer share,
  * EC (SSS only) and the total.
  */
 export function remittanceFigures(
@@ -70,11 +70,11 @@ export function remittanceFigures(
   })[],
 ): Record<Agency, Remittance> {
   const one = (agency: Agency): Remittance => {
-    const paidByEmployer = sum(payslips.map((p) => p.notTaken?.[agency] ?? 0));
-    const employee = sum([...payslips.map((p) => p[agency]), paidByEmployer]);
+    const coveredByEmployer = sum(payslips.map((p) => p.notTaken?.[agency] ?? 0));
+    const employee = sum([...payslips.map((p) => p[agency]), coveredByEmployer]);
     const employer = sum(payslips.map((p) => p.employer[agency]));
     const ec = agency === "sss" ? sum(payslips.map((p) => p.employer.ec)) : peso(0);
-    return { employee, paidByEmployer, employer, ec, total: sum([employee, employer, ec]) };
+    return { employee, coveredByEmployer, employer, ec, total: sum([employee, employer, ec]) };
   };
   return { sss: one("sss"), philhealth: one("philhealth"), pagibig: one("pagibig") };
 }

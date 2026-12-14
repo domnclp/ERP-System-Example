@@ -29,6 +29,7 @@ A private web system for **Example ERP**, a government procurement services comp
 | What do the colors, type, and screens look like? | [DESIGN.md](DESIGN.md) |
 | How do I get it running on a laptop? | [SETUP.md](SETUP.md) |
 | What's left before the first real payroll? | [GO-LIVE.md](GO-LIVE.md) |
+| Who owns each account, and where do the secrets live? | [SECURITY.md](SECURITY.md) (git-ignored, on the developer's laptop only) |
 | How do we work, step by step? | [WORKFLOW.md](WORKFLOW.md) |
 | Where do the workflow skills put specs and tickets? | [agents/](agents/) |
 

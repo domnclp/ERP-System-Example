@@ -34,6 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# Names real accounts and where each secret lives: this laptop only.
+/documentation/SECURITY.md
+
 # vercel
 .vercel
 

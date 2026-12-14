@@ -174,7 +174,7 @@ select is((select field_staff from public.job_designations where id = '00000000-
 
 -- Delete is refused, even for the Super Admin.
 reset role;
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select throws_ok(
   $$ delete from public.job_designations where id = '00000000-0000-4000-b100-000000000092' $$,
   '42501', null, 'nobody can delete a job designation');

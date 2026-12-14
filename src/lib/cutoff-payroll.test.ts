@@ -149,8 +149,24 @@ describe("buildCutoffPayroll", () => {
     expect(ids(p)).toEqual(["here"]);
   });
 
+  it("gives no payslip to an employee hired after the period end (PAY-19)", () => {
+    const p = buildCutoffPayroll(snapshot({ employees: [person("on-end", { hire_date: "2026-11-30" }), person("day-after", { hire_date: "2026-12-01" })] }));
+    expect(ids(p)).toEqual(["on-end"]);
+  });
+
+  it("still pays an employee hired after the period end who has days entered, so no pay is lost", () => {
+    const p = buildCutoffPayroll(snapshot({
+      employees: [person("wrong-hire-date", { hire_date: "2026-12-01" })],
+      attendance: { days: new Map([["wrong-hire-date", present().slice(0, 1)]]), bale: new Map(), overtime: new Map() },
+    }));
+    expect(ids(p)).toEqual(["wrong-hire-date"]);
+  });
+
   it("pays no holiday before the hire date", () => {
-    const p = buildCutoffPayroll(snapshot({ employees: [person("old"), person("new", { hire_date: "2026-12-01" })] }));
+    const p = buildCutoffPayroll(snapshot({
+      employees: [person("old"), person("new", { hire_date: "2026-11-25" })],
+      holidays: [{ date: "2026-11-20", name: "A holiday", kind: "regular" }],
+    }));
     const holidaysOf = (id: string) => p.rows.find((r) => r.employee.id === id)!.payslip.holidays.length;
     expect(holidaysOf("old")).toBe(1);
     expect(holidaysOf("new")).toBe(0);
@@ -183,7 +199,7 @@ describe("buildCutoffPayroll", () => {
         attendance: { days: new Map([["final-pay", present().slice(0, 2)]]), bale: new Map(), overtime: new Map() },
       }),
     );
-    expect(p.summary.payslipCount).toBe(4);
+    expect(p.summary.payslipCount).toBe(3);
     expect(p.summary.expectedToAttend).toEqual(["active", "on-leave"]);
   });
 

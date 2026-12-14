@@ -119,7 +119,7 @@ export function PlaceField({ id, name, label, defaultValue = "", onChange }: {
 }
 
 // Google's Place Autocomplete element, limited to the Philippines. It shows Google's attribution and handles the
-// session token; the first fetchFields on the picked place ends the session (research.md §1).
+// session token; the first fetchFields on the picked place ends the session.
 function PlaceSearch({ id, label, onPick }: { id: string; label: string; onPick: (placeId: string) => void }) {
   const places = useMapsLibrary("places");
   const box = useRef<HTMLDivElement>(null);

@@ -18,7 +18,7 @@ insert into public.inventory_items (id, category_id, name, unit, archived_at)
   where c.name = 'Bolts';
 
 select set_config('test.editor', (select a.user_id::text from public.admin_accounts a join public.roles r on a.role_id = r.id
-  where not r.is_super_admin and a.archived_at is null order by a.user_id limit 1), true);
+  where a.email = 'admin-test@example.test' and a.archived_at is null order by a.user_id limit 1), true);
 select set_config('test.approver', 'c4a00000-0000-4000-a000-000000000001', true);
 insert into auth.users (id, email, aud, role) values (current_setting('test.approver')::uuid, 'reorder@example.test', 'authenticated', 'authenticated');
 insert into public.admin_accounts (user_id, email, display_name, role_id)

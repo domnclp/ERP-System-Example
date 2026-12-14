@@ -42,7 +42,7 @@ insert into public.employees (id, employee_no, first_name, last_name, employment
   values ('00000000-0000-4000-d000-0000000000fe', 'AEP-' || to_char(now() at time zone 'Asia/Manila', 'YYYY') || '-500', 'Old', 'Archived', 'regular', now(), '00000000-0000-4000-b000-000000000001', '00000000-0000-4000-b100-000000000013');
 
 -- Numbers
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 insert into public.employees (id, first_name, last_name, employment_type, department_id, job_designation_id) values ('00000000-0000-4000-d000-0000000000ff', 'New', 'Person', 'regular', '00000000-0000-4000-b000-000000000001', '00000000-0000-4000-b100-000000000013');
 select is(
   (select employee_no from public.employees where id = '00000000-0000-4000-d000-0000000000ff'),

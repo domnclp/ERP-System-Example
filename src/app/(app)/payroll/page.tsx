@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CreateCutoffButton, PayrollMenu } from "./controls";
 import { loadHolidays, loadRestDays } from "./data";
 import { CutoffView } from "./cutoffs/[id]/cutoff-view";
+import { DueWarning } from "./reports/due-warning";
 
 export const metadata: Metadata = {
   title: "Payroll · Example ERP",
@@ -74,5 +75,14 @@ async function CurrentPayroll() {
     );
   }
 
-  return <CutoffView id={pick.id} />;
+  return (
+    <CutoffView
+      id={pick.id}
+      notice={
+        <Suspense fallback={null}>
+          <DueWarning />
+        </Suspense>
+      }
+    />
+  );
 }

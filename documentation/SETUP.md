@@ -78,7 +78,7 @@ For Google sign-in to work locally, also create a file named `.env` (not `.env.l
 SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET=paste-the-secret-here
 ```
 
-The Google client ID is already in `supabase/config.toml`; the secret is in your password manager, and in Google Cloud under the `Example ERP web` client (section 6). Git ignores every `.env*` file except `.env.example`.
+The Google client ID is already in `supabase/config.toml`; the secret is in your password manager, and in Google Cloud under the `Example ERP` client (section 6). Git ignores every `.env*` file except `.env.example`.
 
 ## 4. Load the test data and accounts
 
@@ -86,7 +86,7 @@ The Google client ID is already in `supabase/config.toml`; the secret is in your
 npm run db:reset
 ```
 
-This rebuilds the local database from the migrations, loads `supabase/seed.sql` (10 fake employees covering each pay case, in the departments and job designations the migrations add, and 46 fake inventory items across the nine categories), and creates two test accounts: your Super Admin (`admin@example.com`) and a test Admin (`admin-test@example.test`, not linked to an employee).
+This rebuilds the local database from the migrations, loads `supabase/seed.sql` (10 fake employees covering each pay case, in the departments and job designations the migrations add, and 46 fake inventory items across the nine categories), and creates three test accounts, none linked to an employee: a Super Admin (`super-admin-test@example.test`), an Admin (`admin-test@example.test`), and a Bidding Officer with no permissions (`no-access-test@example.test`), for `npm run check:data-api`.
 
 It then runs `db:year` (below), so every reset ends with 100 fake employees, Jan 1–Nov 30 2026 payroll Locked and Dec 1–15 Open. It also adds fake inventory history from Sep 1 to Dec 3: suppliers, receipts with placeholder photos, and releases. This is the default local data. It wipes everything local, including authenticator setups, so run it only when you want a clean start.
 
@@ -98,7 +98,7 @@ To test the reports (remittances, 13th month, the Certificate of Compensation (B
 npm run db:year
 ```
 
-It turns the seed into 100 fake employees, no two sharing a first or last name, with every detail filled in (birthday, address, contact number, sex, civil status, all four government IDs). 75 are on the ₱645 minimum wage, 15 earn ₱650–₱950 and 10 earn ₱1,000–₱2,000; 10 are contractual or project-based; three are separated during the year. It fills Jan 1–Nov 30 2026 with varied attendance, leave, cash advances and adjustments / others, with every request decided. It approves and locks those cutoffs with the payslips the app works out (`loadCutoffPayroll`). Dec 1–15 stays Open, filled up to yesterday (Dec 15 at the latest) with plain present days, so no request is waiting. A working day that passes after the reset is empty and waits as an absence. It also adds fake inventory history (INV-17) and refuses to run if any cutoff or inventory movement exists. It runs under Vitest (`scripts/year-data.ts`) so it can load the app's own payroll code, and uses Docker to apply request decisions.
+It turns the seed into 100 fake employees, no two sharing a first or last name, with every detail filled in (birthday, address, contact number, sex, civil status, all four government IDs). 75 are on the ₱645 minimum wage, 15 earn ₱650–₱950 and 10 earn ₱1,000–₱2,000; 10 are contractual or project-based; three are separated during the year. It fills Jan 1–Nov 30 2026 with varied attendance, leave, cash advances and adjustments / others, with every request decided. It approves and locks those cutoffs with the payslips the app works out (`loadCutoffPayroll`), and records every month's SSS, PhilHealth and Pag-IBIG remittance and BIR filing, paid on the 8th of the next month. Dec 1–15 stays Open, filled up to yesterday (Dec 15 at the latest) with plain present days, so no request is waiting. A working day that passes after the reset is empty and waits as an absence. It also adds fake inventory history (INV-17) and refuses to run if any cutoff or inventory movement exists. It runs under Vitest (`scripts/year-data.ts`) so it can load the app's own payroll code, and uses Docker to apply request decisions.
 
 ## 5. Run the app
 
@@ -140,7 +140,7 @@ It opens Edge with its own profile in `.speed-profile/` (git-ignored). The first
 
 ### Checking Payroll's Menu
 
-With the build running on 3000 and a current cutoff, check Payroll's Menu, the Dashboard day strip, the totals charts and the register's payslip peek (the checks are listed at the top of `scripts/check-payroll-menu.mjs`):
+With the build running on 3000 and a current cutoff, check Payroll's Menu, the totals charts and the register's payslip peek (the checks are listed at the top of `scripts/check-payroll-menu.mjs`):
 
 ```bash
 npm run check:payroll-menu -- http://localhost:3000 before
@@ -156,11 +156,11 @@ The `.next/` folder grows with use (over 3 GB by November 2026) and rebuilds its
 
 ## 6. The Google sign-in client
 
-Already set up on 2026-10-24; this is for reference, or if it ever has to be recreated. It lives in Google Cloud project `Example ERP`, owned by `admin@example.com`.
+Already set up on 2026-10-24; this is for reference, or if it ever has to be recreated. It lives in Google Cloud project `Example ERP`, owned by the everyday Super Admin's Google account. Ownership moves to the owner account in security week ([SECURITY.md](SECURITY.md)).
 
 1. https://console.cloud.google.com → the project → **Google Auth Platform**.
 2. **Branding**: app name `Example ERP`, support and developer email your Gmail. **Audience**: External (admins use ordinary Gmail). **Data Access**: only `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile`, which need no Google review.
-3. **Clients** → the `Example ERP web` web client:
+3. **Clients** → the `Example ERP` web client:
    - Authorized JavaScript origins: `http://localhost:3000` and `https://your-app.vercel.app`
    - Authorized redirect URIs: `http://127.0.0.1:54321/auth/v1/callback` (local) and `https://<project-ref>.supabase.co/auth/v1/callback` (cloud)
 4. The client ID goes in `supabase/config.toml`, and the secret in `.env` (section 3). The client ID isn't secret; the secret is. If the secret is lost, create a new one under the same client and replace it in `.env` and in the cloud project.

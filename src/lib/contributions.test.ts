@@ -90,10 +90,10 @@ describe("remittanceFigures", () => {
     expect(Object.values(r.sss).map((m) => m.toFixed(2))).toEqual(["1650.00", "0.00", "3300.00", "40.00", "4990.00"]);
     expect(Object.values(r.philhealth).map((m) => m.toFixed(2))).toEqual(["875.00", "0.00", "875.00", "0.00", "1750.00"]);
     expect(r.pagibig.total.toFixed(2)).toBe("729.40");
-    expect([r.sss, r.philhealth, r.pagibig].map((a) => a.paidByEmployer.toFixed(2))).toEqual(["0.00", "0.00", "0.00"]);
+    expect([r.sss, r.philhealth, r.pagibig].map((a) => a.coveredByEmployer.toFixed(2))).toEqual(["0.00", "0.00", "0.00"]);
   });
 
-  it("bills the full employee share and shows what pay couldn't cover as paid by employer", () => {
+  it("bills the full employee share and shows what pay couldn't cover as covered by employer", () => {
     // Rosa: the month owes SSS ₱500; her second cutoff took ₱375 and couldn't take ₱125.
     const r = remittanceFigures([
       { sss: "0.00", philhealth: "0.00", pagibig: "0.00", employer: { sss: "0.00", philhealth: "0.00", pagibig: "0.00", ec: "0.00" } },
@@ -104,9 +104,9 @@ describe("remittanceFigures", () => {
       },
     ]);
     expect(Object.fromEntries(Object.entries(r.sss).map(([k, m]) => [k, m.toFixed(2)]))).toEqual({
-      employee: "500.00", paidByEmployer: "125.00", employer: "1000.00", ec: "10.00", total: "1510.00",
+      employee: "500.00", coveredByEmployer: "125.00", employer: "1000.00", ec: "10.00", total: "1510.00",
     });
-    expect(r.philhealth.paidByEmployer.toFixed(2)).toBe("0.00");
+    expect(r.philhealth.coveredByEmployer.toFixed(2)).toBe("0.00");
     expect(r.philhealth.total.toFixed(2)).toBe("500.00");
   });
 });

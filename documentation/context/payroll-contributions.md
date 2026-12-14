@@ -38,9 +38,9 @@ _Avoid_: SSS balance, second half
 An SSS or Pag-IBIG loan the agency bills the company for each month, such as an SSS salary loan or a Pag-IBIG multi-purpose loan. The company deducts the monthly amount from pay, half on each cutoff, and remits it with the month's contributions. It isn't a bale: the agency lent the money, not the company.
 _Avoid_: loan (alone), SSS deduction, amortization
 
-**Paid by employer**:
+**Covered by employer**:
 The part of an employee's share the company remits because the employee's pay couldn't cover it. It's counted in the employee share on the remittance lists, since the agency bills it. In a month with maternity leave it's never taken back.
-_Avoid_: company-paid share, shortfall
+_Avoid_: paid by employer, company-paid share, shortfall
 
 **Contributions only**:
 A second-cutoff payslip for someone paid on the month's first cutoff with nothing entered on the second, such as a leaver. ₱0 gross and nothing taken; it saves the month's employer share, EC and what wasn't taken. It's left out of the payroll register and the payout list.

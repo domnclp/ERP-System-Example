@@ -340,7 +340,7 @@ export const loadThirteenthMonthPayments = cache(async (year: number) => {
 });
 
 const REPORT_EMPLOYEE_FIELDS =
-  "id, employee_no, first_name, middle_name, last_name, status, separated_on, sss_no, philhealth_no, pagibig_no, tin, home_address, birth_date, departments(name, colour)";
+  "id, employee_no, first_name, middle_name, last_name, status, separated_on, sss_no, philhealth_no, pagibig_no, tin, home_address, birth_date, hire_date, departments(name, colour)";
 
 // The saved payslips of every cutoff whose marked month falls between `from`
 // and `to`, for the reports (PAY-8, PAY-10, PAY-21). Each is read back with fromSaved, so

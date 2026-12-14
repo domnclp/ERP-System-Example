@@ -20,7 +20,7 @@ begin
 end;
 $$;
 
-update public.admin_accounts set archived_at = null where email in ('admin-test@example.test', 'admin@example.com');
+update public.admin_accounts set archived_at = null where email in ('admin-test@example.test', 'super-admin-test@example.test');
 -- The Admin account signs Approved by; a spare archived admin to try picking.
 update public.employer set approved_by = (select user_id from public.admin_accounts where email = 'admin-test@example.test'), prepared_by = null;
 -- The signer holds a role named Proprietress (Payroll View and Edit), so
@@ -51,11 +51,11 @@ select is(
 reset role;
 select set_config('request.jwt.claims', '', true);
 
-select pg_temp.act_as('admin@example.com', 'aal2');
-select lives_ok($$ update public.employer set tin = '123-456-789-000', zip_code = '1870', rdo_code = '45' $$, 'the Super Admin changes it');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
+select lives_ok($$ update public.employer set tin = '123-456-789-000', zip_code = '1000', rdo_code = '45' $$, 'the Super Admin changes it');
 select lives_ok($$ update public.employer set office_place_id = 'ChIJOfficeTest123' $$, 'the Super Admin sets the Office place');
 select throws_ok($$ update public.employer set office_place_id = 'Our office, Sample City' $$, '23514', null, 'the Office place is a place ID, never a name or address');
-select throws_ok($$ update public.employer set zip_code = '18700' $$, '23514', null, 'a ZIP code is 4 digits');
+select throws_ok($$ update public.employer set zip_code = '10000' $$, '23514', null, 'a ZIP code is 4 digits');
 select throws_ok($$ update public.employer set sss_no = '03-91A' $$, '23514', null, 'an agency number is digits and dashes');
 reset role;
 select set_config('request.jwt.claims', '', true);
@@ -68,7 +68,7 @@ reset role;
 select set_config('request.jwt.claims', '', true);
 
 update public.admin_accounts set archived_at = now() where email = 'admin-test@example.test';
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select is((select count(*) from public.payslip_signatories() where role_name = 'approved_by'), 0::bigint, 'an archived signatory drops out');
 select throws_ok(
   $$ update public.employer set prepared_by = (select user_id from public.admin_accounts where email = 'admin-test@example.test') $$,

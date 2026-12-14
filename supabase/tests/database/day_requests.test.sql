@@ -61,7 +61,7 @@ select ok(
 select is((select count(*) from public.waiting_requests('00000000-0000-4000-e000-000000000201')), 0::bigint,
   'a decided replacement does not wait');
 reset role;
-select pg_temp.act_as('admin@example.com');
+select pg_temp.act_as('super-admin-test@example.test');
 update public.attendance_days set note = 'Corrected note' where id = '00000000-0000-4000-e000-000000000202';
 select is((select day_decision from public.attendance_days where id = '00000000-0000-4000-e000-000000000202'),
   'rejected', 'editing a note preserves the decision');
@@ -85,7 +85,7 @@ select set_config('request.jwt.claims', '', true);
 select lives_ok(
   $$ update public.cutoffs set status = 'in_review' where id = '00000000-0000-4000-e000-000000000201' $$,
   'the cutoff can go to review after its request is decided');
-select pg_temp.act_as('admin@example.com');
+select pg_temp.act_as('super-admin-test@example.test');
 select throws_ok($$ select pg_temp.decide('undo') $$, '23514', 'This cutoff is no longer Open.',
   'decisions are fixed once the cutoff goes to review');
 reset role;

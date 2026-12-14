@@ -152,17 +152,17 @@ export default function RunACutoffPage() {
       </Section>
 
       <Section id="thirteenth-month" title={h("thirteenth-month")}>
-        <Where>Payroll › Menu › Reports &amp; Exports › 13th-month pay</Where>
+        <Where>Payroll › Menu › Reports &amp; Exports › Year-end reports › 13th month</Where>
         <Needs>Payroll Approve</Needs>
         <Steps>
-          <li>Approve December&apos;s first cutoff. The page then shows what each employee is owed.</li>
+          <li>Approve December&apos;s first cutoff. The 13th month tab then shows what each employee is owed.</li>
           <li>Check the amounts, then choose <b>Pay 13th month</b>. Pay everyone from the 13th-month payslips. Downloads need Payroll Export.</li>
         </Steps>
         <p>
-          What&apos;s owed is basic pay on approved payslips, plus December 16–31 estimated at full attendance, ÷ 12. The estimate counts each working day on the schedule that isn&apos;t a holiday, at the employee&apos;s daily rate on December 1–15. Once saved, the payment never changes. From December 1 the page reminds you to pay by December 24, and from December 25 it warns until you do.
+          Basic pay leaves out holiday pay, overtime and adjustments / others. What&apos;s owed is basic pay on approved payslips, plus December 16–31 estimated at full attendance, ÷ 12. The estimate counts each working day on the schedule that isn&apos;t a holiday, at the employee&apos;s daily rate on December 1–15. Once saved, the payment never changes. Pay it by December 24. From December 25 the tab warns until you do.
         </p>
         <p>
-          After December&apos;s second cutoff is approved, the page shows what each employee earned. Any <b>13th-month shortfall</b> is added to January&apos;s first cutoff by itself, untaxed. An overpayment isn&apos;t taken back. A leaver whose final pay comes after the payment gets the year&apos;s 13th month less the payment.
+          After December&apos;s second cutoff is approved, the tab shows what each employee earned. Any <b>13th-month shortfall</b> is added to January&apos;s first cutoff by itself, untaxed. An overpayment isn&apos;t taken back. A leaver whose final pay comes after the payment gets the year&apos;s 13th month less the payment.
         </p>
       </Section>
 
@@ -170,7 +170,7 @@ export default function RunACutoffPage() {
         <SpecialCases>
           <li>A first cutoff can&apos;t go back while its month&apos;s month-end cutoff is past Open, because the month-end cutoff uses its payslips. Send the month-end one back first.</li>
           <li>A December month-end cutoff can&apos;t go for review while an earlier cutoff of the year isn&apos;t approved. An approved cutoff can&apos;t go back while a later cutoff of the year is approved or locked.</li>
-          <li>A second cutoff can&apos;t go back once a remittance for its month is recorded. Correct it with an adjustment on a later cutoff (PAY-21).</li>
+          <li>A second cutoff can&apos;t go back once a remittance or BIR filing for its month is recorded. Correct it with an adjustment on a later cutoff (PAY-21).</li>
           <li>The 13th month waits for every earlier cutoff of the year to be approved. Once it&apos;s paid, December&apos;s first cutoff can&apos;t go back, and December&apos;s second can&apos;t once January&apos;s first cutoff is approved (PAY-8).</li>
           <li>A holiday added on a pay day, or a rest day change, flags the cutoff. Change its pay day before sending it for review.</li>
           <li>A gap since the last cutoff is warned about but allowed.</li>

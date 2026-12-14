@@ -82,7 +82,7 @@ export type DayTile = {
   label: string;
 };
 
-// The day strip on the cutoff pages (DES-10): each day of the cutoff, what kind
+// Each day of the cutoff, what kind
 // of day it is, and how many of `headcount` employees have attendance entered.
 export function dayTiles(
   days: ReturnType<typeof cutoffDays>["days"],

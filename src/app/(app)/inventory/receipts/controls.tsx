@@ -148,7 +148,7 @@ export function ReceiptList({ rows, changes, canChange, suppliers, supplierId, m
               </tbody>
             </table>
           </div>
-          {/* The item table's page footer (design/components.md › Paged tables), with the spend of every shown receipt. */}
+          {/* The item table's page footer (design/components.md › Tables), with the spend of every shown receipt. */}
           <div className="rounded-b-[7px] border-t border-hairline">
             <div className="grid items-center gap-x-4 px-5 text-sm max-md:gap-y-1 max-md:py-2 md:grid-cols-[1fr_auto_1fr]">
               <p className="text-slate tabular-nums">

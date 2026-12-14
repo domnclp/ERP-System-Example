@@ -21,7 +21,7 @@ begin
 end;
 $$;
 
-update public.admin_accounts set archived_at = null where email in ('admin-test@example.test', 'admin@example.com');
+update public.admin_accounts set archived_at = null where email in ('admin-test@example.test', 'super-admin-test@example.test');
 -- Liza (woman), Rosa (woman, not a solo parent), Ben (man). No holidays in
 -- 2031 yet, and Sundays off. Mar 1–15 is Open; Feb 16–28 is locked.
 insert into public.employees (id, employee_no, first_name, last_name, department_id, job_designation_id, hire_date, status, employment_type) values
@@ -56,7 +56,7 @@ insert into public.role_permissions (role_id, module, action) values
 update public.admin_accounts set role_id = '00000000-0000-4000-a000-0000000000fc' where email = 'admin-test@example.test';
 
 -- The Super Admin, who holds Payroll Approve, records the periods.
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select throws_ok(
   $$ insert into public.maternity_leave_periods (employee_id, starts_on, days, filed_on) values ('00000000-0000-4000-d000-000000000923', '2031-03-03', 105, '2031-02-20') $$,
   '23514', 'Maternity leave is for a woman. Set the sex to Female on the employee page.', 'refused for a man');
@@ -119,7 +119,7 @@ select is(
   49, 'a maternity day doesn''t break a run of special leave for women');
 
 -- Archiving the period archives its days.
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 update public.maternity_leave_periods set archived_at = now() where id = '00000000-0000-4000-e000-000000000921';
 reset role;
 select is(
@@ -131,7 +131,7 @@ select throws_ok(
 
 -- Her pay: the advance and the differential go on an open cutoff, and then
 -- the period can't change.
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 insert into public.maternity_leave_periods (id, employee_id, starts_on, days, filed_on)
   values ('00000000-0000-4000-e000-000000000922', '00000000-0000-4000-d000-000000000921', '2031-03-03', 60, '2031-02-20');
 select throws_ok(

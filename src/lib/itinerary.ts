@@ -159,15 +159,19 @@ export type Suggestion = { order: number[]; seconds: number };
  */
 export function readRoutesReply(reply: unknown, stopCount: number, finishAtLastStop: boolean): Suggestion | null {
   const route = (reply as { routes?: { optimizedIntermediateWaypointIndex?: unknown; duration?: unknown }[] } | null)?.routes?.[0];
-  if (!route) return null;
-  // Google writes a duration as seconds with an "s", like "1860s" or "1860.5s".
-  const match = typeof route.duration === "string" ? /^(\d+(?:\.\d+)?)s$/.exec(route.duration) : null;
-  if (!match) return null;
+  const seconds = route ? durationSeconds(route.duration) : null;
+  if (!route || seconds === null) return null;
   const middle = finishAtLastStop ? stopCount - 1 : stopCount;
   const given = route.optimizedIntermediateWaypointIndex;
   const order = given === undefined && middle < 2 ? Array.from({ length: middle }, (_, i) => i) : given;
   if (!Array.isArray(order) || order.length !== middle || !isPermutation(order)) return null;
-  return { order: finishAtLastStop ? [...order, middle] : order, seconds: Number(match[1]) };
+  return { order: finishAtLastStop ? [...order, middle] : order, seconds };
+}
+
+// Google writes a duration as seconds with an "s", like "1860s" or "1860.5s".
+function durationSeconds(duration: unknown): number | null {
+  const match = typeof duration === "string" ? /^(\d+(?:\.\d+)?)s$/.exec(duration) : null;
+  return match ? Number(match[1]) : null;
 }
 
 const isPermutation = (order: unknown[]) =>
@@ -190,7 +194,7 @@ export function formatDriveTime(seconds: number): string {
 export type RoutePin = { kind: "start" | "end" | "startEnd" | "stop"; placeId: string; number?: number };
 
 /**
- * ITIN-13. The pins, the place IDs the route runs through in order (empty under two), and the numbers of the stops with
+ * ITIN-13. The pins, the place IDs the route runs through in order (empty under two different places), and the numbers of the stops with
  * no place. Stops with no place get no pin and keep their numbers. With "Finish at the last stop" there is no End pin
  * and the route ends at the last stop that has a place.
  */
@@ -206,7 +210,8 @@ export function routeMap({ start, end, finishAtLastStop, stops }: SuggestInput) 
   const route = [first, ...placed.map((p) => p.placeId), last].filter(Boolean);
   return {
     pins,
-    route: route.length < 2 ? [] : route,
+    // A start and end at the same place with no stop placed yet is one point, not a route.
+    route: new Set(route).size < 2 ? [] : route,
     noPlace: stops.flatMap((placeId, i) => (isPlaceId(placeId) ? [] : [i + 1])),
   };
 }
@@ -216,4 +221,29 @@ export function noPlaceLine(numbers: number[]): string {
   if (!numbers.length) return "";
   if (numbers.length === 1) return `Stop ${numbers[0]} has no place, so it isn't on the map.`;
   return `Stops ${numbers.slice(0, -1).join(", ")} and ${numbers[numbers.length - 1]} have no place, so they aren't on the map.`;
+}
+
+// ITIN-13. The driving line. The same Routes `computeRoutes` as Suggest order, in the current order with no reorder, so it
+// bills as Compute Routes Essentials. This part builds the request and reads the reply; the Server Action only sends it.
+export const ROUTE_FAILED = "Google couldn't draw the route.";
+
+/** ITIN-13. The `computeRoutes` body for the place IDs a route runs through (`routeMap`'s `route`, at least two). */
+export function lineRequest(route: string[]) {
+  return {
+    origin: { placeId: route[0] },
+    destination: { placeId: route[route.length - 1] },
+    intermediates: route.slice(1, -1).map((placeId) => ({ placeId })),
+    travelMode: "DRIVE",
+  };
+}
+
+/** The `X-Goog-FieldMask` for the line: the encoded line and the total drive time. */
+export const LINE_FIELD_MASK = "routes.polyline.encodedPolyline,routes.duration";
+
+/** ITIN-13. The encoded line and the total drive time in seconds. Null when the reply has no route, no line or no usable duration. */
+export function readLineReply(reply: unknown): { line: string; seconds: number } | null {
+  const route = (reply as { routes?: { polyline?: { encodedPolyline?: unknown }; duration?: unknown }[] } | null)?.routes?.[0];
+  const line = route?.polyline?.encodedPolyline;
+  const seconds = route ? durationSeconds(route.duration) : null;
+  return typeof line === "string" && line && seconds !== null ? { line, seconds } : null;
 }

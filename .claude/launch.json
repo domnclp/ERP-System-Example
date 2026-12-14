@@ -42,6 +42,12 @@
         "3001"
       ],
       "port": 3001
+    },
+    {
+      "name": "learning",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8040", "--bind", "127.0.0.1", "--directory", "documentation/learning"],
+      "port": 8040
     }
   ]
 }

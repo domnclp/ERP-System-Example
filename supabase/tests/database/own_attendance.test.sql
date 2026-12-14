@@ -26,7 +26,7 @@ $$;
 update public.admin_accounts set archived_at = null, role_id = '00000000-0000-4000-a000-000000000003'
   where email = 'admin-test@example.test';
 update public.admin_accounts set employee_id = '00000000-0000-4000-d000-000000000008'
-  where email = 'admin@example.com';
+  where email = 'super-admin-test@example.test';
 insert into public.cutoffs (id, period_start, period_end, pay_day) values
   ('00000000-0000-4000-e000-000000000601', '2034-01-01', '2034-01-15', '2034-01-16');
 insert into public.attendance_days (employee_id, work_date, status, morning_in, morning_out, afternoon_in, afternoon_out)
@@ -48,7 +48,7 @@ create temp table days as select employee_id, work_date, id, updated_at from pub
   where work_date between '2034-01-01' and '2034-01-15';
 grant select on days to authenticated;
 
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 
 -- Their own days: the Super Admin is no exception.
 select throws_ok(
@@ -149,7 +149,7 @@ select throws_ok(
   'Users Edit cannot unlink an account from its employee');
 reset role;
 select set_config('request.jwt.claims', '', true);
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select lives_ok(
   $$ update public.admin_accounts set employee_id = null where email = 'assistant@example.test' $$,
   'the Super Admin unlinks an account');

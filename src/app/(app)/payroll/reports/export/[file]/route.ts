@@ -1,13 +1,12 @@
 import { renderToBuffer } from "@react-pdf/renderer";
+import { eprsCsv, plainAgencyCsv } from "@/lib/agency-files";
 import { toCsv } from "@/lib/csv";
 import { getCurrentAdmin } from "@/lib/auth";
 import { MONTHS, formatDate } from "@/lib/dates";
 import { CertificateDocument, RemittanceDocument } from "@/lib/pdf/reports";
-import { csvResponse, loadReportHeader, pdfResponse } from "../../../exports";
-import { isId } from "@/lib/forms";
+import { csvResponse, loadReportHeader, logDownload, pdfResponse } from "../../../exports";
 import { GOVERNMENT_LOAN_KINDS } from "@/lib/government-loans";
-import { loadFinalPayRecords } from "../../../payslips";
-import { loadCertificates, loadRemittances } from "../../report-data";
+import { loadCertificates, loadRemittances, loadWithholdingReturn } from "../../report-data";
 
 const AGENCY = {
   sss: { name: "SSS", id: "sss_no", idLabel: "SSS no.", employerNoLabel: "SSS employer no." },
@@ -20,8 +19,9 @@ const failed = () => new Response("Couldn't load the report. Try again.", { stat
 const fullName = (e: { last_name: string; first_name: string; middle_name: string | null }) =>
   `${e.last_name}, ${e.first_name}${e.middle_name ? ` ${e.middle_name}` : ""}`;
 
-// Report downloads (PAY-10): each agency's monthly list and the year's BIR
-// Certificate of Compensation (BIR 2316) figures, as CSV or PDF. Needs Payroll Export.
+// Report downloads (PAY-10): each agency's monthly list, the month's BIR 1601-C
+// figures and the year's BIR Certificate of Compensation (BIR 2316) figures, as
+// CSV or PDF. Needs Payroll Export.
 export async function GET(req: Request, ctx: RouteContext<"/payroll/reports/export/[file]">) {
   const { file } = await ctx.params;
   const me = await getCurrentAdmin();
@@ -33,15 +33,25 @@ export async function GET(req: Request, ctx: RouteContext<"/payroll/reports/expo
   const [base, ext] = file.split(".");
   if (ext !== "csv" && ext !== "pdf") return new Response("Not found", { status: 404 });
 
-  if (base in AGENCY) {
+  // <agency>-upload.csv: the month's agency upload file (PAY-22), logged as that agency's download.
+  const upload = base.endsWith("-upload");
+  const agencyKey = base.replace(/-upload$/, "");
+  if (Object.hasOwn(AGENCY, agencyKey) && (!upload || ext === "csv")) {
     const month = Number(query.get("month"));
     if (!Number.isInteger(month) || month < 1 || month > 12) return new Response("Choose a month.", { status: 400 });
-    const key = base as keyof typeof AGENCY;
+    const key = agencyKey as keyof typeof AGENCY;
     const a = AGENCY[key];
     const report = await loadRemittances(year, month).catch(() => null);
     if (!report) return failed();
     const { rows } = report;
     const name = `${key}-${year}-${String(month).padStart(2, "0")}.${ext}`;
+    const monthIso = `${year}-${String(month).padStart(2, "0")}-01`;
+    await logDownload(key, monthIso);
+
+    if (upload) {
+      const file = `${key}-upload-${year}-${String(month).padStart(2, "0")}-unconfirmed.csv`;
+      return key === "philhealth" ? csvResponse(eprsCsv(monthIso, rows), file, false) : csvResponse(plainAgencyCsv(key, monthIso, rows), file);
+    }
 
     if (ext === "pdf") {
       const loaded = await loadReportHeader();
@@ -68,7 +78,7 @@ export async function GET(req: Request, ctx: RouteContext<"/payroll/reports/expo
     }
 
     // Fields given explicitly so a month with nothing approved still downloads a header row, not a 0-byte file.
-    const fields = ["Employee no.", "Last name", "First name", "Middle name", `${a.name} number`, "Gross pay", "Employee share", "Paid by employer", "Employer share", ...(key === "sss" ? ["EC"] : []), "Total"];
+    const fields = ["Employee no.", "Last name", "First name", "Middle name", `${a.name} number`, "Gross pay", "Employee share", "Employer share", ...(key === "sss" ? ["EC"] : []), "Covered by employer", "Total"];
     const csv = toCsv({
       fields,
       data: rows.map((r) => ({
@@ -79,7 +89,7 @@ export async function GET(req: Request, ctx: RouteContext<"/payroll/reports/expo
         [`${a.name} number`]: r.employee[a.id] ?? "",
         "Gross pay": r.gross.toFixed(2),
         "Employee share": r.sent[key].employee.toFixed(2),
-        "Paid by employer": r.sent[key].paidByEmployer.toFixed(2),
+        "Covered by employer": r.sent[key].coveredByEmployer.toFixed(2),
         "Employer share": r.sent[key].employer.toFixed(2),
         ...(key === "sss" ? { EC: r.sent.sss.ec.toFixed(2) } : {}),
         Total: r.sent[key].total.toFixed(2),
@@ -88,27 +98,32 @@ export async function GET(req: Request, ctx: RouteContext<"/payroll/reports/expo
     return csvResponse(csv, name);
   }
 
+  // The month's Monthly withholding return (BIR 1601-C), items 14 to 36 as on its page (PAY-21).
+  if (base === "bir-1601c" && ext === "csv") {
+    const month = Number(query.get("month"));
+    if (!Number.isInteger(month) || month < 1 || month > 12) return new Response("Choose a month.", { status: 400 });
+    const report = await loadWithholdingReturn(year, month).catch(() => null);
+    if (!report) return failed();
+    const mm = String(month).padStart(2, "0");
+    await logDownload("bir_1601c", `${year}-${mm}-01`);
+    const csv = toCsv({
+      fields: ["Item", "Line on the form", "Amount", "Note"],
+      data: report.items.map((i) => ({ Item: i.no, "Line on the form": i.label, Amount: i.amount.toFixed(2), Note: i.fillIn ? "The accountant fills this in." : "" })),
+    });
+    return csvResponse(csv, `bir-1601c-${year}-${mm}.csv`);
+  }
+
   if (base === "bir-2316") {
     const report = await loadCertificates(year).catch(() => null);
     if (!report) return failed();
-    // ?employee=<id>: a leaver's own worksheet, dated on their final pay day that year (PAY-26).
-    const employee = query.get("employee");
-    if (employee !== null && (!isId(employee) || ext !== "pdf")) return new Response("Not found", { status: 404 });
-    const rows = employee ? report.rows.filter((r) => r.employee.id === employee) : report.rows;
-    const finalPay = employee
-      ? ((await loadFinalPayRecords()).paid.get(employee) ?? [])
-          .flatMap((f) => (f.period?.payMonth.startsWith(`${year}-`) ? [f.period] : []))
-          .sort((a, b) => a.payDay.localeCompare(b.payDay))
-          .at(-1)
-      : null;
-    if (employee && (!rows.length || !finalPay)) return new Response("No approved final pay for this employee that year.", { status: 404 });
+    // The worksheets check the figures; only the BIR 2316 forms count as the year's download (certificates/form).
+    const { rows } = report;
 
     if (ext === "pdf") {
       const loaded = await loadReportHeader();
       if (!loaded) return failed();
       const doc = CertificateDocument({
         year,
-        dated: finalPay ? formatDate(finalPay.payDay) : null,
         header: loaded.header,
         pages: rows.map((r) => ({
           ...r,
@@ -119,7 +134,7 @@ export async function GET(req: Request, ctx: RouteContext<"/payroll/reports/expo
           birthDate: r.employee.birth_date ? formatDate(r.employee.birth_date) : null,
         })),
       });
-      return pdfResponse(await renderToBuffer(doc), employee ? `bir-2316-${year}-${rows[0].employee.employee_no}.pdf` : `bir-2316-${year}.pdf`);
+      return pdfResponse(await renderToBuffer(doc), `bir-2316-${year}.pdf`);
     }
 
     const fields = ["Employee no.", "Last name", "First name", "Middle name", "TIN", "Statutory minimum wage per day", "Statutory minimum wage per month", "Pay earned", "Adjustments", "13th-month pay", "Non-taxable 13th month and benefits", "MWE statutory minimum wage", "MWE holiday pay", "MWE overtime pay", "MWE night shift differential", "SSS, PhilHealth, Pag-IBIG", "Taxable compensation", "Tax withheld", "Previous employer taxable compensation", "Previous employer tax withheld"];

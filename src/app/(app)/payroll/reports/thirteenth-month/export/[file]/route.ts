@@ -7,7 +7,7 @@ import { EMPLOYEE_STATUS_LABEL } from "@/lib/labels";
 import Decimal from "decimal.js";
 import { sum } from "@/lib/money";
 import { ThirteenthPayslipsDocument, ThirteenthRegisterDocument, type ThirteenthDoc } from "@/lib/pdf/documents";
-import { csvResponse, loadReportHeader, pdfResponse } from "../../../../exports";
+import { csvResponse, loadReportHeader, logDownload, pdfResponse } from "../../../../exports";
 import { loadThirteenthMonth } from "../../../../yearly-data";
 
 const failed = () => new Response("Couldn't load the report. Try again.", { status: 503 });
@@ -33,6 +33,8 @@ export async function GET(req: Request, ctx: RouteContext<"/payroll/reports/thir
   const rows = only ? report.rows.filter((r) => r.employee.id === only) : report.rows;
   if (only && !rows.length) return new Response("Not found", { status: 404 });
   const name = saveThirteenthAs(want, year);
+  // The year's files only: one employee's payslip isn't the year's download.
+  if (!only) await logDownload("thirteenth_month", `${year}-01-01`);
 
   if (want.kind === "register-csv") {
     // The columns follow the page (PAY-8): the estimate once it's owed or paid, the shortfall once December's second cutoff is approved.

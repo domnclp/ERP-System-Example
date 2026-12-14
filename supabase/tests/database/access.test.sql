@@ -56,7 +56,7 @@ select ok(public.has_permission('payroll', 'edit'), 'Admin can edit payroll');
 reset role;
 
 -- The Super Admin after the authenticator code.
-select pg_temp.act_as('admin@example.com', 'aal2');
+select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select is((select count(*) from public.roles), 17::bigint, 'Super Admin sees the 2 starter roles and the 15 for heads and office staff');
 select is(
   (select count(*) from public.role_permissions where role_id between '00000000-0000-4000-a000-000000000005' and '00000000-0000-4000-a000-000000000017'
@@ -69,7 +69,7 @@ select throws_ok(
 select lives_ok($$ update public.roles set archived_at = now() where name = 'Payroll Clerk' $$, 'Super Admin can archive a role');
 select lives_ok($$ update public.roles set archived_at = now() where name = 'Admin' $$, 'Super Admin can archive a role an admin holds');
 select throws_ok(
-  $$ update public.admin_accounts set archived_at = now() where email = 'admin@example.com';
+  $$ update public.admin_accounts set archived_at = now() where email = 'super-admin-test@example.test';
      set constraints all immediate $$,
   '42501', null, 'the last Super Admin cannot be archived');
 reset role;

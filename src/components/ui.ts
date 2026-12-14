@@ -59,9 +59,3 @@ export const menuItem = `${item} text-ink hover:bg-copy-2`;
 export const input =
   "h-12 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-placeholder hover:border-line-strong focus-visible:border-link focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link aria-[invalid=true]:border-danger";
 
-// A band of three figures (Remittances' Totals by agency): three columns with hairlines between them once the band is
-// 1024px wide (about a 1320px window), stacked rows with hairlines between them below
-// that. Measured on the band, not the window, so anything that takes width
-// from the page can't squeeze three columns together.
-export const bandRow =
-  "grid divide-y divide-hairline @min-[64rem]:grid-cols-3 @min-[64rem]:divide-x @min-[64rem]:divide-y-0 [&>*]:min-w-0 [&>*]:py-6 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 @min-[64rem]:[&>*]:px-8 @min-[64rem]:[&>*]:py-0 @min-[64rem]:[&>*:first-child]:pl-0 @min-[64rem]:[&>*:last-child]:pr-0";

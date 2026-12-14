@@ -123,6 +123,21 @@ export function EmployerForm({
         {signer("preparedBy", "Prepared by (Payroll Administrator)")}
       </Section>
       <Section
+        title="BIR 2316 signer"
+        hint="Printed under the employer's signature line on each Certificate of Compensation (BIR 2316). They still sign by hand."
+        narrow
+        edit={section("certificate")}
+        view={
+          <>
+            <Item label="Name">{v.signerName}</Item>
+            <Item label="Title">{v.signerTitle}</Item>
+          </>
+        }
+      >
+        {field("signerName", "Name", { maxLength: 100, placeholder: "As they sign" })}
+        {field("signerTitle", "Title", { maxLength: 100, placeholder: "Proprietress" })}
+      </Section>
+      <Section
         title="Office place"
         hint="Each new itinerary starts and ends here."
         narrow

@@ -128,15 +128,6 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
       {finalPay ? (
         <p className="mb-5 text-sm text-ink">
           {finalPay.text}
-          {/* The leaver's 2316, handed over with final pay (RR 11-2018 Sec. 2.83.1); the worksheet needs Payroll Export. */}
-          {finalPay.certificateYear && me.can("payroll", "export") ? (
-            <>
-              {" "}
-              <a href={`/payroll/reports/export/bir-2316.pdf?year=${finalPay.certificateYear}&employee=${e.id}`} download className="font-medium text-link hover:underline">
-                Certificate of Compensation (BIR 2316)
-              </a>
-            </>
-          ) : null}
         </p>
       ) : null}
       {soloWarning ? (
@@ -211,6 +202,7 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
               rates={rates.get(e.id) ?? []}
               canEdit={me.can("payroll", "edit") && !e.archived_at}
             />
+            {me.can("payroll", "export") ? <CertificatePanel employeeId={e.id} year={finalPay?.certificateYear ?? certificateYear(todayInManila())} /> : null}
             <PreviousEmployerPanel employeeId={e.id} hireDate={e.hire_date} canEdit={me.can("payroll", "edit") && !e.archived_at} />
             <CashAdvancePanel employee={{ id: e.id }} />
             <GovernmentLoansPanel employeeId={e.id} canEdit={me.can("payroll", "edit") && !e.archived_at} />
@@ -220,6 +212,28 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
         ) : null}
       </div>
     </>
+  );
+}
+
+// The 2316 being handed out: last year's until the end of February (due to
+// employees by January 31, to BIR by February 28), then this year's so far.
+// A leaver's is their final pay's year, dated on its pay day (PAY-26, RR 11-2018 Sec. 2.83.1).
+const certificateYear = (today: string) => String(Number(today.slice(0, 4)) - (today.slice(5, 7) < "03" ? 1 : 0));
+
+// Their own Certificate of Compensation (BIR 2316) on BIR's form, to reprint (PAY-21).
+function CertificatePanel({ employeeId, year }: { employeeId: string; year: string }) {
+  return (
+    <section aria-labelledby="certificate-title" className="py-5">
+      <h2 id="certificate-title" className="text-base font-bold text-ink">
+        Certificate of Compensation (BIR 2316) <span className="ml-1 text-xs font-normal text-slate tabular-nums">{year}</span>
+      </h2>
+      <p className="mt-1 text-sm text-slate">
+        On BIR&apos;s form, from their approved payslips.{" "}
+        <a href={`/payroll/reports/certificates/form?year=${year}&employee=${employeeId}`} download className="font-medium text-link hover:underline">
+          Download
+        </a>
+      </p>
+    </section>
   );
 }
 

@@ -44,7 +44,7 @@ insert into public.permission_grants (user_id, module, action, granted_by) value
 insert into public.admin_preferences (user_id, theme) values ('d0000000-0000-4000-a000-000000000001', 'dark');
 
 -- Only the Super Admin learns which archived accounts are in use.
-select pg_temp.act_as('admin@example.com');
+select pg_temp.act_as('super-admin-test@example.test');
 select ok(
   'd0000000-0000-4000-a000-000000000002' in (select public.archived_accounts_in_use())
     and 'd0000000-0000-4000-a000-000000000001' not in (select public.archived_accounts_in_use()),
@@ -58,7 +58,7 @@ delete from public.roles where id = 'd1000000-0000-4000-a000-000000000001';
 reset role;
 select is((select count(*) from public.roles where id = 'd1000000-0000-4000-a000-000000000001'), 1::bigint, 'an Admin cannot delete a role');
 
-select pg_temp.act_as('admin@example.com');
+select pg_temp.act_as('super-admin-test@example.test');
 insert into public.roles (id, name) values ('d1000000-0000-4000-a000-000000000003', 'Active unused role');
 select lives_ok($$ delete from public.roles where id = 'd1000000-0000-4000-a000-000000000003' $$, 'an unused role needs no archiving first');
 select is((select count(*) from public.roles where id = 'd1000000-0000-4000-a000-000000000003'), 0::bigint, 'the unused role is gone');
@@ -89,7 +89,7 @@ update public.admin_accounts set deleted_at = now(), email = 'deleted:x', role_i
 reset role;
 select is((select deleted_at from public.admin_accounts where user_id = 'd0000000-0000-4000-a000-000000000002'), null, 'an Admin cannot delete a used account');
 
-select pg_temp.act_as('admin@example.com');
+select pg_temp.act_as('super-admin-test@example.test');
 select throws_ok($$ update public.admin_accounts set deleted_at = now(), email = 'deleted:x', role_id = null
   where user_id = 'd0000000-0000-4000-a000-000000000003' $$, '42501', 'Archive the account before deleting it.', 'an active account is not marked deleted');
 select lives_ok($$ update public.admin_accounts set deleted_at = now(), email = 'deleted:x', role_id = null
@@ -106,7 +106,7 @@ reset role;
 select pg_temp.act_as('admin-test@example.test');
 delete from public.departments where id = 'd2000000-0000-4000-a000-000000000001';
 reset role;
-select pg_temp.act_as('admin@example.com');
+select pg_temp.act_as('super-admin-test@example.test');
 select is((select count(*) from public.departments where id = 'd2000000-0000-4000-a000-000000000001'), 1::bigint, 'an Admin without employees delete keeps it');
 delete from public.departments where id = 'd2000000-0000-4000-a000-000000000001';
 select is((select count(*) from public.departments where id = 'd2000000-0000-4000-a000-000000000001')
@@ -118,7 +118,7 @@ insert into public.departments (id, name) values ('d2000000-0000-4000-a000-00000
 insert into public.job_designations (id, department_id, name) values ('d3000000-0000-4000-a000-000000000001', 'd2000000-0000-4000-a000-000000000002', 'Used job');
 insert into public.employees (id, first_name, last_name, employment_type, archived_at, department_id, job_designation_id)
   values ('d4000000-0000-4000-a000-000000000001', 'Gone', 'Person', 'regular', now(), 'd2000000-0000-4000-a000-000000000002', 'd3000000-0000-4000-a000-000000000001');
-select pg_temp.act_as('admin@example.com');
+select pg_temp.act_as('super-admin-test@example.test');
 select throws_ok($$ delete from public.departments where id = 'd2000000-0000-4000-a000-000000000002' $$, '23503', null, 'a department an archived employee belongs to stays');
 
 -- Employees: only an archived one never used; their rates and details go too.
@@ -134,7 +134,7 @@ insert into public.government_loans (employee_id, kind, monthly_amount, first_mo
 select pg_temp.act_as('admin-test@example.test');
 select throws_ok($$ select public.delete_employee('d4000000-0000-4000-a000-000000000001') $$, '42501', null, 'an Admin without employees delete cannot delete an employee');
 reset role;
-select pg_temp.act_as('admin@example.com');
+select pg_temp.act_as('super-admin-test@example.test');
 select throws_ok($$ select public.delete_employee('d4000000-0000-4000-a000-000000000002') $$, '42501', 'Archive the employee before deleting them.', 'an active employee stays');
 select throws_ok($$ select public.delete_employee('d4000000-0000-4000-a000-000000000003') $$, '23503', null, 'a used archived employee stays');
 select lives_ok($$ select public.delete_employee('d4000000-0000-4000-a000-000000000001') $$, 'an unused archived employee is deleted');

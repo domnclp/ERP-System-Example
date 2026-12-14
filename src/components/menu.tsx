@@ -8,7 +8,7 @@ import { btnSecondary } from "./ui";
 // (documentation/design/components.md, Menus). Choosing an item, clicking outside or
 // Escape closes it. Items use `menuItem` from ./ui; a button marked data-step
 // keeps it open (ExportSteps).
-export function Menu({ label, icon, children }: { label: string; icon?: React.ReactNode; children: React.ReactNode }) {
+export function Menu({ label, icon, buttonClass, children }: { label: string; icon?: React.ReactNode; buttonClass?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -43,10 +43,10 @@ export function Menu({ label, icon, children }: { label: string; icon?: React.Re
         }
       }}
     >
-      <button ref={button} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={open ? list : undefined} className={btnSecondary}>
+      <button ref={button} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={open ? list : undefined} className={buttonClass ?? btnSecondary}>
         {icon}
         {label}
-        <NavArrowDown width={16} height={16} aria-hidden="true" className={`text-slate transition-transform ${open ? "rotate-180" : ""}`} />
+        <NavArrowDown width={16} height={16} aria-hidden="true" className={`${buttonClass ? "" : "text-slate"} transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
         <div

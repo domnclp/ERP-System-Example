@@ -23,7 +23,7 @@ select is((select waiting from public.waiting_requests('00000000-0000-4000-e000-
   where employee_id = '00000000-0000-4000-d000-000000000014'), 1, 'the field day''s overtime waits for a decision');
 
 select set_config('request.jwt.claims',
-  json_build_object('sub', (select id from auth.users where email = 'admin@example.com'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  json_build_object('sub', (select id from auth.users where email = 'super-admin-test@example.test'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
 create function pg_temp.approve(p_minutes integer) returns void language sql as $$
   select public.decide_day_overtime(id, '00000000-0000-4000-e000-000000000601', updated_at, 'approved', p_minutes, 'Long trip')
   from public.attendance_days where employee_id = '00000000-0000-4000-d000-000000000014' and work_date = '2031-05-05';

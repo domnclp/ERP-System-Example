@@ -6,7 +6,7 @@ create function pg_temp.act_as() returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object(
     'sub', (select a.user_id from public.admin_accounts a join public.roles r on a.role_id = r.id
-      where not r.is_super_admin and a.archived_at is null order by a.user_id limit 1),
+      where a.email = 'admin-test@example.test' and a.archived_at is null order by a.user_id limit 1),
     'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
 end;
@@ -44,7 +44,7 @@ select set_config('request.jwt.claims', '', true);
 insert into public.permission_grants (user_id, module, action)
   select a.user_id, 'inventory', act from public.admin_accounts a join public.roles r on a.role_id = r.id,
     unnest(array['view', 'create', 'edit']::public.app_action[]) act
-  where not r.is_super_admin and a.archived_at is null order by a.user_id limit 3;
+  where a.email = 'admin-test@example.test' and a.archived_at is null order by a.user_id limit 3;
 
 select pg_temp.act_as();
 select lives_ok($$insert into storage.objects (bucket_id, name, metadata) values
@@ -152,12 +152,12 @@ insert into public.inventory_suppliers (name) values ('Test Old Supplier');
 select pg_temp.act_as();
 select throws_ok($$select pg_temp.supplied('00000000-0000-4000-e1a0-000000000017', 'test old supplier', '00000000-0000-4000-e1a0-000000000007.jpg', null, null, null)$$,
   '23514', 'Enter the supplier''s address.', 'a saved supplier with no address needs one');
-select lives_ok($$select pg_temp.supplied('00000000-0000-4000-e1a0-000000000017', 'test old supplier', '00000000-0000-4000-e1a0-000000000007.jpg', 'Cainta', null, 'Ben')$$,
+select lives_ok($$select pg_temp.supplied('00000000-0000-4000-e1a0-000000000017', 'test old supplier', '00000000-0000-4000-e1a0-000000000007.jpg', 'Sample Town', null, 'Ben')$$,
   'a saved supplier gets its address from the receipt');
-select is((select address || ' ' || contact_person from public.inventory_suppliers where name = 'Test Old Supplier'), 'Cainta Ben', 'the address and contact person are filled in');
-select lives_ok($$select pg_temp.supplied('00000000-0000-4000-e1a0-000000000018', 'Test Old Supplier', '00000000-0000-4000-e1a0-000000000008.jpg', 'Taytay', '0918', 'Cora')$$,
+select is((select address || ' ' || contact_person from public.inventory_suppliers where name = 'Test Old Supplier'), 'Sample Town Ben', 'the address and contact person are filled in');
+select lives_ok($$select pg_temp.supplied('00000000-0000-4000-e1a0-000000000018', 'Test Old Supplier', '00000000-0000-4000-e1a0-000000000008.jpg', 'Other Town', '0918', 'Cora')$$,
   'a saved supplier with an address needs nothing more');
-select is((select address || ' ' || phone || ' ' || contact_person from public.inventory_suppliers where name = 'Test Old Supplier'), 'Cainta 0918 Ben',
+select is((select address || ' ' || phone || ' ' || contact_person from public.inventory_suppliers where name = 'Test Old Supplier'), 'Sample Town 0918 Ben',
   'only the empty phone is filled; the address and contact person stay');
 reset role;
 select throws_ok($$update public.inventory_suppliers set address = null where name = 'Test Old Supplier'$$,

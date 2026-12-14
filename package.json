@@ -19,7 +19,7 @@
     "db:year": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --silent=false --config scripts/year-data.config.mts scripts/year-data.ts",
     "time:clicks": "node --env-file=.env.local scripts/time-clicks.mjs",
     "check:payroll-menu": "node scripts/check-payroll-menu.mjs",
-    "skills:sync": "node scripts/sync-codex-skills.mjs"
+    "check:data-api": "node --env-file=.env.local scripts/check-data-api.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",
@@ -30,6 +30,7 @@
     "iconoir-react": "^7.12.2",
     "next": "16.4.6",
     "papaparse": "^5.7.0",
+    "pdf-lib": "^1.17.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",

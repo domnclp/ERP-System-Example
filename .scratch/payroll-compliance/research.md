@@ -1,6 +1,6 @@
 # Payroll compliance research: DOLE, BIR, SSS, PhilHealth, Pag-IBIG
 
-Merged on 2026-11-26 from two research files of 2026-11-14 (the DOLE and BIR check and the payroll compliance check) and the check of 2026-11-26 in [payroll-check.md](payroll-check.md). That check has the full rule-by-rule table with code locations. This file keeps the findings still open, and lists the fixed ones with the date they were fixed. The build plan is [plan.md](plan.md).
+Merged on 2026-11-26 from two research files of 2026-11-14 (the DOLE and BIR check and the payroll compliance check) and the check of 2026-11-26 in `payroll-check.md` (removed; in git at `1605e27`). That check has the full rule-by-rule table with code locations. This file keeps the findings still open, and lists the fixed ones with the date they were fixed. The build plan is [plan.md](plan.md).
 
 **This is research, not legal advice.** Anything marked open goes to the accountant or a labor lawyer before the code changes.
 

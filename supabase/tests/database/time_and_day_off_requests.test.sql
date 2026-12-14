@@ -52,7 +52,7 @@ select is((select array_agg(public.attendance_overtime_minutes(st, '06:00', '19:
   'a half day, an absence and a leave have no overtime');
 
 select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'aal', 'aal2',
-  'sub', (select id from auth.users where email = 'admin@example.com'))::text, true);
+  'sub', (select id from auth.users where email = 'super-admin-test@example.test'))::text, true);
 set local role authenticated;
 
 select lives_ok($$ select pg_temp.decide_time('late', 'waived', 'Road closure', '2031-02-02') $$,

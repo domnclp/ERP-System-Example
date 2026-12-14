@@ -42,18 +42,26 @@ src/
                               (Reports & Exports, whose export/[file]
                               route serves the agency lists and the
                               2316, ?employee= for a leaver's own,
-                              then remittances, certificates,
-                              thirteenth-month, whose
-                              export/[file] route serves the year's
-                              13th-month files named in lib/exports.ts;
-                              /payroll/downloads and /payroll/exports
-                              redirect there with a permanent 308 from
-                              next.config.ts)
+                              then remittances, year-end (the four
+                              year-end reports as tabs; data.ts loads
+                              them and their cards), and the year-end
+                              files: certificates/form (the 2316 on
+                              BIR's form), alphalist/export,
+                              annex-f (data.ts checks the 2316
+                              figures with lib/substituted-filing.ts;
+                              export/route.ts serves the PDF),
+                              thirteenth-month/export/[file] (the
+                              year's 13th-month files named in
+                              lib/exports.ts). /payroll/downloads and
+                              /payroll/exports redirect to Reports &
+                              Exports, and the four old year-end page
+                              addresses to their tabs, with a
+                              permanent 308 from next.config.ts)
       users/                  admins, roles, archived
       help/                   Help (SYS-11): the contents layout, parts.tsx (the shared Help
                               parts and HelpArticle, which checks the chapter's view
                               permission), and one static page per chapter/page
-  components/                 page-header, data-table, day-strip, department-tag, back-link, brand-mark, date-picker, menu, dialog, settings-section, payslip-sheet, time-field, ui.ts
+  components/                 page-header, data-table, department-tag, back-link, brand-mark, date-picker, menu, dialog, settings-section, payslip-sheet, time-field, ui.ts
   lib/
     payslip, payslip-sheet, payslip-peek, attendance, attendance-band, cutoffs, rates, yearly, money, gov-ids, dates, theme   pure logic (+ *.test.ts)
     cutoff-membership         who a cutoff is about: expected to attend (on a date, in a cutoff), an empty day, "passed", bale that wasn't rejected, who the Attendance page lists; the Attendance page, the sheet, Needs attention and payroll all ask here
@@ -66,7 +74,9 @@ src/
     forms, labels, access-labels, auth                                  shared helpers
     supabase/                 server, client, admin (secret key), proxy, env, database.types.ts
     pdf/documents.tsx         payslip and register PDFs (Noto Sans from pdf/fonts, traced into /payroll routes by next.config.ts); documents.test.ts reads their text back with unpdf
-    pdf/reports.tsx           the remittance contribution lists and BIR 2316 worksheets as PDF, with the documents' fonts and greys; reports.test.ts checks the 2316 sums
+    certificate-form          the BIR 2316's placements: one employee's figures and details as (position, text) on BIR's September 2021 form, positions measured once from its boxes
+    pdf/bir-2316.ts           writes placements onto BIR's own PDF (pdf/forms, traced into /payroll routes) with pdf-lib, the one PDF not made with @react-pdf/renderer; pdf-lib edits an existing PDF, which @react-pdf can't
+    pdf/reports.tsx           the remittance contribution lists, BIR 2316 worksheets and Annex F as PDF, with the documents' fonts and greys; reports.test.ts checks the 2316 sums
 supabase/
   migrations/                 schema, RLS, triggers, starter data (holidays, roles, defaults)
   tests/database/             pgTAP tests, one file per area

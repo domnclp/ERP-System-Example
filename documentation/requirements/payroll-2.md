@@ -17,7 +17,7 @@ Find a requirement by its ID: each has its own heading below.
 | PAY-19 | Payroll run | Built |
 | PAY-20 | Corrections and adjustments | Built |
 | PAY-21 | Government reports | Built |
-| PAY-22 | Employer share and upload formats | Employer share built; upload formats Open |
+| PAY-22 | Employer share and upload formats | Employer share built; upload files built 2026-12-11, unconfirmed; layouts Open |
 | PAY-23 | Year-end tax adjustment | Built 2026-11-11 |
 | PAY-24 | Minimum wage | Built 2026-11-09 |
 | PAY-25 | Employer | Built |
@@ -164,6 +164,7 @@ Find a requirement by its ID: each has its own heading below.
 **Status:** Built
 
 - The payroll run: a cutoff moves Open → In review (Payroll Edit) → Approved (Payroll Approve) → Locked (Payroll Approve).
+- A cutoff gives a payslip only to employees hired by its period end. An employee with no hire date counts as hired. An employee with attendance, bale or an adjustment entered on the cutoff still gets a payslip, so no pay is lost to a wrong hire date.
 - Going back needs a reason.
 - Approving saves every computed payslip and the cutoff status in one operation.
 - Later changes to rates, holidays or settings never alter those payslips.
@@ -198,22 +199,81 @@ Find a requirement by its ID: each has its own heading below.
 
 ### Remittance lists
 
-- Government reports under Payroll › Reports, from approved and locked payrolls only (a cutoff counts in its marked month, PAY-3): monthly SSS, PhilHealth and Pag-IBIG remittance lists with each employee's ID number, the employee share, the part of it paid by the employer, the employer share, EC (SSS only) and the total sent, flagging missing IDs, each downloadable as CSV with the same columns.
-- The employee share is what the agency bills: what the payslips took plus what pay couldn't cover (Contributions not taken), shown as **Paid by employer**, so each list's total is what the agency bills (2026-11-24).
+- Government reports under Payroll › Reports, from approved and locked payrolls only (a cutoff counts in its marked month, PAY-3): monthly SSS, PhilHealth and Pag-IBIG remittance lists with each employee's ID number, the employee share, the employer share, EC (SSS only), the part of the employee share covered by the employer, and the total sent, flagging missing IDs, each downloadable as CSV with the same columns.
+- The employee share is what the agency bills: what the payslips took plus what pay couldn't cover (Contributions not taken), shown as **Covered by employer**, so each list's total is what the agency bills (2026-11-24).
 - The SSS and Pag-IBIG lists, on the page and in their PDFs, add a **government loans** section (PAY-4, 2026-11-27): each employee's payments by loan kind for the month, what was taken (remitted with the contributions) and what wasn't (not paid by the company, to check against the agency's next billing), with totals. It reads saved payslips only, and a month with no loan payments has no section. The CSV is unchanged.
 
 ### Recorded remittances
 
 - **Recorded remittances:** once a month's second cutoff is approved, Payroll Edit records each agency's remittance on its tab of the Remittances report: the date paid (not before the month's last day, not in the future), the reference number (the SSS PRN, or the PhilHealth or Pag-IBIG receipt number; up to 40 characters) and an optional note (up to 300 characters).
 - There's no amount: a remittance is the list's total.
-- The tab then shows "Remitted <date> · <reference no>", the note, and who changed it last and when.
+- The tab then shows "Remitted <date>", and under it the note, who changed it last and when, and "Reference number: <reference no>".
 - A record can be changed, never removed or moved to another agency or month.
 - Once a month has a recorded remittance, its second cutoff can't be sent back: a correction is an adjustment on a later cutoff.
+- **BIR filing** (2026-12-11): a fourth tab, BIR, records the month's Monthly withholding return (BIR 1601-C) the same way, under the same rules and the same send-back block. Its dialog says "Date filed", and the tab says "Filed <date>". BIR's record is **filed**; an agency's is **remitted**.
+
+### Due dates
+
+- Each agency and BIR has one due-date rule (2026-12-11): day N (1 to 28) of the next month, or the last day of the next month. BIR's rule also has December's own day in January.
+- The rules start as SSS on the last day, PhilHealth on the 15th, Pag-IBIG on the 15th, and BIR on the 10th with December's on January 15. A date on a weekend or holiday isn't moved by itself.
+- Only the Super Admin changes the rules; Payroll View reads them; nothing is deleted. Moving one month's date for one agency was removed from the page (2026-12-12); a date moved before then still applies and shows "Moved from <date>".
+- Each tab of the Remittances report shows the month's due date and its status: nothing due before the month's second cutoff is approved, "Due <date>" (amber from 7 days before), "Late · was due <date>" once the date passes with nothing recorded, then "Remitted" or "Filed".
+- The top of Payroll shows one line for the most urgent month due within 7 days or late: the month holding the earliest such due date, with the agencies due in it. It needs Payroll View and goes away once that month is recorded (2026-12-11).
+
+### Monthly withholding return (BIR 1601-C)
+
+- **The BIR 1601-C tab** of Government remittances (2026-12-11; moved from its own page 2026-12-12) lists a month's Part II, items 14 to 36 of the January 2018 form, each with its number, BIR's label and the amount, for typing into eBIRForms or eFPS from top to bottom. A CSV with the same items needs Payroll Export, and its download is logged. There's no filled PDF: neither system takes a file.
+- It reads the saved payslips of the cutoffs marked that month (PAY-3) and splits pay as the Certificate of Compensation (BIR 2316) does. Each employee's month is their year's figures to the month less their year's figures to the month before, so the 12 months add up to the year's 2316 figures.
+- Item 14 is pay earned (gross less late and undertime), adjustments and the 13th month paid. Items 15 and 16 are a minimum wage earner's exempt pay by box; 17 the 13th month and other benefits up to ₱90,000 for the year; 18 de minimis (unused leave up to 12 days); 19 the employee's contributions; 20 the other non-taxable pay. Item 22 is taxable compensation and 25 the tax withheld.
+- The 13th month counts once paid: the 13th-month payment in December, or a leaver's at final pay in that month. The 13th month and other benefits over ₱90,000 are taxable in the month the year's total passes it.
+- Item 23 is the taxable compensation of employees, other than minimum wage earners, with no tax withheld so far that year (under the 0% bracket). To confirm with the accountant.
+- Adjustments (items 26, 28, 29) and penalties (32 to 34) show ₱0 in a box marked for the accountant to fill in; the totals after them (27, 30, 31, 35, 36) are worked out from those zeros.
+
+### Report cards
+
+- Each row on Reports & Exports (PAY-10) shows the name and status ("Due December 31, 2026", "Late · was due December 10, 2026", Remitted, Filed, Paid, Downloaded or Not approved yet), its figures, how many steps are done, the next step and its link. SSS, PhilHealth and Pag-IBIG show the employee share (with what was covered by employer) and the employer share (with SSS's EC), from saved payslips. BIR 1601-C and BIR 2316 show the tax withheld; 13th-month pay its total. Show more opens the numbered linked steps and View. A done step says who did it and when. A late row has a red border, and its next step is red.
+- A step ticks only from what the system sees; clicking it opens the page where the work is done. A download counts only once made after the cutoff it waits on was approved.
+- SSS, PhilHealth and Pag-IBIG: the month's second cutoff approved, every employee has the ID number, the list or upload file downloaded (PAY-22), the remittance recorded. Amounts: the month's employee share and employer share.
+- BIR 1601-C: the month's second cutoff approved, the figures downloaded, the filing recorded. Amount: the month's tax withheld. View opens the BIR 1601-C tab of Government remittances.
+- 13th-month pay: December 1–15 approved, the 13th-month payslips downloaded, paid by December 24 (PAY-8). Status "Paid" once paid.
+- BIR 2316: December 16–31 approved, every employee has a TIN, the BIR 2316 forms downloaded, due January 31. Status "Downloaded" once downloaded. Amount: the year's tax withheld.
+- Alphalist: December 16–31 approved, the DAT file downloaded, due January 31. Status "Downloaded" once downloaded. The TIN step counts employees with no TIN, and the Alphalist tab flags them.
+- Annex F (due February 28): December 16–31 approved, every qualified employee has a TIN, Annex F downloaded. Status "Downloaded" once downloaded. No amount. When the download is the next step, it says how many employees qualify (Payroll Export). The Annex F tab lists who doesn't, with the reason.
+
+### Substituted filing and Annex F
+
+- The system decides **substituted filing** for each employee and year (2026-12-11; RR 11-2018 Sec. 2.83.4). They qualify when all three hold:
+  - no previous employer's figures were entered for that year (PAY-23), even ₱0 ones;
+  - the year-end tax adjustment was made: on December 16–31, or on a leaver's final cutoff (PAY-26);
+  - tax due equals this employer's tax withheld for the year, to the centavo.
+- Anyone who doesn't qualify gets the first reason that fails, in that order.
+- Payroll › Reports › Year-end reports › Annex F (Payroll View) lists everyone paid that year with "Qualifies" or "Doesn't qualify" and the reason. Amounts and totals show for the qualified only, so they match the PDF.
+- **Annex F** is the certified list for the notary, as a PDF (Payroll Export; the download is logged). Each qualified employee has a row: name, TIN, amount of compensation (the 2316's gross compensation from this employer), tax due, and tax withheld and remitted. The totals follow, then the declaration under the penalties of perjury, a signature line and the notary's lines, all blank to fill in by hand.
+- A qualified employee missing a TIN is flagged on the page, on the card and in the PDF.
+
+### Alphalist (BIR 1604-C)
+
+- Payroll › Reports › Year-end reports › Alphalist lists the year's employees for the Annual information return (BIR 1604-C), from the same figures as the Certificate of Compensation (BIR 2316) (2026-12-11).
+- **Schedule 1** lists employees with tax; **Schedule 2** lists anyone who was a minimum wage earner at any point in the year, with the statutory minimum wage per day, month and year (× 312 days, the company's 26-day month).
+- With Payroll Export: the DAT file for BIR's Validation Module, named TIN + branch code + 12312026 + 1604C.DAT, and one CSV per schedule with the same columns and a totals row, to type in from. Each download is logged.
+- The DAT file needs the company's TIN with its branch code on the Employer page; without it, the page and the download say to add it. The CSVs download either way.
+- The fields follow RMC 25-2024 Annex A, BIR's latest published 1604-C layout: the v7.0 layout plus substituted filing (Y/N), the PERA tax credit (always ₱0) and Schedule 2's basic minimum wage. BIR doesn't publish the separator, quoting or line endings, so the file uses commas, text in double quotes and CRLF, and the region code is left blank. The page says "Check in BIR's Validation Module before sending".
+- December's withholding is split as the form asks: tax withheld before the year-end tax adjustment, withheld by it, and refunded by it. Everyone is listed as Filipino; regular employees as R, contractual and project-based as CP; a leaver's reason as R (retired), D (deceased) or T (any other), and NA for employees who didn't leave.
+- Substituted filing is Y when the employee had no previous employer that year, the year-end tax adjustment was made, and tax due equals tax withheld (RR 11-2018).
 
 ### Certificate of Compensation (BIR 2316)
 
 - Anyone with Payroll View sees it (2026-11-24); and the year's Certificate of Compensation (BIR 2316) figures per employee (pay earned, which is gross pay less late and undertime, adjustments / others, 13th month, contributions, taxable compensation, tax withheld) with a CSV.
 - Taxable compensation is the year's taxable pay with this employer (PAY-23): what each payslip taxed, plus the part of the 13th month and other benefits (unused leave past 12 days included) over ₱90,000, with a previous employer's figures in their own columns, so adjustments not ticked Taxable and a minimum wage earner's exempt pay stay out (2026-11-11).
+
+### The 2316 on BIR's form
+
+- **BIR 2316 forms (PDF)** (2026-12-11) fills each employee's 2316 onto BIR's own PDF, the September 2021 (ENCS) version, kept in the repo. One page per employee, sorted by last name. It needs Payroll Export, and it's the 2316 card's download.
+- Its figures are the worksheet's: the same loader and lines, so the form and the worksheet never disagree. The worksheets and the CSV stay as the check.
+- It fills the year, the period (from the hire date or January 1, to the separation date or December 31), Part I (TIN, name, registered address, birthday, contact number, the statutory minimum wage and the minimum wage earner box), Part II (the Employer's TIN with branch code, registered name, address, ZIP and Main employer), Part IV-A and Part IV-B. A TIN without a branch code prints the head office, 00000.
+- Boxes with nothing to say stay blank: a ₱0 detail line, a tax due not yet worked out, a missing TIN, a contact number that doesn't fit its 11 boxes. The summary totals print at ₱0. Part III (previous employer) and the PERA tax credit stay blank.
+- The signatures stay blank. The **BIR 2316 signer** (name and title, set by the Super Admin on the Employer page) is printed under the employer's line, and the employee's name under theirs.
+- Each employee's own form downloads from their employee page (Payroll Export): last year's until the end of February, then this year's so far. A leaver's is their final pay's year, with Date Signed on that pay day (PAY-26). One employee's form isn't logged as the year's download.
 
 ### Minimum wage earners on the 2316
 
@@ -226,15 +286,27 @@ Find a requirement by its ID: each has its own heading below.
 
 ### Leavers and pending confirmation
 
-- A leaver's own worksheet, dated on their final pay day, opens from their employee page (PAY-26).
+- A leaver's own 2316, on BIR's form and dated on their final pay day, opens from their employee page (PAY-26).
 - The contributions and rest-day premium choices wait for the bookkeeper's confirmation.
 
 ## PAY-22: Employer share and upload formats
 
-**Status:** Employer share built; upload formats Open
+**Status:** Employer share built; upload files built 2026-12-11, unconfirmed; layouts Open
 
 - The employer's share of SSS, PhilHealth and Pag-IBIG, and each agency's own upload format.
-- The employer share and EC are worked out from the contribution tables and saved with each payslip (PAY-4); the upload formats are still to come.
+- The employer share and EC are worked out from the contribution tables and saved with each payslip (PAY-4).
+
+### Upload files
+
+- Each agency's tab on Remittances has the month's **upload file** in its Export menu, beside the PDF and CSV lists, which stay as they are.
+- Each file is built from the same remittance figures as the lists (`remittanceFigures`). The employee share includes what was covered by employer.
+- **PhilHealth:** the EPRS upload CSV in the layout of PhilHealth's 2017 EPRS advisory, with no header row: PIN (12 digits, no dashes), monthly basic salary (the one PhilHealth was looked up on, or gross pay on payslips saved before v9), status, effectivity date and birth date, dates as MM/DD/YYYY. The status is S when the employee separated that month, NH when hired that month, NE when the month's gross pay is ₱0, and A otherwise. The effectivity date is the separation or hire date, or the month's first day for NE.
+- **SSS:** a plain CSV, to check against the contribution list My.SSS fills in.
+- **Pag-IBIG:** a plain CSV, until someone gets the eSRS template.
+- The plain CSV columns are: agency ID number, last name, first name, middle name, month, employee share, employer share, and EC (SSS only).
+- An employee with no agency ID number stays in the file with the number blank. That agency's card and Export menu say how many have none.
+- The files need Payroll Export. Each download is logged as that agency's download for the month (PAY-10), the same as the lists, so the card's download step ticks on either.
+- Each file's name ends in "unconfirmed", and its Export menu item says "Unconfirmed", until a real upload works and the layouts are confirmed (open question PAY-22).
 
 ## PAY-23: Year-end tax adjustment
 
@@ -295,7 +367,7 @@ Find a requirement by its ID: each has its own heading below.
 - Anyone with Payroll View sees it; only the Super Admin changes it.
 - The payslip PDF's signature names come from it, not from role names; an archived signatory drops off.
 - The name on top of the payslip and register PDFs is its business name (the registered name if there's none) (Super Admin).
-- The tax details are kept for the Certificate of Compensation (BIR 2316), which doesn't use them yet.
+- The BIR 2316 forms print the tax details, and the **BIR 2316 signer**'s name and title under the employer's signature line (2026-12-11).
 - It also holds the **Office place**, a Google place where each new itinerary starts and ends (ITIN-8). Only the Super Admin changes it.
 
 ## PAY-26: Final pay

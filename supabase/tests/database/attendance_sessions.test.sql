@@ -86,7 +86,7 @@ select is(pg_temp.short('2031-01-08'), '20/0', 'Ana, afternoon only in at 13:20:
 
 -- Turning down a worked-out half day (ticket 05): Absent only, and Undo puts the sessions back.
 select set_config('request.jwt.claims',
-  json_build_object('sub', (select id from auth.users where email = 'admin@example.com'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  json_build_object('sub', (select id from auth.users where email = 'super-admin-test@example.test'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select throws_ok(
   $$ select public.decide_day_request(d.id, '00000000-0000-4000-e000-000000000301', d.updated_at, 'rejected', 'present') from pg_temp.day('2031-01-07') d $$,
   '23514', null, 'a half day from the times can''t be turned down as Present');

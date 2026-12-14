@@ -7,7 +7,7 @@
 | Depends on | Nothing. 4.4 shares the maternity questions with item 2 |
 | Status | Needs grilling: `/grill-with-docs .scratch/payroll-compliance/04-leave-holidays-and-leavers.md` |
 
-From [research.md](research.md) 2.4 and 2.6 and [payroll-check.md](payroll-check.md) sections 1, 7 and 8.
+From [research.md](research.md) 2.4 and 2.6 and `payroll-check.md` (removed; in git at `1605e27`) sections 1, 7 and 8.
 
 **Settled, don't reopen** (Super Admin, 2026-11-26): the 30-minute overtime cut-off stays (PAY-11); the 2027 holidays are entered on the Holidays page before 2027 starts.
 

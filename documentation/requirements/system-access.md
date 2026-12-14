@@ -34,7 +34,7 @@ Find a requirement by its ID: each has its own heading below.
 | ACC-6 | Grants | Built |
 | ACC-7 | Starter roles | Built |
 | ACC-8 | Database enforcement | Built |
-| ACC-9 | Authenticator reset | Reset built |
+| ACC-9 | Authenticator reset | Reset built; second Super Admin chosen |
 | ACC-10 | Archiving accounts | Built |
 | ACC-11 | Idle sign-out | Deferred to Pro |
 | ACC-12 | Session length | Open |
@@ -46,7 +46,7 @@ Find a requirement by its ID: each has its own heading below.
 
 **Status:** Settled
 
-- A private internal web system for Example ERP (government procurement services, Calabarzon, Philippines), replacing manual Excel work.
+- A private internal web system for Example ERP (government procurement services, Philippines), replacing manual Excel work.
 
 ## SYS-2: Modules
 
@@ -199,11 +199,12 @@ Find a requirement by its ID: each has its own heading below.
 
 ## ACC-9: Authenticator reset
 
-**Status:** Reset built; second Super Admin not yet chosen
+**Status:** Reset built; second Super Admin chosen 2026-12-14, not yet added (security week ticket 02)
 
 - The Super Admin can reset an admin's authenticator (lost phone).
 - Reset reports success after Auth clears every factor.
 - Keep at least two Super Admins so access can always be recovered.
+- The second is the Recovery Super Admin: the business's infrastructure owner account, signed in only when the everyday Super Admin can't get in (2026-12-14).
 - If no Super Admin can sign in, the developer clears the authenticator with `scripts/reset-authenticator.mjs` (GO-LIVE.md).
 
 ## ACC-10: Archiving accounts

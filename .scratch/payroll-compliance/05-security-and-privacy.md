@@ -7,7 +7,7 @@
 | Depends on | Nothing. REC-4 (audit log scope) is deferred and gets decided here |
 | Status | Needs grilling: `/grill-with-docs .scratch/payroll-compliance/05-security-and-privacy.md` |
 
-From [research.md](research.md) 2.7 and 2.8 and [payroll-check.md](payroll-check.md) sections 6 and 8.
+From [research.md](research.md) 2.7 and 2.8 and `payroll-check.md` (removed; in git at `1605e27`) sections 6 and 8.
 
 **Settled, don't reopen** (Super Admin, 2026-11-26): Attendance View and Payroll View can read every employee's government IDs, home address and birth date through the `employees` policy (`20261125081627_attendance_module.sql:65-68`). Accepted, because only 3 or 4 people will hold these permissions. Two-step sign-in protects their accounts.
 

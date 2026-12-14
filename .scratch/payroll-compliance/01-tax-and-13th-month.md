@@ -7,7 +7,7 @@
 | Depends on | Nothing. Item 2 (drivers' extras) shares the PAY-7 question |
 | Status | Built 2026-11-26 (commits 47f4682, f804b49, 3bed07a, 9abc1e6) |
 
-From [research.md](research.md) 2.1 and 2.2 and [payroll-check.md](payroll-check.md) sections 2 and 3. Go-live is 2027-01-01 (Super Admin, 2026-11-26), so every rule here applies from the first real year, 2027.
+From [research.md](research.md) 2.1 and 2.2 and `payroll-check.md` (removed; in git at `1605e27`) sections 2 and 3. Go-live is 2027-01-01 (Super Admin, 2026-11-26), so every rule here applies from the first real year, 2027.
 
 ## 1.1 The ₱90,000 cap counts only the 13th month
 

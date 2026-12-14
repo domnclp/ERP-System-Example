@@ -6,7 +6,7 @@ create function pg_temp.act_as(p_super boolean) returns void language plpgsql as
 begin
   perform set_config('request.jwt.claims', json_build_object(
     'sub', (select a.user_id from public.admin_accounts a join public.roles r on a.role_id = r.id
-      where r.is_super_admin = p_super and a.archived_at is null order by a.user_id limit 1),
+      where (case when p_super then r.is_super_admin else a.email = 'admin-test@example.test' end) and a.archived_at is null limit 1),
     'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
 end;
@@ -32,7 +32,7 @@ select set_config('request.jwt.claims', '', true);
 insert into public.permission_grants (user_id, module, action)
   select a.user_id, 'inventory', act from public.admin_accounts a join public.roles r on a.role_id = r.id,
     unnest(array['view', 'create']::public.app_action[]) act
-  where not r.is_super_admin and a.archived_at is null order by a.user_id limit 2;
+  where a.email = 'admin-test@example.test' and a.archived_at is null order by a.user_id limit 2;
 
 select pg_temp.act_as(false);
 select lives_ok($$insert into public.inventory_items (category_id, name, unit)
@@ -61,7 +61,7 @@ select is((select name from public.inventory_items where id = current_setting('t
 select set_config('request.jwt.claims', '', true);
 insert into public.permission_grants (user_id, module, action)
   select a.user_id, 'inventory', 'edit' from public.admin_accounts a join public.roles r on a.role_id = r.id
-  where not r.is_super_admin and a.archived_at is null order by a.user_id limit 1;
+  where a.email = 'admin-test@example.test' and a.archived_at is null order by a.user_id limit 1;
 
 select pg_temp.act_as(false);
 select lives_ok($$update public.inventory_items set name = 'Test bolt M97' where id = current_setting('test.item')::uuid$$,

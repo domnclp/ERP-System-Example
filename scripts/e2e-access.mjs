@@ -8,14 +8,14 @@
 // Uses the local-only password shortcut, then computes authenticator codes
 // from the secret shown during setup, just like a phone app would.
 
-import { createHmac } from "node:crypto";
 import { chromium } from "playwright-core";
+import { totp } from "./totp.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000";
 const password = process.env.DEV_LOGIN_PASSWORD;
 if (!password) throw new Error("DEV_LOGIN_PASSWORD missing; run with --env-file=.env.local");
 
-const SUPER = "admin@example.com";
+const SUPER = "super-admin-test@example.test";
 const ADMIN = "admin-test@example.test";
 const secrets = {};
 let failures = 0;
@@ -27,19 +27,6 @@ const rowsLoaded = (page) => page.locator("tbody tr").nth(9).waitFor().then(() =
 function check(ok, label) {
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}`);
   if (!ok) failures += 1;
-}
-
-function totp(secret) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const bits = [...secret.replace(/=+$/, "").toUpperCase()]
-    .map((c) => alphabet.indexOf(c).toString(2).padStart(5, "0"))
-    .join("");
-  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeUInt32BE(Math.floor(Date.now() / 30000), 4);
-  const h = createHmac("sha1", key).update(counter).digest();
-  const o = h[19] & 15;
-  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, "0");
 }
 
 async function signIn(page, email) {

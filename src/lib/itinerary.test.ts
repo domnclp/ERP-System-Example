@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agendaDays, applyOrder, cleanMobile, dayHeading, directionsUrl, formatDriveTime, formatMobile, inListFilters, isEditable, isMobile, isPlaceId, itineraryWarnings, MAX_STOPS, moveItem, noPlaceLine, readRoutesReply, routeMap, routesRequest, STOP_LIMIT_MESSAGE, SUGGEST_NEEDS_END, SUGGEST_NEEDS_PLACES, SUGGEST_NEEDS_START, suggestProblem, type BusyItinerary } from "./itinerary";
+import { agendaDays, applyOrder, cleanMobile, dayHeading, directionsUrl, formatDriveTime, formatMobile, inListFilters, isEditable, isMobile, isPlaceId, itineraryWarnings, lineRequest, MAX_STOPS, moveItem, noPlaceLine, readLineReply, readRoutesReply, routeMap, routesRequest, STOP_LIMIT_MESSAGE, SUGGEST_NEEDS_END, SUGGEST_NEEDS_PLACES, SUGGEST_NEEDS_START, suggestProblem, type BusyItinerary } from "./itinerary";
 
 describe("mobile numbers (ITIN-4)", () => {
   it.each([
@@ -302,6 +302,7 @@ describe("route map (ITIN-13)", () => {
   it("has no route with fewer than two points", () => {
     expect(routeMap({ start: "", end: "", finishAtLastStop: true, stops: ["a", ""] }).route).toEqual([]);
     expect(routeMap({ start: "", end: "", finishAtLastStop: true, stops: [""] })).toEqual({ pins: [], route: [], noPlace: [1] });
+    expect(routeMap({ ...input, stops: ["", ""] }).route).toEqual([]);
   });
 
   it("names the stops with no place", () => {
@@ -309,5 +310,37 @@ describe("route map (ITIN-13)", () => {
     expect(noPlaceLine([2])).toBe("Stop 2 has no place, so it isn't on the map.");
     expect(noPlaceLine([2, 4])).toBe("Stops 2 and 4 have no place, so they aren't on the map.");
     expect(noPlaceLine([1, 2, 4])).toBe("Stops 1, 2 and 4 have no place, so they aren't on the map.");
+  });
+
+  it("asks for the line through the route in the current order, with no reorder", () => {
+    expect(lineRequest(routeMap({ ...input, stops: ["a", "", "c"] }).route)).toEqual({
+      origin: { placeId: "office" },
+      destination: { placeId: "office" },
+      intermediates: [{ placeId: "a" }, { placeId: "c" }],
+      travelMode: "DRIVE",
+    });
+  });
+
+  it("ends the line at the last stop with a place with Finish at the last stop", () => {
+    expect(lineRequest(routeMap({ ...input, end: "home", finishAtLastStop: true, stops: ["a", "b", ""] }).route)).toEqual({
+      origin: { placeId: "office" },
+      destination: { placeId: "b" },
+      intermediates: [{ placeId: "a" }],
+      travelMode: "DRIVE",
+    });
+  });
+
+  it("reads the line and the drive time", () => {
+    expect(readLineReply({ routes: [{ polyline: { encodedPolyline: "_p~iF~ps|U" }, duration: "5100s" }] })).toEqual({ line: "_p~iF~ps|U", seconds: 5100 });
+  });
+
+  it("gives nothing for a reply missing the route, the line or a usable duration", () => {
+    expect(readLineReply(null)).toBeNull();
+    expect(readLineReply({})).toBeNull();
+    expect(readLineReply({ routes: [] })).toBeNull();
+    expect(readLineReply({ routes: [{ duration: "60s" }] })).toBeNull();
+    expect(readLineReply({ routes: [{ polyline: { encodedPolyline: "" }, duration: "60s" }] })).toBeNull();
+    expect(readLineReply({ routes: [{ polyline: { encodedPolyline: "_p~iF" } }] })).toBeNull();
+    expect(readLineReply({ routes: [{ polyline: { encodedPolyline: "_p~iF" }, duration: "soon" }] })).toBeNull();
   });
 });

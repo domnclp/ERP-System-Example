@@ -19,7 +19,7 @@ const CHECK_PILLS = {
   attention: { label: "Needs a look", tone: "amber" },
 } as const;
 
-// The cutoff's attendance at a glance (the day strip is on the Dashboard, DES-10): one row per
+// The cutoff's attendance at a glance: one row per
 // employee, each opening the day-by-day sheet where it's entered and corrected.
 export async function AttendanceSection({
   cutoff,

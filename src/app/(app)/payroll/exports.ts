@@ -5,6 +5,7 @@ import { getCurrentAdmin } from "@/lib/auth";
 import type { CutoffInfo, PayslipDoc } from "@/lib/pdf/documents";
 import type { ReportHeader } from "@/lib/pdf/reports";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
 import { formatDateWithWeekday, formatLongPeriod, formatPeriod, formatStamp } from "@/lib/dates";
 import { LEAVE_LINES } from "@/lib/attendance";
 import { AGENCIES, contributionBasis, tableOn } from "@/lib/contributions";
@@ -171,8 +172,9 @@ export function payoutCsv(docs: PayslipDoc[], payDay: string) {
 }
 
 // Byte-order mark so Excel opens the CSV as UTF-8 (names with ñ stay readable).
-export function csvResponse(body: string, name: string) {
-  return new Response(`﻿${body}`, {
+// Left off a file made for an agency's upload, which may refuse it.
+export function csvResponse(body: string, name: string, bom = true) {
+  return new Response(bom ? `﻿${body}` : body, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${name}"`,
@@ -189,4 +191,13 @@ export function pdfResponse(bytes: Uint8Array | Buffer, name: string, inline = f
       "Cache-Control": "no-store",
     },
   });
+}
+
+// Logs a report download for the Reports & Exports steps (PAY-10), after the
+// route's Payroll Export check. A failed write never blocks the download.
+export async function logDownload(report: Database["public"]["Enums"]["report_kind"], period: string) {
+  try {
+    const supabase = await createClient();
+    await supabase.from("report_downloads").insert({ report, period });
+  } catch {}
 }

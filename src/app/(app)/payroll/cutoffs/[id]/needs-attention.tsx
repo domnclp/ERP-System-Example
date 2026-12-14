@@ -1,12 +1,11 @@
 ﻿import Link from "next/link";
-import { ArrowUpRight, NavArrowDown, WarningCircle } from "iconoir-react";
-import { nameLink } from "@/components/ui";
+import { ArrowUpRight, InfoCircle, NavArrowDown, WarningCircle, WarningTriangle } from "iconoir-react";
 import { formatMonthYear, formatPeriod } from "@/lib/dates";
 import { notTakenAdvice } from "@/lib/payslip";
 
 // What to clear before the cutoff moves on (deductions-and-totals ticket 13):
-// short lines under the workflow, each linked to where it's fixed, and nothing
-// at all when there's nothing to fix. Built from what the page already loads.
+// "To fix" rows link to where each is fixed; "Notices" have no link. Nothing at
+// all when there's nothing to show. Built from what the page already loads.
 export function NeedsAttention({
   cutoffId,
   warned,
@@ -31,63 +30,77 @@ export function NeedsAttention({
   /** "Juan Cruz's final pay is due by October 2." A notice only (PAY-26, LA 06-2020). */
   latePay: string[];
 }) {
-  const linkClass = `inline-flex items-center gap-1 ${nameLink}`;
-  const arrow = <ArrowUpRight width={14} height={14} aria-hidden="true" />;
-  const items = [
-    requestsWaiting ? (
-      <Link href={`/attendance/cutoffs/${cutoffId}`} className={linkClass}>
-        {requestsWaiting === 1 ? "1 request is waiting" : `${requestsWaiting} requests are waiting`}
-        {arrow}
-      </Link>
-    ) : null,
-    warned ? <a href="#register" className={linkClass}>{warned === 1 ? "1 payslip needs a look" : `${warned} payslips need a look`}{arrow}</a> : null,
-    attendance ? (
-      <Link href={`/attendance/cutoffs/${cutoffId}`} className={linkClass}>
-        {attendance === 1 ? "1 employee's attendance needs a look" : `${attendance} employees' attendance needs a look`}
-        {arrow}
-      </Link>
-    ) : null,
-    emptyDays ? (
-      <Link href={`/attendance/cutoffs/${cutoffId}`} className={linkClass}>
-        {emptyDays === 1 ? "1 working day has no attendance" : `${emptyDays} working days have no attendance`}
-        {arrow}
-      </Link>
-    ) : null,
+  const attendancePage = `/attendance/cutoffs/${cutoffId}`;
+  const fixes = [
+    requestsWaiting ? { href: attendancePage, label: requestsWaiting === 1 ? "1 request is waiting" : `${requestsWaiting} requests are waiting` } : null,
+    warned ? { href: "#register", label: warned === 1 ? "1 payslip needs a look" : `${warned} payslips need a look` } : null,
+    attendance ? {
+      href: attendancePage,
+      label: attendance === 1 ? "1 employee's attendance needs a look" : `${attendance} employees' attendance needs a look`,
+    } : null,
+    emptyDays ? { href: attendancePage, label: emptyDays === 1 ? "1 working day has no attendance" : `${emptyDays} working days have no attendance` } : null,
+    ...earlier.map((e) => ({ href: `/payroll/cutoffs/${e.id}`, label: `Approve ${formatPeriod(e.period_start, e.period_end)} first` })),
+  ].filter((f) => f !== null);
+  const notices = [
     missingMonthEnd ? `${formatMonthYear(missingMonthEnd)} has no second cutoff yet, so its PhilHealth and the rest of its SSS aren't taken` : null,
-    ...earlier.map((e) => (
-      <>
-        Approve <Link href={`/payroll/cutoffs/${e.id}`} className={linkClass}>{formatPeriod(e.period_start, e.period_end)}{arrow}</Link> first
-      </>
-    )),
     // Contributions the month owes that net pay couldn't cover, or that nobody
     // takes because they left before the month end (contribution-split ticket 03).
     ...notTaken.map((n) => `Contributions not taken for ${n.name}: ${n.amounts}. ${notTakenAdvice(n.maternityMonth)}`),
     ...latePay,
-  ].filter(Boolean);
-  if (!items.length) return null;
-  const n = items.length;
+  ].filter((n) => n !== null);
+  const n = fixes.length + notices.length;
+  if (!n) return null;
+  const counts = [
+    fixes.length ? `${fixes.length} to fix` : null,
+    notices.length === 1 ? "1 notice" : notices.length ? `${notices.length} notices` : null,
+  ].filter(Boolean).join(" · ");
 
-  // A closed one-line row at the card's foot; the list floats over the page when
-  // opened. While the cards scroll sideways (under 1024px) that would clip, so
-  // there the list opens in the card instead.
+  // An amber row at the card's foot; the list floats over the page when opened.
+  // While the cards scroll sideways (under 1024px) that would clip, so there the
+  // list opens in the card instead.
   return (
     <details className="group relative mt-auto">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-hairline px-3 py-2 text-sm font-medium text-notice-ink [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" className="h-1.5 w-1.5 flex-none rounded-full bg-amber-500" />
-        <span className="min-w-0 flex-1 truncate">
-          {n} {n === 1 ? "item needs" : "items need"} review before sending
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-md border border-notice-line bg-notice-bg px-3 py-2.5 text-notice-ink [&::-webkit-details-marker]:hidden">
+        <WarningTriangle width={18} height={18} aria-hidden="true" className="flex-none" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-medium">
+            {n} {n === 1 ? "item needs" : "items need"} review before sending
+          </span>
+          <span className="text-xs">{counts}</span>
         </span>
-        <NavArrowDown width={14} height={14} aria-hidden="true" className="flex-none text-slate transition-transform group-open:rotate-180" />
+        <NavArrowDown width={16} height={16} aria-hidden="true" className="flex-none transition-transform group-open:rotate-180" />
       </summary>
-      <ul aria-label="Needs attention" className="absolute top-full right-0 left-0 z-20 mt-1 flex @max-[64rem]:static min-w-72 flex-col gap-2 rounded-xl border border-hairline bg-surface p-4 text-sm text-ink shadow-lg">
-        {items.map((item, i) => (
-          <li key={i} className="flex gap-2">
-            <WarningCircle width={16} height={16} aria-hidden="true" className="mt-0.5 flex-none text-notice-ink" />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="absolute top-full right-0 left-0 z-20 mt-1 min-w-72 overflow-hidden rounded-lg border border-hairline bg-surface pb-1.5 text-sm text-ink shadow-float @max-[64rem]:static @max-[64rem]:shadow-none">
+        {fixes.length ? (
+          <>
+            <p className="px-3 pt-2.5 pb-1.5 text-xs font-medium text-slate">To fix</p>
+            <ul aria-label="To fix">
+              {fixes.map((f, i) => (
+                <li key={i} className="border-t border-rule">
+                  <Link href={f.href} className="flex items-start gap-2.5 px-3 py-2 hover:bg-copy-2">
+                    <WarningCircle width={16} height={16} aria-hidden="true" className="mt-0.5 flex-none text-notice-ink" />
+                    <span className="min-w-0 flex-1">{f.label}</span>
+                    <ArrowUpRight width={14} height={14} aria-hidden="true" className="mt-1 flex-none text-link" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {notices.length ? (
+          <>
+            <p className={`px-3 pt-2.5 pb-1.5 text-xs font-medium text-slate ${fixes.length ? "border-t border-rule" : ""}`}>Notices</p>
+            <ul aria-label="Notices">
+              {notices.map((text, i) => (
+                <li key={i} className="flex items-start gap-2.5 px-3 py-1.5">
+                  <InfoCircle width={16} height={16} aria-hidden="true" className="mt-0.5 flex-none text-slate" />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </div>
     </details>
   );
 }
-

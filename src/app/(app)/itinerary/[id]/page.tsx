@@ -5,6 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { GoogleMaps, GoogleMapsNote, PlaceView } from "@/components/google-place";
+import { RouteMap } from "@/components/route-map";
 import { btnOutline, card } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
 import { formatClock, formatLongDate, todayInManila } from "@/lib/dates";
@@ -46,6 +47,8 @@ async function ItineraryDetail({ params }: Pick<Props, "params">) {
   const archived = Boolean(itinerary.archived_at);
   // ITIN-11. Without the browser key, places are left out and the page says so.
   const mapsReady = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
+  // ITIN-13. The Route card shows only with the browser key and a Map ID, as RouteMap decides; without it there's no right column.
+  const routeReady = mapsReady && Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID);
   const editable = isEditable(itinerary.itinerary_date) && !archived && admin.can("itinerary", "edit");
   const names = itinerary.people.join(", ");
   const title = formatLongDate(itinerary.itinerary_date);
@@ -126,7 +129,8 @@ async function ItineraryDetail({ params }: Pick<Props, "params">) {
         actions={<>{archived ? <Status tone="grey">Archived</Status> : null}{actions}</>}
       />
       <GoogleMaps>
-      <div className="grid gap-6">
+      {/* ITIN-13. From lg the Route card sits in a sticky right column beside the day and the stops; below lg, between them. */}
+      <div className={`grid gap-6 ${routeReady ? "lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr]" : ""}`}>
         <section className={`${card} grid gap-5 p-5 sm:p-6`}>
           <h2 className="font-display text-xl font-extrabold text-heading">The day</h2>
           <dl className="grid gap-5 sm:grid-cols-3">
@@ -145,7 +149,11 @@ async function ItineraryDetail({ params }: Pick<Props, "params">) {
             </dl>
           ) : null}
         </section>
-        <section className="grid gap-4">
+        <RouteMap className="lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" route={{
+          start: itinerary.start_place_id ?? "", end: itinerary.end_place_id ?? "",
+          finishAtLastStop: itinerary.finish_at_last_stop, stops: itinerary.stopList.map((s) => s.place_id ?? ""),
+        }} />
+        <section className="grid content-start gap-4">
           <h2 className="font-display text-xl font-extrabold text-heading">Stops</h2>
           <ol className="grid gap-4">
             {itinerary.stopList.map((s) => (

@@ -3,32 +3,39 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle, Download } from "iconoir-react";
 import { BackLink } from "@/components/back-link";
-import { DataTable, type Column, type Row } from "@/components/data-table";
+import { Menu } from "@/components/menu";
 import { EmptyState, PageHeader } from "@/components/page-header";
-import { Status } from "@/components/status";
-import { bandRow, card, nameLink } from "@/components/ui";
+import { Status, StatusBadge } from "@/components/status";
+import { card, menuItem, td, th } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
-import { MONTHS, formatDayMonth, formatStamp, todayInManila } from "@/lib/dates";
+import { MONTHS, formatDate, formatDayMonth, formatStamp, pickMonth, todayInManila } from "@/lib/dates";
+import { REMITTANCE_AGENCIES, dueDate, dueStatus, type DueStatus } from "@/lib/due-dates";
 import { GOVERNMENT_LOAN_KINDS } from "@/lib/government-loans";
 import { formatPeso, sum } from "@/lib/money";
+import type { ReturnItem } from "@/lib/withholding-return";
 import { CONTRIBUTIONS, type ContributionKind } from "../../payslips";
-import { loadRecordedRemittances, loadRemittances } from "../report-data";
+import { MonthPicker } from "../month-picker";
+import { loadApprovedMonths, loadRecordedRemittances, loadRemittances, loadWithholdingReturn } from "../report-data";
+import { DueDateRules } from "./due-date-form";
+import { RemittanceList, type ListColumn, type ListRow } from "./controls";
 import { RecordRemittance } from "./remittance-form";
-import { YearSwitcher, reportYear } from "../year-switcher";
+import { FiguresBand, TabMark, tab } from "../report-tabs";
 
 export const metadata: Metadata = {
   title: "Government remittances · Example ERP",
 };
 
+const PATH = "/payroll/reports/remittances";
 
 export default function RemittancesPage({ searchParams }: PageProps<"/payroll/reports/remittances">) {
   return (
-    <>
+    // A centred column, as on Reports & Exports.
+    <div className="mx-auto w-full max-w-[68rem] min-w-0">
       <BackLink href="/payroll/reports">Reports & Exports</BackLink>
       <Suspense fallback={<div className={`${card} h-64`} />}>
         <Report searchParams={searchParams} />
       </Suspense>
-    </>
+    </div>
   );
 }
 
@@ -37,226 +44,349 @@ const ID_LABEL = { sss: "SSS no.", philhealth: "PhilHealth no.", pagibig: "Pag-I
 // Which of the three ID numbers an employee has no value for, by name.
 const missingIds = (e: Record<(typeof ID_NO)[ContributionKind], string | null>) =>
   (Object.keys(ID_NO) as ContributionKind[]).filter((k) => !e[ID_NO[k]]);
-// Month and agency tabs: slate text, the chosen one in ink over a navy underline, as on Reports & Exports.
-const tab = (on: boolean) =>
-  `-mb-px inline-flex h-10 items-center justify-center border-b-2 px-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-link ${on ? "border-navy-800 text-ink" : "border-transparent text-slate hover:border-copy-edge hover:text-ink"}`;
-const download = `inline-flex items-center gap-1 text-sm ${nameLink}`;
+const tabName = (key: string, label: string) => (key === "bir" ? "BIR 1601-C" : label);
+// Each agency's upload file (PAY-22).
+const UPLOAD_FILE = { sss: "SSS file (CSV)", philhealth: "EPRS upload file (CSV)", pagibig: "Pag-IBIG file (CSV)" } as const;
 
 async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/remittances">, "searchParams">) {
   // Sign-in first: it makes the page request-time, so the clock reads below are allowed.
   const me = await getCurrentAdmin();
   const query = await searchParams;
-  const year = reportYear(query);
-  const askedMonth = Number(typeof query.month === "string" ? query.month : NaN);
-  const month = Number.isInteger(askedMonth) && askedMonth >= 1 && askedMonth <= 12 ? askedMonth : Number(todayInManila().slice(5, 7));
-  const agency = CONTRIBUTIONS.find((c) => c.key === query.agency) ?? CONTRIBUTIONS[0];
-
   if (!me.can("payroll", "view")) {
     return <EmptyState title="You don't have access to Payroll">Ask the Super Admin if you need it.</EmptyState>;
   }
-  const [{ rows, cutoffs }, { recorded, secondCutoffApproved }] = await Promise.all([loadRemittances(year, month), loadRecordedRemittances(year, month)]);
-  const record = recorded[agency.key];
-  // Per ID, how many employees lack it: "SSS no. for 2 employees, Pag-IBIG MID for 1 employee".
-  const missing = (Object.keys(ID_NO) as ContributionKind[])
-    .map((k) => [k, rows.filter((r) => missingIds(r.employee).includes(k)).length] as const)
-    .filter(([, n]) => n)
-    .map(([k, n]) => `${ID_LABEL[k]} for ${n} ${n === 1 ? "employee" : "employees"}`);
-  const totals = (key: ContributionKind) => {
-    const sent = rows.map((r) => r.sent[key]);
-    return {
-      employee: sum(sent.map((x) => x.employee)),
-      paidByEmployer: sum(sent.map((x) => x.paidByEmployer)),
-      employer: sum(sent.map((x) => x.employer)),
-      ec: sum(sent.map((x) => x.ec)),
-      total: sum(sent.map((x) => x.total)),
-    };
-  };
+  const today = todayInManila();
+  const { first, latest } = await loadApprovedMonths();
+  if (!first || !latest) {
+    return (
+      <>
+        <PageHeader title="Government remittances" />
+        <EmptyState title="No approved payrolls yet">Remittances start once a cutoff is approved.</EmptyState>
+      </>
+    );
+  }
+  // Opens on the latest month with an approved cutoff; later months can't be picked.
+  const asked = pickMonth(query.month, `${latest}-01`).month;
+  const picked = asked > latest ? latest : asked;
+  const year = Number(picked.slice(0, 4));
+  const month = Number(picked.slice(5, 7));
+  const monthIso = `${picked}-01`;
+  const period = `${MONTHS[month - 1]} ${year}`;
+  const q = `year=${year}&month=${month}`;
+  // The tab: an agency, or BIR's filing.
+  const agencyTab = REMITTANCE_AGENCIES.find((a) => a.key === query.agency) ?? REMITTANCE_AGENCIES[0]!;
+  const bir = agencyTab.key === "bir";
+  const agency = CONTRIBUTIONS.find((c) => c.key === agencyTab.key) ?? CONTRIBUTIONS[0];
 
-  const columns: Column[] = [
-    { key: "name", label: "Employee", kind: "employee", link: "href", muted: "inactive", colour: "colour", status: "status", flag: "flag" },
-    { key: "idNo", label: ID_LABEL[agency.key], hide: "lg" },
-    { key: "employee", label: "Employee share", kind: "money", align: "right", total: true },
-    { key: "paidByEmployer", label: "Paid by employer", kind: "money", align: "right", total: true },
-    { key: "employer", label: "Employer share", kind: "money", align: "right", total: true },
-    ...(agency.key === "sss" ? [{ key: "ec", label: "EC", kind: "money", align: "right", total: true } satisfies Column] : []),
-    { key: "total", label: "Total", kind: "money", align: "right", total: true },
-    { key: "ids", label: "ID numbers", kind: "pill", filter: true, filterOnly: true, filterAll: "All ID states", pills: { complete: { label: "Complete", tone: "plain" }, missing: { label: "Missing", tone: "amber" } } },
+  const [{ rows }, { recorded, secondCutoffApproved, due }, withholding] = await Promise.all([
+    loadRemittances(year, month),
+    loadRecordedRemittances(year, month),
+    bir ? loadWithholdingReturn(year, month) : null,
+  ]);
+  const statusOf = (key: (typeof REMITTANCE_AGENCIES)[number]["key"]) => {
+    const rule = due[key];
+    return rule ? dueStatus({ due: dueDate(monthIso, rule.rule, rule.moved), today, approved: secondCutoffApproved, recorded: Boolean(recorded[key]) }) : "none";
+  };
+  const record = recorded[agencyTab.key];
+  const rule = due[agencyTab.key];
+  const dueOn = rule ? dueDate(monthIso, rule.rule, rule.moved) : null;
+  const status = statusOf(agencyTab.key);
+  const missingHere = rows.filter((r) => !r.employee[ID_NO[agency.key]]).length;
+  const total = (part: "employee" | "employer" | "ec" | "total") => sum(rows.map((r) => r.sent[agency.key][part]));
+  const figures: [string, string][] = [
+    ["Total to send", formatPeso(total("total"))],
+    ["Employee share", formatPeso(total("employee"))],
+    ["Employer share", formatPeso(total("employer"))],
+    ...(agency.key === "sss" ? [["EC", formatPeso(total("ec"))] as [string, string]] : []),
   ];
-  const data: Row[] = rows.map((r) => ({
+  // Where the BIR tab's return comes from, after who changed the filing.
+  const source = withholding
+    ? `Part II, from ${withholding.cutoffs} approved ${withholding.cutoffs === 1 ? "cutoff" : "cutoffs"} marked ${MONTHS[month - 1]}`
+    : null;
+
+  const head: ListColumn[] = [
+    { key: "name", label: "Employee" },
+    { key: "idNo", label: ID_LABEL[agency.key] },
+  ];
+  const columns: ListColumn[] = [
+    ...head,
+    { key: "employee", label: "Employee share", money: true },
+    { key: "employer", label: "Employer share", money: true },
+    ...(agency.key === "sss" ? [{ key: "ec", label: "EC", money: true }] : []),
+    // PAY-21: the employee share includes what pay couldn't cover, shown here.
+    { key: "coveredByEmployer", label: "Covered by employer", money: true },
+    { key: "total", label: "Total", money: true, strong: true },
+  ];
+  const data: ListRow[] = rows.map((r) => ({
     id: r.employee.id,
     href: `/employees/${r.employee.id}`,
     name: `${r.employee.last_name}, ${r.employee.first_name}`,
     no: r.employee.employee_no,
     flag: missingIds(r.employee).length ? `Missing ${new Intl.ListFormat("en").format(missingIds(r.employee).map((k) => ID_LABEL[k]))}` : null,
-    status: r.employee.status,
     inactive: r.employee.status !== "active",
-    idNo: r.employee[ID_NO[agency.key]] ?? "—",
+    idNo: r.employee[ID_NO[agency.key]] ?? "Missing",
     employee: r.sent[agency.key].employee.toFixed(2),
-    paidByEmployer: r.sent[agency.key].paidByEmployer.toFixed(2),
+    coveredByEmployer: r.sent[agency.key].coveredByEmployer.toFixed(2),
     employer: r.sent[agency.key].employer.toFixed(2),
     ec: r.sent[agency.key].ec.toFixed(2),
     total: r.sent[agency.key].total.toFixed(2),
-    ids: missingIds(r.employee).length ? "missing" : "complete",
   }));
   // This agency's government loan payments, one row per employee and kind (PAY-4).
-  const loanColumns: Column[] = [
-    { key: "name", label: "Employee", kind: "employee", link: "href", muted: "inactive", colour: "colour", status: "status", flag: "flag" },
-    { key: "idNo", label: ID_LABEL[agency.key], hide: "lg" },
+  const loanColumns: ListColumn[] = [
+    ...head,
     { key: "loan", label: "Loan" },
-    { key: "taken", label: "Taken", kind: "money", align: "right", total: true },
-    { key: "notTaken", label: "Not taken", kind: "money", align: "right", total: true },
+    { key: "taken", label: "Taken", money: true },
+    { key: "notTaken", label: "Not taken", money: true },
   ];
-  const loanData: Row[] = data.flatMap((d, i) =>
+  const loanData: ListRow[] = data.flatMap((d, i) =>
     rows[i]!.loans
       .filter((l) => GOVERNMENT_LOAN_KINDS[l.kind].agency === agency.key)
       .map((l) => ({ ...d, id: `${d.id}-${l.kind}`, loan: GOVERNMENT_LOAN_KINDS[l.kind].label, taken: l.taken.toFixed(2), notTaken: l.notTaken.toFixed(2) })),
   );
-  const q = `year=${year}&month=${month}`;
-
-  const period = `${MONTHS[month - 1]} ${year}`;
 
   return (
     <>
       <PageHeader
         title="Government remittances"
-        sub={`${period} · What's sent for ${cutoffs ? `${cutoffs} approved ${cutoffs === 1 ? "cutoff" : "cutoffs"}` : "approved cutoffs"} ending in ${MONTHS[month - 1]}: the employee's share, the employer's share and, for SSS, EC.`}
-        actions={<YearSwitcher path="/payroll/reports/remittances" year={year} keep={`&month=${month}&agency=${agency.key}`} />}
+        actions={
+          <>
+            {me.isSuperAdmin ? <DueDateRules month={monthIso} rules={Object.fromEntries(Object.entries(due).map(([k, d]) => [k, d.rule]))} /> : null}
+            <MonthPicker
+              path={PATH}
+              current={picked}
+              latest={latest}
+              firstYear={Number(first.slice(0, 4))}
+              keep={`&agency=${agencyTab.key}`}
+              note="Months open once a cutoff in them is approved."
+            />
+          </>
+        }
       />
-      <nav aria-label="Month" className="mb-8 grid grid-cols-6 gap-x-1 border-b border-hairline sm:grid-cols-12">
-        {MONTHS.map((m, i) => (
-          <Link
-            key={m}
-            href={`/payroll/reports/remittances?year=${year}&month=${i + 1}&agency=${agency.key}`}
-            aria-current={i + 1 === month ? "page" : undefined}
-            className={tab(i + 1 === month)}
-          >
-            {m === "September" ? "Sept" : m.slice(0, 3)}
-          </Link>
-        ))}
+      <nav aria-label="Agency" className="mb-6 flex flex-wrap gap-x-1.5 border-b border-hairline">
+        {REMITTANCE_AGENCIES.map((a) => {
+          const s = statusOf(a.key);
+          return (
+            <Link key={a.key} href={`${PATH}?month=${picked}&agency=${a.key}`} aria-current={a.key === agencyTab.key ? "page" : undefined} className={tab(a.key === agencyTab.key)}>
+              {tabName(a.key, a.label)}
+              <TabMark state={s} done={a.key === "bir" ? "filed" : "remitted"} />
+            </Link>
+          );
+        })}
       </nav>
+
       {rows.length ? (
         <>
-          <section aria-labelledby="overview" className="@container">
-            <SectionHead id="overview" title="Totals by agency" sub={`What each agency receives for ${period}.`} />
-            <div className={`${bandRow} border-y border-hairline py-6 tabular-nums`}>
-              {CONTRIBUTIONS.map(({ key, label }) => {
-                const t = totals(key);
-                return (
-                  <div key={key} className="flex flex-col items-start gap-3">
-                    <dl>
-                      <dt className="text-sm font-medium text-ink">{label}</dt>
-                      <dd className="mt-1 text-3xl font-semibold tracking-tight text-entered">{formatPeso(t.total)}</dd>
-                      <dd className="mt-1.5 text-xs text-slate">
-                        {formatPeso(t.employee)} employee · {formatPeso(t.employer)} employer
-                        {key === "sss" ? ` · ${formatPeso(t.ec)} EC` : ""}
-                      </dd>
-                    </dl>
-                    {me.can("payroll", "export") ? (
-                      <span className="flex items-center gap-4">
-                        {(["pdf", "csv"] as const).map((ext) => (
-                          <a key={ext} href={`/payroll/reports/export/${key}.${ext}?${q}`} download aria-label={`${label}, ${period}, ${ext.toUpperCase()}`} className={download}>
-                            <Download width={14} height={14} aria-hidden="true" />
-                            {ext.toUpperCase()}
-                          </a>
-                        ))}
-                      </span>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-            {missing.length ? (
-              <p className="mt-3 text-sm text-notice-ink">
-                Missing ID numbers: {missing.join(", ")}. Add them on each employee&apos;s page.
-              </p>
-            ) : null}
-          </section>
-          <section aria-labelledby="register" className="mt-10">
-            <SectionHead id="register" title="Employee contributions" sub={`Each employee's ${agency.label} contribution for ${period}.`} />
-            <nav aria-label="Agency" className="mb-3 flex gap-6 border-b border-hairline">
-              {CONTRIBUTIONS.map((c) => (
-                <Link
-                  key={c.key}
-                  href={`/payroll/reports/remittances?${q}&agency=${c.key}`}
-                  aria-current={c.key === agency.key ? "page" : undefined}
-                  className={tab(c.key === agency.key)}
-                >
-                  {c.label}
-                </Link>
-              ))}
-            </nav>
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-              {record ? (
-                <div className="text-sm">
-                  <Status tone="green" icon={CheckCircle}>Remitted {formatDayMonth(record.paidOn)} · {record.referenceNo}</Status>
-                  {record.note ? <p className="mt-1 text-ink">{record.note}</p> : null}
-                  <p className="mt-1 text-xs text-slate">Changed by {record.changedBy}, {formatStamp(record.changedAt)}</p>
-                </div>
-              ) : (
-                <p className="text-sm text-slate">
-                  {secondCutoffApproved ? `${agency.label} for ${period} isn't recorded as remitted yet.` : `Record the remittance once ${MONTHS[month - 1]}'s second cutoff is approved.`}
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+            <div>
+              <h2 className="font-display text-[1.75rem] leading-tight font-extrabold tracking-tight text-heading">
+                {bir ? "BIR 1601-C" : agency.label}
+              </h2>
+              {!record && (status === "none" || !dueOn) ? (
+                <p className="mt-1 text-sm text-slate">
+                  Record the {bir ? "filing" : "remittance"} once {MONTHS[month - 1]}&apos;s second cutoff is approved.
                 </p>
-              )}
-              {secondCutoffApproved && me.can("payroll", "edit") ? (
-                <RecordRemittance
-                  key={`${year}-${month}-${agency.key}`}
-                  agency={agency.key}
-                  agencyLabel={agency.label}
-                  month={`${year}-${String(month).padStart(2, "0")}-01`}
-                  period={period}
-                  today={todayInManila()}
-                  saved={record}
-                />
+              ) : null}
+              {record || source ? (
+                <p className="mt-1 text-xs text-slate">
+                  {record?.note ? <span className="text-ink">{record.note} · </span> : null}
+                  {record ? `Changed by ${record.changedBy}, ${formatStamp(record.changedAt)} · Reference number: ${record.referenceNo}` : null}
+                  {record && source ? " · " : null}
+                  {source}
+                </p>
               ) : null}
             </div>
-            <DataTable
-              columns={columns}
-              rows={data}
-              rowKey="id"
-              searchKeys={["name", "no", "idNo"]}
-              searchLabel="Search name or ID number"
-              noun={["employee", "employees"]}
-              caption={`${agency.label} remittances ${period}`}
-              view={`${agency.label} register`}
-            />
-          </section>
-          {loanData.length ? (
-            <section aria-labelledby="loans" className="mt-10">
-              <SectionHead
-                id="loans"
-                title="Government loans"
-                sub={`Each employee's ${agency.label} loan payments for ${period}. Remit what was taken with the contributions; check what wasn't against the agency's next billing.`}
-              />
-              <DataTable
-                columns={loanColumns}
-                rows={loanData}
-                rowKey="id"
-                searchKeys={["name", "no", "idNo", "loan"]}
-                searchLabel="Search name, ID number or loan"
-                noun={["loan payment", "loan payments"]}
-                caption={`${agency.label} loan payments ${period}`}
-                view={`${agency.label} loans`}
-              />
-            </section>
-          ) : null}
+            <div className="flex flex-col items-end gap-2">
+              <div className="flex items-start gap-2">
+                {me.can("payroll", "export") ? (
+                  <Menu label="Export" icon={<Download width={16} height={16} aria-hidden="true" />}>
+                    {bir ? (
+                      <a href={`/payroll/reports/export/bir-1601c.csv?${q}`} download className={menuItem}>Figures (CSV)</a>
+                    ) : (
+                      <>
+                        {(["pdf", "csv"] as const).map((ext) => (
+                          <a key={ext} href={`/payroll/reports/export/${agency.key}.${ext}?${q}`} download className={menuItem}>
+                            {agency.label} list ({ext.toUpperCase()})
+                          </a>
+                        ))}
+                        {/* The upload file (PAY-22), unconfirmed until a real upload works. */}
+                        <a href={`/payroll/reports/export/${agency.key}-upload.csv?${q}`} download className={menuItem}>
+                          {UPLOAD_FILE[agency.key]}
+                          <Status tone="amber" className="ml-auto">Unconfirmed</Status>
+                        </a>
+                        <p className="max-w-72 px-2.5 pb-2 text-xs text-slate">
+                          No upload with it has worked yet, so check it first.
+                          {missingHere ? (
+                            <span className="mt-1 block text-notice-ink">
+                              {missingHere} {missingHere === 1 ? "employee has" : "employees have"} no {ID_LABEL[agency.key]}, so it&apos;s blank in the file.
+                            </span>
+                          ) : null}
+                        </p>
+                      </>
+                    )}
+                  </Menu>
+                ) : null}
+                {secondCutoffApproved && me.can("payroll", "edit") ? (
+                  <RecordRemittance
+                    key={`${monthIso}-${agencyTab.key}`}
+                    agency={agencyTab.key}
+                    agencyLabel={bir ? "Monthly withholding return (BIR 1601-C)" : agencyTab.label}
+                    month={monthIso}
+                    period={period}
+                    today={today}
+                    saved={record}
+                  />
+                ) : null}
+              </div>
+              <DueBadge status={status} record={record} bir={bir} dueOn={dueOn} movedFrom={rule?.moved ? dueDate(monthIso, rule.rule) : null} />
+            </div>
+          </div>
+
+          {withholding ? (
+            <WithholdingReturn items={withholding.items} period={period} />
+          ) : (
+            <>
+              <FiguresBand figures={figures} />
+              <div className="mt-5">
+                <RemittanceList
+                  title="Employees"
+                  sub={`Each employee's ${agency.label} share for ${period}.`}
+                  columns={columns}
+                  rows={data}
+                  noun={["employee", "employees"]}
+                  caption={`${agency.label} remittances ${period}`}
+                  searchKeys={["name", "no", "idNo"]}
+                  searchLabel={`Search name or ${ID_LABEL[agency.key]}`}
+                />
+              </div>
+              {loanData.length ? (
+                <div className="mt-8">
+                  <RemittanceList
+                    minor
+                    title={`${agency.label} loans`}
+                    sub={`Remit what was taken with the contributions. Check what wasn't against ${agency.label}'s next billing.`}
+                    columns={loanColumns}
+                    rows={loanData}
+                    noun={["loan payment", "loan payments"]}
+                    caption={`${agency.label} loan payments ${period}`}
+                  />
+                </div>
+              ) : null}
+            </>
+          )}
         </>
       ) : (
-        <EmptyState title={`No approved payrolls end in ${period}`}>
-          Only approved cutoffs are counted.
-        </EmptyState>
+        <EmptyState title={`No approved payrolls end in ${period}`}>Only approved cutoffs are counted.</EmptyState>
       )}
     </>
   );
 }
 
-// A section's Playfair heading and slate line.
-function SectionHead({ id, title, sub }: { id: string; title: string; sub: string }) {
+// The agency header's due badge (PAY-21): grey due, amber soon, red late, green once recorded.
+function DueBadge(props: { status: DueStatus | "none"; record: { paidOn: string } | undefined; bir: boolean; dueOn: string | null; movedFrom: string | null }) {
+  if (props.record) {
+    return (
+      <StatusBadge tone="green" icon={CheckCircle}>
+        {props.bir ? "Filed" : "Remitted"} {formatDayMonth(props.record.paidOn)}
+      </StatusBadge>
+    );
+  }
+  if (props.status === "none" || !props.dueOn) return null;
   return (
-    <div className="mb-4">
-      <h2 id={id} className="font-display text-2xl font-bold tracking-tight text-heading">
-        {title}
-      </h2>
-      <p className="mt-0.5 text-sm text-slate">{sub}</p>
+    <span className="inline-flex items-center gap-2">
+      {props.movedFrom ? <span className="text-xs text-slate">Moved from {formatDayMonth(props.movedFrom)}</span> : null}
+      <StatusBadge tone={props.status === "late" ? "red" : props.status === "soon" ? "amber" : "grey"}>
+        {props.status === "late" ? "Late · was due" : "Due"} {formatDate(props.dueOn)}
+      </StatusBadge>
+    </span>
+  );
+}
+
+// The BIR tab's return (PAY-21): Part II, items 14 to 36, in three parts to type
+// into eBIRForms or eFPS from top to bottom.
+const PARTS = [
+  { title: "Compensation", from: 14, to: 24 },
+  { title: "Tax", from: 25, to: 31 },
+  { title: "Penalties", from: 32, to: 36 },
+] as const;
+// The figures band follows the form's sum: 14 − 21 = 22 → 25.
+const SUM = [
+  { op: null, label: "Compensation", no: 14 },
+  { op: "−", label: "Non-taxable", no: 21 },
+  { op: "=", label: "Taxable", no: 22 },
+  { op: "→", label: "Tax withheld", no: 25 },
+] as const;
+// A dashed box marks an amount the accountant fills in.
+const fillInBox = "rounded-sm border border-dashed border-leave-ink";
+
+function WithholdingReturn({ items, period }: { items: ReturnItem[]; period: string }) {
+  const amount = (no: number) => formatPeso(items.find((i) => i.no === no)!.amount);
+  const part = (p: (typeof PARTS)[number]) => (
+    <div className={`${card} overflow-x-auto`}>
+      <table className="w-full text-sm">
+        <caption className="px-5 pt-4 pb-2 text-left text-base font-semibold text-ink">
+          {p.title} <span className="font-normal text-slate">· Items {p.from} to {p.to}</span>
+          <span className="sr-only"> of the BIR 1601-C for {period}</span>
+        </caption>
+        <thead className="border-b border-hairline">
+          <tr>
+            <th scope="col" className={`${th} w-16`}>Item</th>
+            <th scope="col" className={th}>Line on the form</th>
+            <th scope="col" className={`${th} text-right`}>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items
+            .filter((i) => i.no >= p.from && i.no <= p.to)
+            .map((i) => {
+              const total = i.label.startsWith("Total");
+              return (
+                <tr key={i.no} className="border-b border-rule last:border-b-0">
+                  <td className={`${td} text-slate tabular-nums`}>{i.no}</td>
+                  <th scope="row" className={`${td} text-left text-ink ${total ? "font-semibold" : "font-normal"}`}>{i.label}</th>
+                  <td className={`${td} text-right whitespace-nowrap tabular-nums ${total ? "font-semibold text-entered" : "text-ink"}`}>
+                    {i.fillIn ? (
+                      <span className={`${fillInBox} px-2 py-0.5`}>
+                        {formatPeso(i.amount)}
+                        <span className="sr-only">, the accountant fills this in</span>
+                      </span>
+                    ) : (
+                      formatPeso(i.amount)
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+        </tbody>
+      </table>
     </div>
+  );
+  return (
+    <>
+      <dl className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-3 border-y border-hairline py-2.5 tabular-nums">
+        {SUM.map((f) => (
+          // The sign is a pseudo-element: a <dl>'s <div> may hold only <dt> and <dd>.
+          <div
+            key={f.no}
+            data-op={f.op ?? undefined}
+            className="grid grid-flow-col grid-rows-[auto_auto] items-end gap-x-5 data-op:before:row-span-2 data-op:before:pb-0.5 data-op:before:text-xl data-op:before:text-slate data-op:before:content-[attr(data-op)]"
+          >
+            <dt className="text-[0.8125rem] text-slate">{f.label} · {f.no}</dt>
+            <dd className={`font-semibold tracking-tight ${f.no === 25 ? "text-[1.75rem] text-entered" : "text-[1.375rem] text-ink"}`}>{amount(f.no)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 flex items-center gap-2 text-sm text-slate">
+        <span aria-hidden="true" className={`${fillInBox} h-3.5 w-6 shrink-0`} />
+        A dashed box is for the accountant to fill in. Type each part into eBIRForms or eFPS from top to bottom.
+      </p>
+      <div className="mt-5 space-y-5">
+        {part(PARTS[0])}
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          {part(PARTS[1])}
+          {part(PARTS[2])}
+        </div>
+      </div>
+      <p className="mt-3 text-sm text-slate">Item 23 counts employees, other than minimum wage earners, with no tax withheld so far this year.</p>
+    </>
   );
 }

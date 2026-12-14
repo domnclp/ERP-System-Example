@@ -51,7 +51,7 @@ select throws_ok(
   '23505', null, 'only one active rate per employee per date');
 select throws_ok(
   $$ insert into public.employee_rates (employee_id, daily_rate, effective_date, created_by)
-     values ('00000000-0000-4000-d000-000000000008', 650, '2030-02-01', (select id from auth.users where email = 'admin@example.com')) $$,
+     values ('00000000-0000-4000-d000-000000000008', 650, '2030-02-01', (select id from auth.users where email = 'super-admin-test@example.test')) $$,
   '42501', null, 'a rate cannot claim someone else made it');
 select throws_ok(
   $$ insert into public.employee_rates (employee_id, daily_rate, effective_date)

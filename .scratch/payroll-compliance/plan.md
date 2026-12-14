@@ -1,6 +1,6 @@
 # Compliance build plan
 
-Decided with the Super Admin on 2026-11-14, from the findings in [research.md](research.md). Every item is done or closed, and its spec, tickets and item files are removed. What is still open is in five area files, listed in [research.md](research.md) section 2; the settled ones are in section 3, and the check of 2026-11-26 is in [payroll-check.md](payroll-check.md).
+Decided with the Super Admin on 2026-11-14, from the findings in [research.md](research.md). Every item is done or closed, and its spec, tickets and item files are removed. What is still open is in five area files, listed in [research.md](research.md) section 2; the settled ones are in section 3, and the check of 2026-11-26 is in `payroll-check.md` (removed; in git at `1605e27`).
 
 | # | Issue | Decision | Status |
 |---|---|---|---|

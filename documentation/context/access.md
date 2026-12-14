@@ -41,8 +41,12 @@ A person with an account. Every admin except the Proprietress is linked to their
 _Avoid_: user, operator, staff
 
 **Super Admin**:
-The one admin who creates accounts and roles and decides each admin's access. Currently the system's developer.
+An admin who creates accounts and roles and decides each admin's access. The everyday one is the system's developer.
 _Avoid_: root, owner, superuser
+
+**Recovery Super Admin**:
+A second Super Admin, signed in only when the everyday one can't get in. It is the business's infrastructure owner account, so it's kept out of daily use.
+_Avoid_: backup admin, break-glass account
 
 **Role**:
 A named, editable bundle of permissions assigned to an admin. Roles can be created, renamed, and changed.

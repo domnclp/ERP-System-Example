@@ -1,7 +1,7 @@
 // Checks Payroll's Menu against a running build: its groups and items in
 // order, that each link opens its page, that the old Exports and All downloads
-// addresses land on Reports & Exports, that Attendance has no Menu, that the day strip is on the
-// Dashboard only, the totals donut, and the payslip peek
+// addresses land on Reports & Exports, that Attendance has no Menu,
+// the totals donut, and the payslip peek
 // on the register. Then it screenshots the totals cards, the peek, and the seven pages the Menu opens
 // at 1440 and 390 px wide, light and dark.
 // It only reads: no data changes, no reset.
@@ -31,9 +31,9 @@ const LINKS = {
 };
 const PAGES = [
   ["reports", "/payroll/reports"],
-  ["13th-month", "/payroll/reports/thirteenth-month"],
+  ["13th-month", "/payroll/reports/year-end?report=13th-month"],
   ["remittances", "/payroll/reports/remittances"],
-  ["bir-2316", "/payroll/reports/certificates"],
+  ["bir-2316", "/payroll/reports/year-end?report=bir-2316"],
   ["holidays", "/payroll/holidays"],
   ["settings", "/payroll/settings"],
   ["deductions", "/payroll/deductions"],
@@ -91,16 +91,6 @@ for (const from of ["/payroll/exports", "/payroll/downloads"]) {
 
 await page.goto(`${base}/attendance`, { waitUntil: "networkidle" });
 check((await menuButton().count()) === 0, "Attendance has no Menu");
-
-// The day strip is on the Dashboard only (DES-10).
-const strip = () => page.locator("main section[aria-label='Days in this cutoff']:visible");
-check((await strip().count()) === 0, "Attendance has no day strip");
-await page.goto(`${base}/payroll`, { waitUntil: "networkidle" });
-check((await strip().count()) === 0, "Payroll has no day strip");
-await page.goto(`${base}/dashboard`, { waitUntil: "networkidle" });
-await strip().waitFor({ timeout: 10_000 }).catch(() => {});
-// Payroll needs a current cutoff (above), so the Dashboard must show its strip.
-check((await strip().count()) === 1, "The Dashboard shows the current cutoff's day strip");
 
 // The deductions donut (DES-12): pointing at a slice puts its amount in the
 // middle, and Escape clears it. The fake cutoff has deductions, so it must show.

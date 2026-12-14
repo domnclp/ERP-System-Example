@@ -165,6 +165,7 @@ A **route map** sits in the right column of the itinerary form, above Summary, a
   - Dynamic Maps (Maps JavaScript API, Essentials): $7 per 1,000 map loads, 10,000 free a month. A map with a Map ID counts against this SKU.
   - Place Details bills at the highest SKU of the fields asked for. `location` is Essentials ($5 per 1,000, 10,000 free) and `displayName` is Pro ($17 per 1,000, 5,000 free), so name and location in one call stay Place Details Pro, the SKU the name alone already used. The lookup asks for both in one call.
   - Compute Routes Essentials: $5 per 1,000, 10,000 free a month.
-- Still unverified, for ticket 02: whether the Routes field mask `routes.polyline.encodedPolyline` and the Essentials price for unoptimized routes are as remembered. The developer checks with their own key.
-- Verified with Context7 (`@vis.gl/react-google-maps` 1.10.2): `Map` takes `mapId` and `colorScheme`, `AdvancedMarker` needs a `mapId`, and `DEMO_MAP_ID` works for trying it out. The library has no polyline component, so the line is drawn with the Maps JavaScript API's own polyline.
+- Checked 2026-12-13 (ticket 02), from the Routes docs (Context7): `routes.polyline.encodedPolyline` is the field mask for the encoded line, next to `routes.duration`. Waypoint optimization, more than 10 intermediates and real-time traffic bill at the higher rate; a `DRIVE` request with none of them, like the line's, is Compute Routes Essentials.
+- `@vis.gl/react-google-maps` 1.10.2 does have a `Polyline` component after all. Its `encodedPath` loads the geometry library and decodes the line, so the map uses it.
+- Verified with Context7 (`@vis.gl/react-google-maps` 1.10.2): `Map` takes `mapId` and `colorScheme`, `AdvancedMarker` needs a `mapId`, and `DEMO_MAP_ID` works for trying it out. 
 - The map loads each time an itinerary page opens. At a few itineraries a day this stays far under the free caps, but go-live should check the usage page after the first month.

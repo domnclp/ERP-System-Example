@@ -4,7 +4,7 @@
 
 A private web system for Example ERP (government procurement services, Philippines) that replaces manual Excel work, payroll first. One developer, who is also the Super Admin. In development: local Supabase with fake data only. See [Go-live](documentation/GO-LIVE.md) for cloud migration and deployment status.
 
-Stack: Next.js 16 (App Router, `cacheComponents`, Turbopack; middleware is `src/proxy.ts`), React 19, TypeScript, Tailwind v4, Supabase (Postgres, Auth, RLS) via `@supabase/ssr`, zod, decimal.js, `@react-pdf/renderer`, papaparse, unpdf (reading uploaded PDFs). Vitest and pgTAP.
+Stack: Next.js 16 (App Router, `cacheComponents`, Turbopack; middleware is `src/proxy.ts`), React 19, TypeScript, Tailwind v4, Supabase (Postgres, Auth, RLS) via `@supabase/ssr`, zod, decimal.js, `@react-pdf/renderer`, pdf-lib (writing onto BIR's 2316 form), papaparse, unpdf (reading uploaded PDFs). Vitest and pgTAP.
 
 ## Docs
 
@@ -20,6 +20,7 @@ All docs live in `documentation/`. Each fact has one home; read the relevant one
 | `DESIGN.md` | Short index of the design system. Topic files live in `documentation/design/`: foundations, PDFs, shell, components, payroll, attendance, reports, settings. Read the index first, then only the topic file you need. |
 | `SETUP.md` | A new laptop to a running local system |
 | `GO-LIVE.md` | Cloud, deploy and first real payroll, in order |
+| `SECURITY.md` | Threat model, who owns each account, where each secret lives and how to rotate it. Git-ignored: on this laptop only. |
 | `WORKFLOW.md` | The nine-step loop and the skill for each step |
 | `agents/` | Where the workflow skills put specs and tickets, and which docs they read |
 
@@ -34,6 +35,7 @@ When a change alters behavior, APIs, architecture, setup or a business rule, upd
 | Architecture, APIs: routes, Server Actions, tables, RLS, triggers | `ARCHITECTURE.md`, plus a new ADR if it's hard to reverse, surprising, and a real trade-off |
 | Local setup, scripts, env vars | `SETUP.md` and `.env.example` |
 | Cloud, deploy, go-live tasks | `GO-LIVE.md` |
+| Accounts, owners, secrets | `SECURITY.md` |
 | UI look or components | `DESIGN.md` |
 | How we work, skills | `WORKFLOW.md` |
 
@@ -43,17 +45,17 @@ Follow [the workflow](documentation/WORKFLOW.md) and name the current step. The 
 
 **The user types the workflow skills.** `/grill-with-docs`, `/to-spec`, `/to-tickets` and the other Matt Pocock skills have model invocation turned off, so Claude can't start them. When the next step needs one, give the exact command for the user to type, never a button or a Skill call.
 
+**Design sessions explore; build sessions follow the rules.** A session started from the Claude Design template (UI loop steps 4a and 4b in `WORKFLOW.md`) explores how a screen could look. In it, ponytail, "Keep usage low" and DES-4's "never restyle" don't apply. Make three distinct directions with different layouts and look at each one. Keep the brand from the Example ERP design system: colours, type, logo, Iconoir icons and plain-English copy. Don't read the architecture docs; read the spec or ticket and the design system README. Every other session, including the one that builds the picked direction, follows all the rules in this file.
+
 **Write plainly.** Docs, specs, tickets, UI copy, error messages, code comments and commit messages use short sentences and the glossary terms. Say the point directly: no "not X but Y" contrasts, no closing line that repeats the paragraph, no filler. The plain-English rules here and in `DESIGN.md` apply.
 
 **Ask questions in one round.** When several questions are open, ask them together as a numbered list, each with a short reason and a recommended answer. Don't change files for a question that's still open.
 
-**Keep usage low.** Screenshots cost far more than text: check a screen by its page text or structure first, open an image only when the question is how it looks, open one at a time, and don't open the same file twice in a session. Read a doc by searching for the requirement ID or heading and reading that section, not the whole file (read `DESIGN.md` first, then one file from `documentation/design/`). One session per ticket, and batch tiny fixes; past about 150k tokens, save a checkpoint and continue in a fresh session. Verify with the required checks plus one review that fits the change (`/ponytail-review` for code; for UI, the UI loop's audit, browser check and polish in `WORKFLOW.md`), not every review skill. Pick the model by difficulty: Sonnet at high effort, never medium, for a ticket with a clear spec and checks; Opus for every spec and its tickets, unclear requirements, conflicting payroll rules, RLS or migrations, money logic, or when Sonnet has failed twice on the same problem. Switch between tickets, not in the middle of one.
+**Keep usage low.** Screenshots cost far more than text: check a screen by its page text or structure first, open an image only when the question is how it looks, open one at a time, and don't open the same file twice in a session. Read a doc by searching for the requirement ID or heading and reading that section, not the whole file (read `DESIGN.md` first, then one file from `documentation/design/`). One session per ticket, and batch tiny fixes; past about 150k tokens, save a checkpoint and continue in a fresh session. Verify with the required checks plus two reviews, `/ponytail-review` then the built-in `/code-review` (for UI, also the UI loop's browser check in `WORKFLOW.md`), and no other review skills. Every session uses Opus.
 
-**Always use ponytail** (`/ponytail`) for coding: the smallest change that fully solves the task, no speculative code. Use `/ponytail-review` to review a change in Verify. The rules in this file still apply in full: docs follow code, tests, RLS and the checks below are part of the smallest complete change, never shortcuts.
+**Always use ponytail** (`/ponytail`) for coding (not in design sessions): the smallest change that fully solves the task, no speculative code. In Verify, review a change with `/ponytail-review`, then the built-in `/code-review`. The rules in this file still apply in full: docs follow code, tests, RLS and the checks below are part of the smallest complete change, never shortcuts.
 
 **Always use Context7** to fetch current docs before writing or changing code that uses a library API. Don't rely on memory for these APIs; for Next.js also read `node_modules/next/dist/docs/`.
-
-**Use Modern Web Guidance for new browser code** (new HTML, CSS or client-side patterns), within `DESIGN.md` and the rules here. Skip it when a ticket only reuses `components/`. Rules are in `WORKFLOW.md` › Modern Web Guidance.
 
 ## Agent skills
 
@@ -95,11 +97,11 @@ Reasons and examples for each are in `documentation/architecture/conventions.md`
 | `npx supabase migration up --local` | Applies new migrations to the local database without a reset. Then `npm run db:types`. |
 | `npm run db:reset` | **Ask first.** Wipes the local database, recreates the test accounts, then runs `db:year`. |
 | `npm run db:scale` | Adds 120 fake employees and a full cutoff of attendance, for speed checks. No reset. |
-| `npm run db:year` | 100 fake employees and 2026 payroll, Jan 1–Nov 15 locked, for the reports. `db:reset` already runs it; alone it needs a database with no cutoffs. |
+| `npm run db:year` | 100 fake employees and 2026 payroll, Jan 1–Nov 30 locked and remitted, for the reports. `db:reset` already runs it; alone it needs a database with no cutoffs. |
 | `npm run db:november` | After a reset with the seed's employees removed: 120 fake employees, Nov 1–15 locked, Nov 16–30 Open. |
 | `npm run time:clicks -- http://localhost:3000` | Times the seven speed-check clicks; the user signs in once in its Edge window |
-| `npm run check:payroll-menu -- http://localhost:3000 <name>` | Checks Payroll's Menu, redirect, the totals donut, payslip peek and that the day strip is on the Dashboard only, and screenshots the totals cards, the peek and the Menu's eight pages into `.scratch/payroll-menu/screenshots/<name>/`. Read-only. |
-| `npm run skills:sync` | Copies Claude's skills into Codex's `~/.agents/skills` and removes extras. Run after Claude's plugins update. |
+| `npm run check:data-api` | Calls every table and RPC on local Supabase with no session, at `aal1`, and as the no-access test account; fails on any leaked row. Needs `db:reset`'s accounts, not the dev server. |
+| `npm run check:payroll-menu -- http://localhost:3000 <name>` | Checks Payroll's Menu, redirect, the totals donut, payslip peek, and screenshots the totals cards, the peek and the Menu's eight pages into `.scratch/payroll-menu/screenshots/<name>/`. Read-only. |
 | `npm run test:e2e -- http://localhost:3000` | **Ask first.** Resets local data, then checks sign-in and access in a browser. |
 
 pgTAP: `act_as` claims last the whole transaction; before setup rows that should run as trusted code, clear them with `select set_config('request.jwt.claims', '', true);`.

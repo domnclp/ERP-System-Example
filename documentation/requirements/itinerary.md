@@ -20,7 +20,7 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 | ITIN-10 | PDF | Built 2026-12-08 |
 | ITIN-11 | Without Google | Built 2026-12-09 |
 | ITIN-12 | Automatic archive and delete | Built 2026-12-09 |
-| ITIN-13 | Route map | In progress: pins on the form built 2026-12-09 |
+| ITIN-13 | Route map | Built 2026-12-13 |
 
 ## ITIN-1: Itinerary module
 
@@ -31,7 +31,7 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 - View opens the pages and reads the names of the employees and the vehicle on each itinerary, without Employees or Maintenance access.
 - Create makes itineraries. Edit changes them (ITIN-6). Archive archives and restores them. Export downloads the PDF (ITIN-10).
 - The Logistics Head and Logistics Assistant have the full module from the start (ACC-7).
-- Help has an Itinerary chapter after Inventory, shown only with Itinerary View (SYS-11). Its three pages are Make an itinerary (ITIN-2 to ITIN-7), Put the stops in order (ITIN-6, ITIN-8, ITIN-9, ITIN-11) and Print it (ITIN-10). A page changes in the same change as the rule it explains.
+- Help has an Itinerary chapter after Inventory, shown only with Itinerary View (SYS-11). Its three pages are Make an itinerary (ITIN-2 to ITIN-7), Put the stops in order (ITIN-6, ITIN-8, ITIN-9, ITIN-11, ITIN-13) and Print it (ITIN-10). A page changes in the same change as the rule it explains.
 
 ## ITIN-2: Making an itinerary
 
@@ -130,8 +130,8 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 
 **Status:** Built 2026-12-09
 
-- Without the browser key, the place field and Suggest order are hidden with "Google Maps isn't set up yet.", a stop needs no place, and everything else works. Without the server key only Suggest order is hidden.
-- Without the browser key or the Map ID there is no route map (ITIN-13), and Summary is the top of the right column.
+- Without the browser key, the place field and Suggest order are hidden with "Google Maps isn't set up yet.", a stop needs no place, and everything else works. Without the server key Suggest order is hidden and the route map has no line.
+- Without the browser key or the Map ID there is no route map (ITIN-13), and Summary is the top of the right column. Without the server key the map shows the pins only: no line, no drive time and no error.
 - Saving keeps the places already on the itinerary, and the Office place on the Employer page.
 
 ## ITIN-12: Automatic archive and delete
@@ -145,7 +145,7 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 
 ## ITIN-13: Route map
 
-**Status:** In progress. Pins on the form built 2026-12-09; the driving line and the itinerary page are still to come (`.scratch/itinerary-route-map/spec.md`).
+**Status:** Built 2026-12-13 (`.scratch/itinerary-route-map/spec.md`).
 
 - New itinerary and an editable itinerary have a Route card at the top of the right column, above Summary: a live Google map with a pin for the Start, each stop that has a place, and the End.
 - Stop pins carry the stop's number from the Stops list. The Start pin is a home, the End pin a flag. When the Start and the End are the same place there is one home pin. With "Finish at the last stop" there is no End pin.
@@ -154,4 +154,8 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 - Clicking a pin shows that stop, or Start or End, in the editor. The pin of the stop in the editor is highlighted.
 - The map fits all the pins each time they change, and keeps the admin's own pan and zoom until then. The pins follow every change to the places, the order, the stops, Start, End, "Finish at the last stop" and Use this order.
 - The pins' positions come from Google each time the page opens, in the same lookup as the place's name. They are never posted or saved (ITIN-8).
+- The map draws the driving line from the Start through each stop that has a place to the End (or the last stop with a place, with "Finish at the last stop"), in the form's current order. Under the map: the total drive time, "1 h 25 min of driving". With fewer than two points that have a place there is no line.
+- The line and the drive time update by themselves about a second after the last change to the places, the order, Start, End or "Finish at the last stop". A reply to an older change never replaces a newer one. While a Suggest order suggestion is on screen the map keeps the form's order; Use this order redraws it.
+- When Google can't draw the line, the pins stay and "Google couldn't draw the route." shows in slate. The line and the drive time are never saved.
+- A read-only itinerary (ITIN-6: past, archived, or opened without Itinerary Edit) shows the same Route card beside the stops, with the saved places. Its pins don't respond to clicks and none is highlighted. The line is asked for once when the page opens.
 - The map follows the app's light or dark theme. Nothing on the map changes the itinerary, and saving never depends on it.

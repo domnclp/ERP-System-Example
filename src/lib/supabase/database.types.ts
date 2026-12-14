@@ -231,6 +231,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"due_date_rules": {
+                  Row: {
+                    "agency": Database["public"]['Enums']["remittance_agency"],"day": number | null,"december_day": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agency": Database["public"]['Enums']["remittance_agency"],"day"?: number | null,"december_day"?: number | null
+                  }
+                  Update: {
+                    "agency"?: Database["public"]['Enums']["remittance_agency"],"day"?: number | null,"december_day"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"employee_personal_details": {
                   Row: {
                     "civil_status": Database["public"]['Enums']["civil_status"] | null,"created_at": string,"created_by": string | null,"employee_id": string,"sex": Database["public"]['Enums']["sex"] | null,"solo_parent": boolean,"solo_parent_id_expires": string | null,"solo_parent_id_no": string | null,"updated_at": string
@@ -299,14 +313,14 @@ isOneToOne: false
                   ]
                 },"employer": {
                   Row: {
-                    "address": string | null,"approved_by": string | null,"business_name": string | null,"id": boolean,"office_place_id": string | null,"pagibig_no": string | null,"philhealth_no": string | null,"prepared_by": string | null,"rdo_code": string | null,"registered_name": string | null,"sss_no": string | null,"tin": string | null,"updated_at": string,"updated_by": string | null,"zip_code": string | null
+                    "address": string | null,"approved_by": string | null,"business_name": string | null,"certificate_signer_name": string | null,"certificate_signer_title": string | null,"id": boolean,"office_place_id": string | null,"pagibig_no": string | null,"philhealth_no": string | null,"prepared_by": string | null,"rdo_code": string | null,"registered_name": string | null,"sss_no": string | null,"tin": string | null,"updated_at": string,"updated_by": string | null,"zip_code": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"approved_by"?: string | null,"business_name"?: string | null,"id"?: boolean,"office_place_id"?: string | null,"pagibig_no"?: string | null,"philhealth_no"?: string | null,"prepared_by"?: string | null,"rdo_code"?: string | null,"registered_name"?: string | null,"sss_no"?: string | null,"tin"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"zip_code"?: string | null
+                    "address"?: string | null,"approved_by"?: string | null,"business_name"?: string | null,"certificate_signer_name"?: string | null,"certificate_signer_title"?: string | null,"id"?: boolean,"office_place_id"?: string | null,"pagibig_no"?: string | null,"philhealth_no"?: string | null,"prepared_by"?: string | null,"rdo_code"?: string | null,"registered_name"?: string | null,"sss_no"?: string | null,"tin"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"zip_code"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"approved_by"?: string | null,"business_name"?: string | null,"id"?: boolean,"office_place_id"?: string | null,"pagibig_no"?: string | null,"philhealth_no"?: string | null,"prepared_by"?: string | null,"rdo_code"?: string | null,"registered_name"?: string | null,"sss_no"?: string | null,"tin"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"zip_code"?: string | null
+                    "address"?: string | null,"approved_by"?: string | null,"business_name"?: string | null,"certificate_signer_name"?: string | null,"certificate_signer_title"?: string | null,"id"?: boolean,"office_place_id"?: string | null,"pagibig_no"?: string | null,"philhealth_no"?: string | null,"prepared_by"?: string | null,"rdo_code"?: string | null,"registered_name"?: string | null,"sss_no"?: string | null,"tin"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"zip_code"?: string | null
                   }
                   Relationships: [
                     {
@@ -869,6 +883,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"moved_due_dates": {
+                  Row: {
+                    "agency": Database["public"]['Enums']["remittance_agency"],"due_on": string | null,"month": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agency": Database["public"]['Enums']["remittance_agency"],"due_on"?: string | null,"month": string
+                  }
+                  Update: {
+                    "agency"?: Database["public"]['Enums']["remittance_agency"],"due_on"?: string | null,"month"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"overtime": {
                   Row: {
                     "archived_at": string | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"employee_id": string,"id": string,"minutes": number,"reason": string,"requested_by": string | null,"status": Database["public"]['Enums']["overtime_status"],"updated_at": string,"work_date": string
@@ -971,14 +999,28 @@ isOneToOne: false
                   ]
                 },"remittances": {
                   Row: {
-                    "agency": Database["public"]['Enums']["contribution_kind"],"created_at": string,"id": string,"month": string,"note": string | null,"paid_on": string,"reference_no": string,"updated_at": string,"updated_by": string | null
+                    "agency": Database["public"]['Enums']["remittance_agency"],"created_at": string,"id": string,"month": string,"note": string | null,"paid_on": string,"reference_no": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "agency": Database["public"]['Enums']["contribution_kind"],"created_at"?: string,"id"?: string,"month": string,"note"?: string | null,"paid_on": string,"reference_no": string,"updated_at"?: string,"updated_by"?: string | null
+                    "agency": Database["public"]['Enums']["remittance_agency"],"created_at"?: string,"id"?: string,"month": string,"note"?: string | null,"paid_on": string,"reference_no": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "agency"?: Database["public"]['Enums']["contribution_kind"],"created_at"?: string,"id"?: string,"month"?: string,"note"?: string | null,"paid_on"?: string,"reference_no"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "agency"?: Database["public"]['Enums']["remittance_agency"],"created_at"?: string,"id"?: string,"month"?: string,"note"?: string | null,"paid_on"?: string,"reference_no"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"report_downloads": {
+                  Row: {
+                    "downloaded_at": string,"downloaded_by": string,"id": number,"period": string,"report": Database["public"]['Enums']["report_kind"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "downloaded_at"?: string,"downloaded_by"?: string,"id"?: never,"period": string,"report": Database["public"]['Enums']["report_kind"]
+                  }
+                  Update: {
+                    "downloaded_at"?: string,"downloaded_by"?: string,"id"?: never,"period"?: string,"report"?: Database["public"]['Enums']["report_kind"]
                   }
                   Relationships: [
                     
@@ -1451,7 +1493,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_action": "view"|"create"|"edit"|"delete"|"approve"|"export","app_module": "employees"|"payroll"|"attendance"|"inventory"|"maintenance"|"itinerary"|"documents"|"audit"|"users","attendance_source": "manual"|"import"|"terminal","attendance_status": "present"|"half_day"|"absent"|"leave"|"holiday"|"sick_leave"|"rest_day"|"paternity_leave"|"solo_parent_leave"|"vawc_leave"|"special_leave_women"|"maternity_leave_allocation"|"maternity_leave","checklist_mark": "Done"|"Not done"|"Found a problem"|"Not applicable","civil_status": "single"|"married"|"widowed"|"legally_separated"|"annulled","contribution_kind": "sss"|"philhealth"|"pagibig","cutoff_half": "first"|"month_end","cutoff_status": "open"|"in_review"|"approved"|"locked","employee_status": "active"|"on_leave"|"separated","employment_type": "regular"|"contractual"|"project_based","equipment_category": "Passenger car"|"Motorcycle"|"Utility vehicle"|"Computer"|"Printer"|"Air conditioner"|"Generator set"|"Welding machine","fuel_type": "Gasoline"|"Diesel","holiday_kind": "regular"|"special_non_working"|"special_working","inventory_count_state": "applied"|"waiting"|"refused","inventory_movement_kind": "Receipt"|"Release"|"Adjustment"|"Return to supplier"|"Write-off"|"Return from job","inventory_proof_kind": "Sales invoice"|"Official receipt"|"Other receipt","inventory_stockroom": "Office"|"Materials","leave_kind": "annual"|"sick","maintenance_work": "Repair"|"Scheduled maintenance","overtime_status": "pending"|"approved"|"rejected","separation_reason": "resigned"|"end_of_contract"|"dismissed"|"awol"|"laid_off"|"retired"|"deceased","sex": "female"|"male","withholding_kind": "semi_monthly"|"annual"
+            "app_action": "view"|"create"|"edit"|"delete"|"approve"|"export","app_module": "employees"|"payroll"|"attendance"|"inventory"|"maintenance"|"itinerary"|"documents"|"audit"|"users","attendance_source": "manual"|"import"|"terminal","attendance_status": "present"|"half_day"|"absent"|"leave"|"holiday"|"sick_leave"|"rest_day"|"paternity_leave"|"solo_parent_leave"|"vawc_leave"|"special_leave_women"|"maternity_leave_allocation"|"maternity_leave","checklist_mark": "Done"|"Not done"|"Found a problem"|"Not applicable","civil_status": "single"|"married"|"widowed"|"legally_separated"|"annulled","contribution_kind": "sss"|"philhealth"|"pagibig","cutoff_half": "first"|"month_end","cutoff_status": "open"|"in_review"|"approved"|"locked","employee_status": "active"|"on_leave"|"separated","employment_type": "regular"|"contractual"|"project_based","equipment_category": "Passenger car"|"Motorcycle"|"Utility vehicle"|"Computer"|"Printer"|"Air conditioner"|"Generator set"|"Welding machine","fuel_type": "Gasoline"|"Diesel","holiday_kind": "regular"|"special_non_working"|"special_working","inventory_count_state": "applied"|"waiting"|"refused","inventory_movement_kind": "Receipt"|"Release"|"Adjustment"|"Return to supplier"|"Write-off"|"Return from job","inventory_proof_kind": "Sales invoice"|"Official receipt"|"Other receipt","inventory_stockroom": "Office"|"Materials","leave_kind": "annual"|"sick","maintenance_work": "Repair"|"Scheduled maintenance","overtime_status": "pending"|"approved"|"rejected","remittance_agency": "sss"|"philhealth"|"pagibig"|"bir","report_kind": "sss"|"philhealth"|"pagibig"|"bir_1601c"|"thirteenth_month"|"bir_2316"|"alphalist"|"annex_f","separation_reason": "resigned"|"end_of_contract"|"dismissed"|"awol"|"laid_off"|"retired"|"deceased","sex": "female"|"male","withholding_kind": "semi_monthly"|"annual"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1567,7 +1609,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_action": ["view", "create", "edit", "delete", "approve", "export"],"app_module": ["employees", "payroll", "attendance", "inventory", "maintenance", "itinerary", "documents", "audit", "users"],"attendance_source": ["manual", "import", "terminal"],"attendance_status": ["present", "half_day", "absent", "leave", "holiday", "sick_leave", "rest_day", "paternity_leave", "solo_parent_leave", "vawc_leave", "special_leave_women", "maternity_leave_allocation", "maternity_leave"],"checklist_mark": ["Done", "Not done", "Found a problem", "Not applicable"],"civil_status": ["single", "married", "widowed", "legally_separated", "annulled"],"contribution_kind": ["sss", "philhealth", "pagibig"],"cutoff_half": ["first", "month_end"],"cutoff_status": ["open", "in_review", "approved", "locked"],"employee_status": ["active", "on_leave", "separated"],"employment_type": ["regular", "contractual", "project_based"],"equipment_category": ["Passenger car", "Motorcycle", "Utility vehicle", "Computer", "Printer", "Air conditioner", "Generator set", "Welding machine"],"fuel_type": ["Gasoline", "Diesel"],"holiday_kind": ["regular", "special_non_working", "special_working"],"inventory_count_state": ["applied", "waiting", "refused"],"inventory_movement_kind": ["Receipt", "Release", "Adjustment", "Return to supplier", "Write-off", "Return from job"],"inventory_proof_kind": ["Sales invoice", "Official receipt", "Other receipt"],"inventory_stockroom": ["Office", "Materials"],"leave_kind": ["annual", "sick"],"maintenance_work": ["Repair", "Scheduled maintenance"],"overtime_status": ["pending", "approved", "rejected"],"separation_reason": ["resigned", "end_of_contract", "dismissed", "awol", "laid_off", "retired", "deceased"],"sex": ["female", "male"],"withholding_kind": ["semi_monthly", "annual"]
+            "app_action": ["view", "create", "edit", "delete", "approve", "export"],"app_module": ["employees", "payroll", "attendance", "inventory", "maintenance", "itinerary", "documents", "audit", "users"],"attendance_source": ["manual", "import", "terminal"],"attendance_status": ["present", "half_day", "absent", "leave", "holiday", "sick_leave", "rest_day", "paternity_leave", "solo_parent_leave", "vawc_leave", "special_leave_women", "maternity_leave_allocation", "maternity_leave"],"checklist_mark": ["Done", "Not done", "Found a problem", "Not applicable"],"civil_status": ["single", "married", "widowed", "legally_separated", "annulled"],"contribution_kind": ["sss", "philhealth", "pagibig"],"cutoff_half": ["first", "month_end"],"cutoff_status": ["open", "in_review", "approved", "locked"],"employee_status": ["active", "on_leave", "separated"],"employment_type": ["regular", "contractual", "project_based"],"equipment_category": ["Passenger car", "Motorcycle", "Utility vehicle", "Computer", "Printer", "Air conditioner", "Generator set", "Welding machine"],"fuel_type": ["Gasoline", "Diesel"],"holiday_kind": ["regular", "special_non_working", "special_working"],"inventory_count_state": ["applied", "waiting", "refused"],"inventory_movement_kind": ["Receipt", "Release", "Adjustment", "Return to supplier", "Write-off", "Return from job"],"inventory_proof_kind": ["Sales invoice", "Official receipt", "Other receipt"],"inventory_stockroom": ["Office", "Materials"],"leave_kind": ["annual", "sick"],"maintenance_work": ["Repair", "Scheduled maintenance"],"overtime_status": ["pending", "approved", "rejected"],"remittance_agency": ["sss", "philhealth", "pagibig", "bir"],"report_kind": ["sss", "philhealth", "pagibig", "bir_1601c", "thirteenth_month", "bir_2316", "alphalist", "annex_f"],"separation_reason": ["resigned", "end_of_contract", "dismissed", "awol", "laid_off", "retired", "deceased"],"sex": ["female", "male"],"withholding_kind": ["semi_monthly", "annual"]
           }
         }
 } as const

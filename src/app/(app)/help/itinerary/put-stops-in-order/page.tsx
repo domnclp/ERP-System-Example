@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { headings } from "@/lib/help";
 import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, Where } from "../../parts";
 
-// Covers ITIN-6 (Move up and Move down), ITIN-8 (places and the Office place), ITIN-9 (Suggest order)
-// and ITIN-11 (without Google).
+// Covers ITIN-6 (Move up and Move down), ITIN-8 (places and the Office place), ITIN-9 (Suggest order),
+// ITIN-11 (without Google) and ITIN-13 (the route map).
 
 export const metadata: Metadata = {
   title: "Put the stops in order · Example ERP",
@@ -67,8 +67,22 @@ export default function PutStopsInOrderHelpPage() {
         <p>Any change to the stops, places, start or end removes a suggestion that is waiting.</p>
       </Section>
 
+      <Section id="route-map" title={h("route-map")}>
+        <Where>Itinerary › an itinerary, the Route card</Where>
+        <Needs>Itinerary View</Needs>
+        <p>The <b>Route</b> card shows the day on a Google map. On the form it sits above Summary. On an itinerary you can&apos;t change, it sits beside the stops.</p>
+        <ul className="list-disc space-y-1.5 pl-5 marker:text-slate">
+          <li>Each stop&apos;s pin carries its number from the Stops list. The Start pin is a home and the End pin a flag. When the Start and the End are the same place there is one home pin. With <b>Finish at the last stop</b> there is no End pin.</li>
+          <li>The line is the driving route from the Start through each stop to the End, in the order on screen. Under the map is the total drive time, such as &ldquo;1 h 25 min of driving&rdquo;. It updates about a second after you change a place, the order, the Start, the End or Finish at the last stop.</li>
+          <li>A stop with no place has no pin, and the other pins keep their numbers. A line under the map names it, such as &ldquo;Stop 2 has no place, so it isn&apos;t on the map.&rdquo;</li>
+          <li>On the form, click a pin to open that stop, or the Start or End, in the editor. Its pin is highlighted. On an itinerary you can&apos;t change, the pins do nothing.</li>
+        </ul>
+        <p>The map only shows. Nothing on it changes the itinerary, and the drive time is never saved. While a <b>Suggest order</b> card is waiting, the map keeps your order until you choose Use this order.</p>
+      </Section>
+
       <Section id="without-google" title={h("without-google")}>
         <p>Without Google set up, the place fields and <b>Suggest order</b> are hidden, and Start and End say &ldquo;Google Maps isn&apos;t set up yet.&rdquo; Everything else works: you order the stops yourself with Move up and Move down.</p>
+        <p>Without the browser key or a Map ID there is no route map. Without the server key the map shows the pins only, with no line and no drive time.</p>
         <p>Saving keeps the places already on the itinerary. Ask the Super Admin to set up Google Maps.</p>
       </Section>
 
@@ -77,6 +91,7 @@ export default function PutStopsInOrderHelpPage() {
           <li>Times stay as typed. Each stop keeps its own time when it moves, and no time is changed.</li>
           <li>With <b>Finish at the last stop</b>, the stop that is last stays last. Google orders only the stops before it.</li>
           <li>With one stop there is nothing to order, so <b>Suggest order</b> is hidden.</li>
+          <li>When Google can&apos;t draw the route, the pins stay and the map says &ldquo;Google couldn&apos;t draw the route.&rdquo; A place Google can&apos;t find has no pin.</li>
           <li>When Google fails or sends no usable order: &ldquo;Google couldn&apos;t suggest an order. Try again, or order the stops yourself.&rdquo;</li>
           <li>Once the date has passed the itinerary is read-only, so the order and the places can&apos;t change.</li>
         </SpecialCases>

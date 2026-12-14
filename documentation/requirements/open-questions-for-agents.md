@@ -32,7 +32,7 @@ A2–A6: send in one list (agreed 2026-11-27); background in [02-contributions-a
 |---|---|---|
 | PAY-9 | Rename annual leave to service incentive leave? Require 12 months of service before the first 5 days (today: from hire month)? Found 2026-11-24 | HR |
 | PAY-15 | Past Excel payroll sample, names removed | Super Admin |
-| PAY-22 | Each agency's upload format | Agencies |
+| PAY-22 | One sample upload file per agency portal, to confirm the files built from published templates | Agencies |
 | PAY-10 | Bank payout upload format; keep account numbers? | Bank, Super Admin |
 | SYS-10 | Which admins do what day to day | Admins |
 | ATT-2 | Does SpeedFace-V3L (Lite) send ADMS over HTTPS? Datasheet lists ADMS and LAN, not HTTPS | Device, supplier |

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import type { Database } from "./database.types";
 import { isLocalSupabaseUrl as isLocal, supabaseEnv } from "./env";
 
 const SIGNED_OUT_PATHS = ["/login", "/auth/callback"];
@@ -63,7 +64,7 @@ export async function updateSession(request: NextRequest) {
 
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(env.url, env.publishableKey, {
+  const supabase = createServerClient<Database>(env.url, env.publishableKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -105,9 +106,14 @@ export async function updateSession(request: NextRequest) {
   // The app sends a session with no usable admin account here (archived, or a
   // user the local db:reset recreated). Sign it out, or the rules below send it
   // straight back to the app and the two redirect each other forever.
+  // Only when the account really is unusable: otherwise any link to this address
+  // would sign a working admin out.
   if (on("/login") && request.nextUrl.searchParams.get("error") === "no-access") {
-    await supabase.auth.signOut();
-    return response;
+    const { data: account } = await supabase.rpc("my_account").maybeSingle();
+    if (!account || account.archived) {
+      await supabase.auth.signOut();
+      return response;
+    }
   }
 
   if (aal !== "aal2") {

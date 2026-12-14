@@ -89,7 +89,7 @@ function Signature({ label, name, title }: { label: string; name: string | null;
 
 const amount = (v: Decimal) => money(v).replace("₱", "");
 
-export type RemittanceLine = { no: string; name: string; idNo: string | null; gross: Decimal; employee: Decimal; paidByEmployer: Decimal; employer: Decimal; ec: Decimal; total: Decimal };
+export type RemittanceLine = { no: string; name: string; idNo: string | null; gross: Decimal; employee: Decimal; coveredByEmployer: Decimal; employer: Decimal; ec: Decimal; total: Decimal };
 /** One employee's payments of one government loan kind in the month (PAY-4). */
 export type RemittanceLoanLine = { no: string; name: string; idNo: string | null; loan: string; taken: Decimal; notTaken: Decimal };
 
@@ -118,9 +118,9 @@ export function RemittanceDocument({
     { key: "idNo", label: agency.idLabel, w: agency.ec ? 12 : 14.5, left: true },
     { key: "gross", label: "Gross pay", w: 11 },
     { key: "employee", label: "Employee share", w: 10 },
-    { key: "paidByEmployer", label: "Paid by employer", w: 9 },
     { key: "employer", label: "Employer share", w: 10 },
     ...(agency.ec ? [{ key: "ec", label: "EC", w: 6 }] : []),
+    { key: "coveredByEmployer", label: "Covered by employer", w: 9 },
     { key: "total", label: "Total", w: 11 },
   ];
   const loanCols = [
@@ -167,7 +167,7 @@ export function RemittanceDocument({
                 idNo: l.idNo ?? "MISSING",
                 gross: amount(l.gross),
                 employee: amount(l.employee),
-                paidByEmployer: amount(l.paidByEmployer),
+                coveredByEmployer: amount(l.coveredByEmployer),
                 employer: amount(l.employer),
                 ec: amount(l.ec),
                 total: amount(l.total),
@@ -183,7 +183,7 @@ export function RemittanceDocument({
               idNo: "",
               gross: total((l) => l.gross),
               employee: total((l) => l.employee),
-              paidByEmployer: total((l) => l.paidByEmployer),
+              coveredByEmployer: total((l) => l.coveredByEmployer),
               employer: total((l) => l.employer),
               ec: total((l) => l.ec),
               total: total((l) => l.total),
@@ -307,8 +307,8 @@ export function certificateLines(c: CertificatePage) {
   };
 }
 
-/** The year's BIR 2316 figures, one worksheet page per employee, to copy onto the official form and sign. A leaver's is dated on their final pay day (PAY-26). */
-export function CertificateDocument({ year, pages, header, dated = null }: { year: number; pages: CertificatePage[]; header: ReportHeader; dated?: string | null }) {
+/** The year's BIR 2316 figures, one worksheet page per employee, to check against the filled BIR forms. */
+export function CertificateDocument({ year, pages, header }: { year: number; pages: CertificatePage[]; header: ReportHeader }) {
   const title = `BIR Form 2316 worksheet ${year}`;
   // The first page lists everyone, so the totals can be checked against the alphalist.
   const cols = [
@@ -362,9 +362,9 @@ export function CertificateDocument({ year, pages, header, dated = null }: { yea
             <Footer text={`${header.company} · ${title} · ${c.name} · Generated ${header.generated}`} />
             <View style={s.titleRow}>
               <Text style={s.title}>CERTIFICATE OF COMPENSATION PAYMENT / TAX WITHHELD</Text>
-              <Text style={s.meta}>For the year {year}{dated ? ` · Dated ${dated}` : ""}</Text>
+              <Text style={s.meta}>For the year {year}</Text>
             </View>
-            <Text style={s.note}>Worksheet for BIR Form 2316. Copy these figures onto the official form, then have the employer and the employee sign it.</Text>
+            <Text style={s.note}>Worksheet for BIR Form 2316. The filled BIR forms show the same figures; check them against this page.</Text>
 
             <Part title="Part I · Employee information">
               <View style={[s.facts, { marginTop: 0, padding: 4 }]}>
@@ -430,6 +430,96 @@ export function CertificateDocument({ year, pages, header, dated = null }: { yea
   );
 }
 
+export type AnnexFLine = { name: string; tin: string | null; compensation: Decimal; taxDue: Decimal; withheld: Decimal };
+
+/** Annex F (RR 11-2018; PAY-21): the employees qualified for substituted filing, certified under oath before a notary. */
+export function AnnexFDocument({ year, lines, totals, header }: { year: number; lines: AnnexFLine[]; totals: { compensation: Decimal; taxDue: Decimal; withheld: Decimal }; header: ReportHeader }) {
+  const cols = [
+    { key: "seq", label: "", w: 6 },
+    { key: "name", label: "Name of employee (last, first, middle)", w: 32, left: true },
+    { key: "tin", label: "TIN", w: 17, left: true },
+    { key: "compensation", label: "Amount of compensation", w: 16 },
+    { key: "taxDue", label: "Tax due", w: 13 },
+    { key: "withheld", label: "Tax withheld and remitted", w: 16 },
+  ];
+  const row = (c: Record<string, string>, style: Style, key: string, missing = false) => (
+    <View key={key} style={style} wrap={false}>
+      {cols.map((col) => (
+        <Text key={col.key} style={[s.cell, { width: `${col.w}%`, textAlign: "left" in col ? "left" : "right" }, missing && col.key === "tin" ? s.missing : {}]}>{c[col.key]}</Text>
+      ))}
+    </View>
+  );
+  const missing = lines.filter((l) => !l.tin).length;
+  return (
+    <Document title={`Annex F ${year}`} author={header.company}>
+      <Page size={[A4.width, A4.height]} style={s.page}>
+        <Footer text={`${header.company} · Annex F for ${year} · Generated ${header.generated}`} />
+        <CompanyBlock name={header.company} style={{ company: s.company, address: s.address }} />
+        <View style={s.titleRow}>
+          <Text style={[s.title, { flex: 1, paddingRight: 12 }]}>CERTIFIED LIST OF EMPLOYEES QUALIFIED FOR SUBSTITUTED FILING OF ITR</Text>
+          <Text style={s.meta}>Annex F · For the year {year}</Text>
+        </View>
+        <View style={s.facts}>
+          <Fact label="Employer" value={header.registeredName || header.company} />
+          <Fact label="TIN" value={header.tin} />
+          <Fact label="Address" value={[header.address, header.zipCode].filter(Boolean).join(" ") || null} />
+          <Fact label="RDO code" value={header.rdoCode} />
+        </View>
+
+        <View style={s.table}>
+          <View fixed>{row(Object.fromEntries(cols.map((c) => [c.key, c.label])), s.head, "head")}</View>
+          {lines.map((l, i) =>
+            row(
+              { seq: String(i + 1), name: l.name, tin: l.tin ?? "MISSING", compensation: amount(l.compensation), taxDue: amount(l.taxDue), withheld: amount(l.withheld) },
+              s.row,
+              String(i),
+              !l.tin,
+            ),
+          )}
+          {row(
+            {
+              seq: "",
+              name: `TOTAL · ${lines.length} ${plural(lines.length, "employee", "employees")}`,
+              tin: "",
+              compensation: amount(totals.compensation),
+              taxDue: amount(totals.taxDue),
+              withheld: amount(totals.withheld),
+            },
+            s.total,
+            "total",
+          )}
+        </View>
+        {missing ? (
+          <Text style={s.note}>
+            {missing} {plural(missing, "employee has", "employees have")} no TIN on record. Add it on the employee&apos;s page before the notary signs.
+          </Text>
+        ) : null}
+
+        <View wrap={false}>
+          <Text style={[s.note, { marginTop: 14, lineHeight: 1.4 }]}>
+            I declare, under the penalties of perjury, that this list was made in good faith, verified by me, and to the best of my knowledge and belief is true and correct, under the National Internal Revenue Code, as amended, and the regulations issued under it.
+          </Text>
+          <View style={s.signatures}>
+            <Signature label="Certified by:" name={header.approvedBy} title="Signature over printed name of employer or authorized agent" />
+            <View style={s.signature} />
+          </View>
+          <Text style={[s.note, { marginTop: 22, lineHeight: 1.6 }]}>
+            SUBSCRIBED AND SWORN to before me this ______ day of ________________, ________, affiant exhibiting to me competent evidence of identity ________________________ issued at ________________ on ________________.
+          </Text>
+          <View style={s.signatures}>
+            <View style={s.signature}>
+              <Text>Doc. No. ______</Text>
+              <Text>Page No. ______</Text>
+              <Text>Book No. ______</Text>
+              <Text>Series of ______</Text>
+            </View>
+            <Signature label="" name={null} title="Notary Public" />
+          </View>
+        </View>
+      </Page>
+    </Document>
+  );
+}
 
 export type YearEndListLine = { stockroom: "Office" | "Materials"; item: string; unit: string; quantity: string; unitCost: string | null; totalCost: string };
 

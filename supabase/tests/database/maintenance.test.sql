@@ -5,7 +5,7 @@ create function pg_temp.act_as(p_super boolean, p_aal text) returns void languag
 begin
   perform set_config('request.jwt.claims', json_build_object(
     'sub', (select a.user_id from public.admin_accounts a join public.roles r on a.role_id = r.id
-      where r.is_super_admin = p_super and a.archived_at is null order by a.user_id limit 1),
+      where (case when p_super then r.is_super_admin else a.email = 'admin-test@example.test' end) and a.archived_at is null limit 1),
     'role', 'authenticated', 'aal', p_aal)::text, true);
   set local role authenticated;
 end;
@@ -117,7 +117,7 @@ reset role;
 select set_config('request.jwt.claims', '', true);
 insert into public.permission_grants (user_id, module, action)
   select a.user_id, 'maintenance', 'view' from public.admin_accounts a join public.roles r on a.role_id = r.id
-  where not r.is_super_admin and a.archived_at is null order by a.user_id limit 1;
+  where a.email = 'admin-test@example.test' and a.archived_at is null order by a.user_id limit 1;
 select pg_temp.act_as(false, 'aal2');
 select is((select count(*) from public.maintenance_list() where name in ('Test printer', 'Test truck')), 2::bigint, 'Maintenance View can read equipment');
 select is((select count(*) from storage.objects where bucket_id = 'maintenance'

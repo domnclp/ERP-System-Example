@@ -1,10 +1,11 @@
 ﻿import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { Download } from "iconoir-react";
+import { Download } from "@material-symbols-svg/react/w300";
 import { Menu } from "@/components/menu";
 import { LookCallout } from "@/components/flagged-table";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { getCurrentAdmin } from "@/lib/auth";
+import { lastName } from "@/lib/names";
 import { AGENCIES, monthChecks } from "@/lib/contributions";
 import { addDays, cutoffDays, cutoffOptions, dayTiles, emptyWorkDays, enteredByDay, isWorkingDay, sameHalfLastMonth } from "@/lib/cutoffs";
 import { createClient } from "@/lib/supabase/server";
@@ -97,14 +98,14 @@ export async function CutoffView({ id, notice }: { id: string; notice?: ReactNod
         missingMonthEnd={month.missingMonthEnd}
         earlier={month.earlierUnapproved}
         notTaken={payroll.summary.notTaken.map((n) => ({
-          name: `${n.employee.first_name} ${n.employee.last_name}`,
+          name: `${n.employee.first_name} ${lastName(n.employee)}`,
           amounts: AGENCIES.filter(({ key }) => n.notTaken[key].greaterThan(0))
             .map(({ key, label }) => `${label} ${formatPeso(n.notTaken[key])}`)
             .join(", "),
           maternityMonth: n.maternityMonth,
         }))}
         latePay={payroll.rows.flatMap(({ employee: e, payslip: { finalPay } }) =>
-          finalPay && finalPayLate(finalPay.separatedOn, c.pay_day) ? [`${e.first_name} ${e.last_name}'s final pay is due by ${formatFullDayMonth(finalPayDue(finalPay.separatedOn))}.`] : [],
+          finalPay && finalPayLate(finalPay.separatedOn, c.pay_day) ? [`${e.first_name} ${lastName(e)}'s final pay is due by ${formatFullDayMonth(finalPayDue(finalPay.separatedOn))}.`] : [],
         )}
       />
     ) : null;

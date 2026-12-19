@@ -1,39 +1,28 @@
 import "server-only";
-import { connection } from "next/server";
 import { ACTIONS, MODULES, type Action, type Module } from "@/lib/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
+import type { SignInSetup } from "@/lib/sign-in-setup";
+import { createClient } from "@/lib/supabase/server";
 
-export type SignInStatus = { lastSignIn: string | null; hasTwoFactor: boolean; signInBlocked: boolean };
-
-// Sign-in status lives in Supabase Auth, which only the secret key can read,
-// so only call this for the Super Admin. The user list doesn't include 2FA
-// setup, so it asks per account (10-20 people).
-export async function loadSignInStatus(userIds: string[]) {
-  // Always per request: the secret-key client also reads the clock.
-  await connection();
-  const admin = createAdminClient();
-  const status = new Map<string, SignInStatus>();
-  await Promise.all(
-    userIds.map(async (id) => {
-      const [{ data: user }, { data: factors }] = await Promise.all([
-        admin.auth.admin.getUserById(id),
-        admin.auth.admin.mfa.listFactors({ userId: id }),
-      ]);
-      status.set(id, {
-        lastSignIn: user?.user?.last_sign_in_at ?? null,
-        signInBlocked: Date.parse(user?.user?.banned_until ?? "") > Date.now(),
-        hasTwoFactor: (factors?.factors ?? []).some((f) => f.status === "verified"),
-      });
-    }),
+// Each account's sign-in setup, by user ID, in one call (ACC-9). The database
+// returns every account only to the Super Admin, so only call this for them.
+// Pass a user ID for one account's row only.
+export async function loadSignInSetup(userId?: string) {
+  const supabase = await createClient();
+  const all = supabase.rpc("sign_in_setup");
+  const { data, error } = await (userId ? all.eq("user_id", userId) : all);
+  if (error) throw error;
+  return new Map<string, SignInSetup>(
+    data.map((r) => [
+      r.user_id,
+      {
+        hasPassword: r.has_password,
+        securityKeys: r.security_keys,
+        hasAuthenticatorCode: r.has_authenticator_code,
+        lastSignIn: r.last_sign_in_at ?? null,
+        signInBlocked: r.sign_in_blocked,
+      },
+    ]),
   );
-  return status;
-}
-
-export function statusLabel(s: SignInStatus | undefined) {
-  if (!s) return "—";
-  if (s.signInBlocked) return "Sign-in blocked";
-  if (!s.lastSignIn) return "Hasn't signed in yet";
-  return s.hasTwoFactor ? "Active" : "Needs authenticator setup";
 }
 
 export type Grant = { id: string; module: Module; action: Action; expiresAt: string | null };

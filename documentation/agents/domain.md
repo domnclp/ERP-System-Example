@@ -4,11 +4,11 @@ How the engineering skills should read this repo's domain documentation before e
 
 ## Before exploring, read these
 
-- **`documentation/CONTEXT.md`**: the glossary (account, admin, archive, cutoff, bale, half day, annual leave, net pay, …).
+- **`documentation/CONTEXT.md`**: the glossary (account, admin, archive, cutoff, bale, half day, service incentive leave, net pay, …).
 - **`documentation/adr/`**: decision records. Read the ones that touch the area you're about to work in.
 - **`documentation/REQUIREMENTS.md`**: the index of requirement files in `documentation/requirements/`. Every requirement by ID with its status (Settled, Built, Open, Deferred) and the open questions. Cite IDs such as PAY-12 in specs and tickets.
 
-`README.md` (what the system is and who uses it), `ARCHITECTURE.md` (how the code fits together), `DESIGN.md` (UI) and `GO-LIVE.md` sit in the same folder; read them when the work touches those areas.
+`README.md` (what the system is and who uses it), `ARCHITECTURE.md` (how the code fits together), `DESIGN.md` (UI), `PRODUCTION.md` (the live system) and `FIRST-PAYROLL.md` (what's left before the first real payroll) sit in the same folder; read them when the work touches those areas.
 
 ## File structure
 

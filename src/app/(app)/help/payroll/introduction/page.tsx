@@ -24,7 +24,7 @@ const WORKFLOW: WorkflowStep[] = [
     what: (
       <>
         <p>Prepare the cutoff while it&apos;s Open. Enter or import attendance, decide requests, and record cash advances and adjustments. The payroll register shows the draft payslips as you go. You can still change the cutoff dates at this stage.</p>
-        <p>Clear the items that block review in <b>Needs attention</b>. A month-end cutoff also waits until the first cutoff is Approved or Locked. When the checks pass, an admin with Payroll Edit chooses <b>Send for review</b>.</p>
+        <p>Clear the items that block review in <b>Needs attention</b>. A month-end cutoff also waits until the first cutoff is Approved or Locked. When the checks pass, an admin with Payroll Edit or Payroll Approve chooses <b>Send for review</b>.</p>
       </>
     ),
     extra: null,
@@ -33,11 +33,11 @@ const WORKFLOW: WorkflowStep[] = [
     key: "in_review",
     label: CUTOFF_STATUS_LABEL.in_review,
     state: "later",
-    sub: "Needs Payroll Edit",
+    sub: "Needs Payroll Edit or Approve",
     what: (
       <>
         <p>Attendance is frozen while the reviewer checks the payroll register. Open individual payslips to see how the system worked out earnings and deductions. Read the warnings and resolve every approval blocker before proceeding.</p>
-        <p>If attendance needs a correction, an admin with Payroll Edit chooses <b>Send back</b> and records the reason. Once the register is ready, an admin with Payroll Approve chooses <b>Approve payroll</b>.</p>
+        <p>If attendance needs a correction, an admin with Payroll Edit or Payroll Approve chooses <b>Send back</b> and records the reason. Once the register is ready, an admin with Payroll Approve chooses <b>Approve payroll</b>.</p>
       </>
     ),
     extra: null,
@@ -88,7 +88,7 @@ const PERMISSIONS = [
   ["Payroll Create", "Create cutoffs and add cash advances."],
   ["Payroll Edit", "Add adjustments / others, change settings and tables, and send a cutoff for review."],
   ["Payroll Archive", "Archive cutoffs, holidays and cash advances."],
-  ["Payroll Approve", "Decide cash advances, and approve and lock a cutoff."],
+  ["Payroll Approve", "Decide cash advances, and take a cutoff through every step: send it for review, send it back, approve and lock it."],
   ["Payroll Export", "Download payslips, the payroll register, the payout list and the reports."],
   ["Attendance View", "See Attendance, every employee's sheet and Unused punches, with the work schedule and holidays. No rates, payslips or cash advances."],
   ["Attendance Create", "Enter attendance, import the terminal's file and fill in present days."],
@@ -123,7 +123,7 @@ export default function PayrollIntroductionPage() {
           <li>The payroll manager checks the numbers, approves them, and makes the big calls.</li>
         </Steps>
         <Note>The terminal isn&apos;t set up yet. Until it is, attendance comes in as a CSV file or is typed in on each sheet.</Note>
-        <p>Everyone on the payroll gets the same contributions, tax, leave and minimum wage, whatever their employment type.</p>
+        <p>Only regular employees pay contributions and withholding tax, and only their daily rate must be at least the minimum wage. Leave is the same for every employment type.</p>
       </Section>
 
       <Section id="pay-cycle" title={h("pay-cycle")}>
@@ -154,7 +154,7 @@ export default function PayrollIntroductionPage() {
         <ul className="list-disc space-y-1.5 pl-5 marker:text-slate">
           <li>Choose an employee to see their full payslip beside the register.</li>
           <li>
-            When some payslips need a look, an amber box above the register says how many. <b>Show them</b> narrows the register to just those people.
+            When some payslips need a look, an amber box above the register says how many. <b>Show them</b> narrows the register to just those people. So does the payslips line under <b>Needs attention</b>.
           </li>
           <li>Workflow approval history, under Menu, then Settings, lists the cutoff&apos;s latest moves.</li>
         </ul>

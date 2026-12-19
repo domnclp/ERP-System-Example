@@ -48,8 +48,8 @@ describe("deductionExample", () => {
     expect(first.philhealth.toFixed(2)).toBe("0.00");
   });
 
-  it("takes PhilHealth on the rate × 26 and the rest of SSS on the month-end cutoff", () => {
-    expect(second.philhealth.toFixed(2)).toBe("419.25");
+  it("takes PhilHealth on the rate × 313 ÷ 12 and the rest of SSS on the month-end cutoff", () => {
+    expect(second.philhealth.toFixed(2)).toBe("420.59");
     expect(second.sss.toFixed(2)).toBe("637.50");
     expect(second.pagibig.toFixed(2)).toBe("0.00");
     expect(working.sss).toContain("₱212.50");

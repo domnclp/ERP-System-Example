@@ -95,6 +95,7 @@ Find a requirement by its ID: each has its own heading below.
 **Status:** Deferred
 
 - The Dashboard is an empty scaffold for now: its title only. The day strip and the due line were taken off it until the new Dashboard is designed (Super Admin, 2026-12-12).
+- Inventory candidates for the new design: the Low stock and Out of stock counts (INV-14) and Waiting counts (INV-11) (Super Admin, 2026-12-14).
 - What it showed until then:
 - The **Dashboard** showed a **day strip** for the cutoff that covers today, one tile per day (Super Admin, 2026-10-31).
 - Working days, today, rest days and holidays look different; each working day has a bar for how many of the cutoff's employees (not counting separated ones) have attendance entered, and a day after today that already has attendance counts as "filled ahead", never as done.
@@ -109,7 +110,7 @@ Find a requirement by its ID: each has its own heading below.
 **Status:** Built
 
 - The **payslip peek** (Super Admin, 2026-10-30): on the Payroll cutoff page, a plain click on a name in the register opens that employee's payslip, read-only, in a panel on the window's right edge.
-- It shows the blockers and warnings, the employee's info, every payslip line, adjustments / others and net pay, with links to the full page, the Attendance sheet and the Payslip PDF. ↑ and ↓ step through the shown rows; Escape or Close shuts it.
+- It shows the blockers and warnings, the employee's info, every payslip line, adjustments / others and net pay, with links to the full page, the Attendance sheet and the Payslip PDF. ↑ and ↓ step through the shown rows; Escape, Close or a click outside the peek shuts it.
 - It's kept in the address, so Back closes it.
 - Ctrl-click opens the full page in a new tab, and under 1024px a click opens the full page.
 - Details in [DESIGN.md](../design/payroll.md#payslip-peek).

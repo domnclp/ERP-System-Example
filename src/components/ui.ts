@@ -12,7 +12,7 @@ export const countChip = (n: number, on = false) =>
 // strip above and below makes the tap area at least 44px tall (an outlined
 // button's border takes 1px of each side) without changing the look.
 const btn =
-  "relative inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-60 max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-[7px]";
+  "press relative inline-flex h-8 items-center justify-center gap-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-60 max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-[7px]";
 
 export const btnPrimary = `${btn} bg-navy-800 px-3 text-on-navy hover:bg-navy-600 active:bg-navy-900 disabled:cursor-wait`;
 
@@ -27,7 +27,7 @@ export const btnRow = `${btn} px-2.5 text-ink hover:bg-copy-2`;
 export const btnRowDanger = `${btn} px-2.5 text-danger hover:bg-danger-bg`;
 
 // A table row's icon-only action. Give it a title and an aria-label.
-export const rowIcon = "grid size-8 place-items-center rounded-md text-slate hover:bg-copy-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-link";
+export const rowIcon = "press grid size-8 place-items-center rounded-md text-slate hover:bg-copy-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-link";
 
 // Navy outline beside a navy primary in a row (Requests and approvals' Actions).
 export const btnOutlineNavy = `${btn} border border-link px-2.5 text-link hover:bg-navy-800 hover:text-on-navy`;
@@ -55,6 +55,7 @@ export const nameLink = "font-medium text-link hover:text-link-hover hover:under
 // Items in a Menu (components/menu.tsx), as links or buttons. The danger one is never filled red.
 const item = "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm whitespace-nowrap disabled:opacity-60";
 export const menuItem = `${item} text-ink hover:bg-copy-2`;
+export const menuItemDanger = `${item} text-danger hover:bg-danger-bg`;
 
 export const input =
   "h-12 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-placeholder hover:border-line-strong focus-visible:border-link focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link aria-[invalid=true]:border-danger";

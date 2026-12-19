@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { NavArrowDown, NavArrowLeft, NavArrowRight } from "iconoir-react";
+import { ChevronLeft, ChevronRight, KeyboardArrowDown } from "@material-symbols-svg/react/w300";
 import { btnOutline } from "@/components/ui";
 import { formatShortMonth } from "@/lib/dates";
 
@@ -62,17 +62,17 @@ export function MonthPicker({ path, current, latest, firstYear, keep, note }: { 
       >
         <span className="sr-only">Choose a month: </span>
         {short(year, Number(current.slice(5, 7)))} {year}
-        <NavArrowDown width={16} height={16} aria-hidden="true" className={`text-slate transition-transform ${open ? "rotate-180" : ""}`} />
+        <KeyboardArrowDown width={16} height={16} aria-hidden="true" className={`text-slate transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
         <div ref={panel} id={id} role="group" aria-label="Choose a month" className="absolute right-0 z-30 mt-1.5 w-[18.25rem] max-w-[calc(100vw-2rem)] rounded-lg border border-hairline bg-surface p-3 shadow-float">
           <div className="mb-2 flex items-center justify-between">
             <button type="button" onClick={() => setShown(shown - 1)} disabled={shown <= firstYear} aria-label={`Earlier year, ${shown - 1}`} className={step}>
-              <NavArrowLeft width={16} height={16} aria-hidden="true" />
+              <ChevronLeft width={16} height={16} aria-hidden="true" />
             </button>
             <p className="text-sm font-semibold text-ink tabular-nums">{shown}</p>
             <button type="button" onClick={() => setShown(shown + 1)} disabled={shown >= lastYear} aria-label={`Later year, ${shown + 1}`} className={step}>
-              <NavArrowRight width={16} height={16} aria-hidden="true" />
+              <ChevronRight width={16} height={16} aria-hidden="true" />
             </button>
           </div>
           <div className="grid grid-cols-4 gap-1">

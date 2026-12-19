@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { APIProvider, useMapsLibrary } from "@vis.gl/react-google-maps";
-import { ArrowUpRight, MapPin } from "iconoir-react";
+import { ArrowOutward, LocationOn } from "@material-symbols-svg/react/w300";
 import { btnSecondary, nameLink } from "@/components/ui";
 import { directionsUrl } from "@/lib/itinerary";
 
@@ -81,13 +81,13 @@ function PlaceLine({ placeId, children }: { placeId: string; children?: React.Re
   const { name, loading } = usePlaceName(placeId);
   return (
     <div className={`flex items-center gap-3 text-sm text-ink ${children ? "min-h-12 rounded-md border border-line bg-surface py-2 pr-2 pl-3" : ""}`}>
-      <MapPin width={16} height={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-slate" />
+      <LocationOn width={16} height={16} aria-hidden="true" className="shrink-0 text-slate" />
       <div className="grid min-w-0 flex-1">
         <span className="truncate font-medium">{loading ? "Looking up the place…" : name ?? "Couldn't load this place from Google. Pick it again."}</span>
         {name ? (
           <a href={directionsUrl(placeId, name)} target="_blank" rel="noreferrer" className={`${nameLink} flex w-fit items-center gap-1`}>
             Open in Google Maps
-            <ArrowUpRight width={14} height={14} strokeWidth={1.5} aria-hidden="true" />
+            <ArrowOutward width={14} height={14} aria-hidden="true" />
             <span className="sr-only">(opens in a new tab)</span>
           </a>
         ) : null}

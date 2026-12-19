@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { annualLeaveLeft, buildCutoffPayroll, cashedOutDays, type PayrollEmployee, type PayrollSnapshot } from "./cutoff-payroll";
+import { annualLeaveLeft, buildCutoffPayroll, cashedOutDays, summarize, type PayrollEmployee, type PayrollSnapshot } from "./cutoff-payroll";
 import { attendanceTotals } from "./attendance-totals";
 import { workDayOf } from "./attendance";
 import { cutoffDays } from "./cutoffs";
 import type { ContributionTable } from "./contributions";
 import { formatPeso, peso, sum } from "./money";
 import { contributionsOnly, fromSaved, paidOnly, taxDetail, toSaved } from "./payslip";
+import { thirteenthMonth } from "./yearly";
 
 const period = { start: "2026-11-16", end: "2026-11-30" };
 const holidays = [{ date: "2026-11-30", name: "Bonifacio Day", kind: "regular" as const }];
@@ -14,6 +15,7 @@ const person = (id: string, over: Partial<PayrollEmployee> = {}): PayrollEmploye
   id,
   first_name: id,
   last_name: id,
+  name_extension: null,
   status: "active",
   employment_type: "regular",
   hire_date: "2020-01-01",
@@ -115,7 +117,7 @@ describe("buildCutoffPayroll", () => {
     expect(p.rows[0].payslip.bale.toFixed(2)).toBe("2550.00");
   });
 
-  it("pays out unused annual leave to everyone still on the payroll, only when given the year's leave", () => {
+  it("pays out unused service incentive leave to everyone still on the payroll, only when given the year's leave", () => {
     const people = [person("reg"), person("left", { status: "separated" }), person("contract", { employment_type: "contractual" }), person("used-up")];
     const days = new Map(people.map((e) => [e.id, present()]));
     const annualLeave = new Map([
@@ -128,7 +130,7 @@ describe("buildCutoffPayroll", () => {
     const december = buildCutoffPayroll(snapshot({ employees: people, attendance: { days, bale: new Map(), overtime: new Map() }, annualLeave }));
     expect(unused(december)).toEqual({ reg: 3, left: 0, contract: 5, "used-up": 0 });
     expect(december.rows.find((r) => r.employee.id === "reg")!.payslip.earnings!.unusedLeave.toFixed(2)).toBe("2550.00");
-    // Any other cutoff gets no annual leave figures, so pays nothing out.
+    // Any other cutoff gets no service incentive leave figures, so pays nothing out.
     const other = buildCutoffPayroll(snapshot({ employees: people, attendance: { days, bale: new Map(), overtime: new Map() } }));
     expect(Object.values(unused(other))).toEqual([0, 0, 0, 0]);
   });
@@ -315,11 +317,11 @@ describe("buildCutoffPayroll", () => {
     });
 
     it("works out Juan's month on the first cutoff's pay, takes nothing, and saves what wasn't taken", () => {
-      // Left on the 10th: ₱4,000 owes SSS ₱200 and Pag-IBIG ₱200, PhilHealth 5% of ₱850 × 26 = ₱1,105; the first took 100 and 200.
+      // Left on the 10th: ₱4,000 owes SSS ₱200 and Pag-IBIG ₱200, PhilHealth 5% of ₱850 × 313 ÷ 12 = ₱1,108.54; the first took 100 and 200.
       const j = slip("juan");
       expect([j.gross, j.net, j.sss, j.philhealth, j.pagibig].map((x) => x.toFixed(2))).toEqual(["0.00", "0.00", "0.00", "0.00", "0.00"]);
-      expect(Object.values(j.employer).map((x) => x.toFixed(2))).toEqual(["200.00", "1105.00", "200.00", "0.00"]);
-      expect(Object.values(j.notTaken!).map((x) => x.toFixed(2))).toEqual(["100.00", "1105.00", "0.00"]);
+      expect(Object.values(j.employer).map((x) => x.toFixed(2))).toEqual(["200.00", "1108.54", "200.00", "0.00"]);
+      expect(Object.values(j.notTaken!).map((x) => x.toFixed(2))).toEqual(["100.00", "1108.54", "0.00"]);
       expect(p.summary.notTaken.map((n) => n.employee.id)).toEqual(["juan"]);
       expect(j.blockers).toEqual([]);
     });
@@ -370,11 +372,27 @@ describe("buildCutoffPayroll", () => {
       ]);
     });
 
-    it("pays a project-based employee too, and adds nothing on a cutoff that isn't the next one", () => {
-      // 4.5 days × ₱95 (₱695 − ₱600) = ₱427.50.
-      expect(build().rows.find((r) => r.employee.id === "part")!.payslip.adjustments).toEqual([
+    it("goes by the type on the previous cutoff's saved payslip, when there is one", () => {
+      const types = new Map([["reg", "contractual"], ["part", "regular"]]);
+      const p = buildCutoffPayroll(
+        snapshot({
+          employees: [person("reg"), person("part", { employment_type: "project_based" })],
+          rates: new Map([["reg", [{ dailyRate: "645", effectiveDate: "2020-01-01" }]], ["part", [{ dailyRate: "600", effectiveDate: "2020-01-01" }]]]),
+          minimumWages: [{ dailyRate: "645", effectiveDate: "2026-01-01" }, { dailyRate: "695", effectiveDate: "2026-11-10" }],
+          previous: { ...previous, types },
+        }),
+      );
+      const adjustments = (id: string) => p.rows.find((r) => r.employee.id === id)!.payslip.adjustments;
+      // Made regular after working those days as contractual: nothing.
+      expect(adjustments("reg")).toEqual([]);
+      // Regular then, project-based now: still owed. 4.5 days × ₱95 = ₱427.50.
+      expect(adjustments("part")).toEqual([
         { amount: peso("427.50"), reason: "Minimum wage ₱695.00 from Nov 10: 4.5 days at ₱95.00 more.", kind: "wage_differential", taxable: true },
       ]);
+    });
+
+    it("pays no project-based employee, and adds nothing on a cutoff that isn't the next one (owner, 2026-12-16)", () => {
+      expect(build().rows.find((r) => r.employee.id === "part")!.payslip.adjustments).toEqual([]);
       const later = buildCutoffPayroll(snapshot({ employees: [person("reg")], minimumWages: [{ dailyRate: "695", effectiveDate: "2026-11-10" }], previous: { ...previous, period: { start: "2026-10-16", end: "2026-10-31" } } }));
       expect(later.rows[0]!.payslip.adjustments).toEqual([]);
     });
@@ -398,10 +416,193 @@ describe("buildCutoffPayroll", () => {
       expect(withHoliday("absent")).toEqual(["50.00"]);
     });
 
-    it("holds anyone below the minimum back from approval, contractual too", () => {
-      const p = buildCutoffPayroll(snapshot({ employees: [person("reg", { employment_type: "contractual" })], minimumWages: [{ dailyRate: "900", effectiveDate: "2026-01-01" }] }));
-      expect(p.rows[0]!.payslip.blockers).toEqual(["Their ₱850.00 daily rate is below the ₱900.00 minimum wage. Raise it first."]);
+    it("holds a regular below the minimum back from approval, and no contractual", () => {
+      const p = buildCutoffPayroll(snapshot({ employees: [person("reg"), person("con", { employment_type: "contractual" })], minimumWages: [{ dailyRate: "900", effectiveDate: "2026-01-01" }] }));
+      expect(Object.fromEntries(p.rows.map((r) => [r.employee.id, r.payslip.blockers]))).toEqual({ reg: ["Their ₱850.00 daily rate is below the ₱900.00 minimum wage. Raise it first."], con: [] });
     });
+
+    it("pays a regular on fixed pay each day from the start day that isn't a rest day (PAY-28)", () => {
+      // Nov 10 to 15, less Sunday Nov 15: 5 days × ₱50, whatever was attended.
+      const p = buildCutoffPayroll(
+        snapshot({
+          employees: [person("reg")],
+          rates: new Map([["reg", [{ dailyRate: "645", effectiveDate: "2020-01-01" }]]]),
+          minimumWages: [{ dailyRate: "645", effectiveDate: "2026-01-01" }, { dailyRate: "695", effectiveDate: "2026-11-10" }],
+          previous,
+          payBasis: new Map([["reg", [{ basis: "fixed", startDate: "2026-11-01" }]]]),
+        }),
+      );
+      expect(p.rows[0]!.payslip.adjustments).toEqual([
+        { amount: peso("250.00"), reason: "Minimum wage ₱695.00 from Nov 10: 5 days at ₱50.00 more.", kind: "wage_differential", taxable: true },
+      ]);
+      // Hired Thu Nov 12: Nov 12 to 14 only.
+      const hire = buildCutoffPayroll(
+        snapshot({
+          employees: [person("reg", { hire_date: "2026-11-12" })],
+          rates: new Map([["reg", [{ dailyRate: "645", effectiveDate: "2020-01-01" }]]]),
+          minimumWages: [{ dailyRate: "645", effectiveDate: "2026-01-01" }, { dailyRate: "695", effectiveDate: "2026-11-10" }],
+          previous,
+          payBasis: new Map([["reg", [{ basis: "fixed", startDate: "2026-11-01" }]]]),
+        }),
+      );
+      expect(hire.rows[0]!.payslip.adjustments.map((a) => a.amount.toFixed(2))).toEqual(["150.00"]);
+      // On maternity leave from Fri Nov 13 in the previous cutoff: Nov 10 to 12 only.
+      const leave = buildCutoffPayroll(
+        snapshot({
+          employees: [person("reg")],
+          rates: new Map([["reg", [{ dailyRate: "645", effectiveDate: "2020-01-01" }]]]),
+          minimumWages: [{ dailyRate: "645", effectiveDate: "2026-01-01" }, { dailyRate: "695", effectiveDate: "2026-11-10" }],
+          previous: { ...previous, maternity: new Map([["reg", [{ start: "2026-11-13", end: "2027-02-25" }]]]) },
+          payBasis: new Map([["reg", [{ basis: "fixed", startDate: "2026-11-01" }]]]),
+        }),
+      );
+      expect(leave.rows[0]!.payslip.adjustments.map((a) => a.amount.toFixed(2))).toEqual(["150.00"]);
+    });
+  });
+});
+
+// PAY-28: a regular on fixed pay is paid the daily rate × 13 on every full
+// cutoff, whatever they attend. 16–30 Nov 2026 has Bonifacio Day on Nov 30.
+describe("fixed pay (PAY-28)", () => {
+  const fixed = new Map([["boss", [{ basis: "fixed" as const, startDate: "2026-11-16" }]]]);
+  // Absent three days, late one, 2 h overtime approved, and worked Sunday Nov 22.
+  const patchy = () => {
+    const days = present().filter((d) => !["2026-11-17", "2026-11-18", "2026-11-19"].includes(d.work_date));
+    days[0] = { ...days[0]!, morning_in: "09:30" };
+    return [
+      ...days,
+      { work_date: "2026-11-22", status: "present" as const, morning_in: "08:00", morning_out: "12:00", afternoon_in: "13:00", afternoon_out: "17:00", excused: false },
+      { work_date: "2026-11-24", status: "absent" as const, morning_in: null, morning_out: null, afternoon_in: null, afternoon_out: null, excused: false },
+    ];
+  };
+  const tables = ["sss", "philhealth", "pagibig"].map(fivePercent);
+  const build = (over: Partial<PayrollSnapshot<PayrollEmployee>> = {}) =>
+    buildCutoffPayroll(
+      snapshot({
+        employees: [person("boss"), person("staff")],
+        attendance: {
+          days: new Map([["boss", patchy()], ["staff", present()]]),
+          bale: new Map(),
+          overtime: new Map([["boss", [{ minutes: 120, status: "approved", work_date: "2026-11-20" }]]]),
+        },
+        payBasis: fixed,
+        contributions: { half: "month_end", tables, on: "2026-11-01", first: null },
+        withholdingTables: [{ effectiveDate: "2023-01-01", rows: [{ from: 0, fixed: 0, percent: 10 }] }],
+        ...over,
+      }),
+    );
+  const slipOf = (p: ReturnType<typeof buildCutoffPayroll>, id: string) => p.rows.find((r) => r.employee.id === id)!.payslip;
+
+  it("pays 13 days at the daily rate with absences and a holiday", () => {
+    const boss = slipOf(build(), "boss");
+    expect(boss).toMatchObject({ payBasis: "fixed", fixedDays: 13, daysWorked: 0, halfDays: 0, premiumDays: 0, holidays: [] });
+    expect([boss.earnings!.fixedDays, boss.gross, boss.basicPay].map((x) => x.toFixed(2))).toEqual(["11050.00", "11050.00", "11050.00"]);
+    expect(boss.paidDays.toString()).toBe("13");
+    const parts = Object.values(boss.earnings!).reduce((a, v) => a.plus(v), peso(0));
+    expect(parts.toFixed(2)).toBe(boss.gross.toFixed(2));
+  });
+
+  it("adds no overtime, premium or night differential, and takes no late or undertime", () => {
+    const boss = slipOf(build(), "boss");
+    expect([boss.overtimePay, boss.nightDifferential, boss.regularNightDifferential, boss.lateUndertime].map((x) => x.toFixed(2))).toEqual(["0.00", "0.00", "0.00", "0.00"]);
+    expect([boss.lateMinutes, boss.undertimeMinutes, boss.approvedOvertimeMinutes]).toEqual([0, 0, 0]);
+  });
+
+  it("takes contributions and tax as for a regular on the same pay", () => {
+    // Staff is present every working day and paid Bonifacio Day: 13 days too.
+    const p = build();
+    const figures = (id: string) => {
+      const s = slipOf(p, id);
+      return [s.gross, s.sss, s.philhealth, s.pagibig, s.taxablePay!, s.withholdingTax, s.net].map((x) => x.toFixed(2));
+    };
+    expect(figures("boss")).toEqual(figures("staff"));
+    expect(slipOf(p, "boss").sss.toFixed(2)).toBe("552.50");
+  });
+
+  it("prices the bale at days × the daily rate and still checks the minimum wage", () => {
+    const boss = slipOf(
+      build({ attendance: { days: new Map(), bale: new Map([["boss", [{ days: 2 }]]]), overtime: new Map() }, minimumWages: [{ dailyRate: "900", effectiveDate: "2026-01-01" }] }),
+      "boss",
+    );
+    expect(boss.bale.toFixed(2)).toBe("1700.00");
+    expect(boss.blockers).toEqual(["Their ₱850.00 daily rate is below the ₱900.00 minimum wage. Raise it first."]);
+  });
+
+  it("leaves them out of expected to attend, and never blocks them for missing attendance", () => {
+    const p = build({ attendance: { days: new Map(), bale: new Map(), overtime: new Map() } });
+    expect(p.summary.expectedToAttend).toEqual(["staff"]);
+    expect(ids(p)).toEqual(["boss", "staff"]);
+    expect(slipOf(p, "boss").blockers).toEqual([]);
+    expect(slipOf(p, "boss").gross.toFixed(2)).toBe("11050.00");
+    // Saved, the summary reads the pay basis off the payslip.
+    const saved = p.rows.map((r) => ({ ...r, payslip: fromSaved(JSON.parse(JSON.stringify(toSaved(r.payslip)))) }));
+    expect(summarize(saved, [person("boss"), person("staff")], period).expectedToAttend).toEqual(["staff"]);
+  });
+
+  it("pays no fixed days on a cutoff after their last day of work, or before their hire date", () => {
+    // Left Nov 15, final pay already made: a later correction pays only itself.
+    const p = build({
+      employees: [person("boss", { status: "separated", separated_on: "2026-11-14" }), person("new", { hire_date: "2026-12-01" })],
+      attendance: { days: new Map(), bale: new Map(), overtime: new Map() },
+      payBasis: new Map([["boss", [{ basis: "fixed", startDate: "2026-11-01" }]], ["new", [{ basis: "fixed", startDate: "2026-11-16" }]]]),
+      adjustments: [{ employee_id: "boss", amount: "500", reason: "Missed day" }, { employee_id: "new", amount: "100", reason: "Early start" }],
+    });
+    for (const id of ["boss", "new"]) {
+      expect(slipOf(p, id)).toMatchObject({ payBasis: "fixed", fixedDays: 0 });
+      expect(slipOf(p, id).gross.toFixed(2)).toBe("0.00");
+    }
+  });
+
+  it("pays a hire mid-cutoff each day from the hire date that isn't a rest day", () => {
+    // Wed Nov 25 to Mon Nov 30, less Sunday Nov 29.
+    const boss = slipOf(build({ employees: [person("boss", { hire_date: "2026-11-25" })] }), "boss");
+    expect(boss).toMatchObject({ payBasis: "fixed", fixedDays: 5 });
+    expect(boss.gross.toFixed(2)).toBe("4250.00");
+  });
+
+  it("pays a leaver's final cutoff up to the separation date, with the rest of final pay and no unused leave (PAY-26)", () => {
+    // Last day Fri Nov 20: Nov 16 to 20.
+    const p = build({
+      employees: [person("boss", { status: "separated", separated_on: "2026-11-20" })],
+      finalPay: new Set(["boss"]),
+      annualLeave: new Map([["boss", { allowed: 5, used: 0 }]]),
+    });
+    const boss = slipOf(p, "boss");
+    expect(boss).toMatchObject({ payBasis: "fixed", fixedDays: 5, unusedLeaveDays: 0 });
+    expect(boss.finalPay).not.toBeNull();
+    expect(boss.basicPay.toFixed(2)).toBe("4250.00");
+    expect(boss.earnings!.thirteenthMonth.toFixed(2)).toBe(thirteenthMonth(["4250.00"]).amount.toFixed(2));
+    expect(boss.gross.toFixed(2)).toBe(peso(4250).plus(boss.earnings!.thirteenthMonth).toFixed(2));
+  });
+
+  it("takes maternity leave days that aren't rest days off the 13, and leaves the salary differential as it is (PAY-27)", () => {
+    // On leave from Mon Nov 23: Nov 16 to 21 are left.
+    const differential = { employee_id: "boss", amount: "6000", reason: "Salary differential, maternity leave", maternity_leave_period_id: "m1" };
+    const boss = slipOf(build({ maternity: new Map([["boss", [{ start: "2026-11-23", end: "2027-03-22" }]]]), adjustments: [differential] }), "boss");
+    expect(boss.fixedDays).toBe(6);
+    expect(boss.earnings!.fixedDays.toFixed(2)).toBe("5100.00");
+    expect(boss.adjustments.map((a) => [a.amount.toFixed(2), a.reason])).toEqual([["6000.00", "Salary differential, maternity leave"]]);
+  });
+
+  it("pays no unused service incentive leave on December's second cutoff (PAY-9)", () => {
+    const p = build({
+      period: { start: "2026-12-16", end: "2026-12-31" },
+      holidays: [],
+      attendance: { days: new Map(), bale: new Map(), overtime: new Map() },
+      annualLeave: new Map([["boss", { allowed: 5, used: 0 }], ["staff", { allowed: 5, used: 0 }]]),
+    });
+    expect([slipOf(p, "boss").unusedLeaveDays, slipOf(p, "staff").unusedLeaveDays]).toEqual([0, 5]);
+    expect(slipOf(p, "boss").earnings!.unusedLeave.toFixed(2)).toBe("0.00");
+    expect(slipOf(p, "boss").fixedDays).toBe(13);
+  });
+
+  it("leaves a cutoff before the switch on daily pay", () => {
+    const p = build({ payBasis: new Map([["boss", [{ basis: "fixed", startDate: "2026-12-01" }]]]) });
+    const boss = slipOf(p, "boss");
+    expect(boss).toMatchObject({ payBasis: "daily", fixedDays: 0 });
+    expect(boss.earnings!.fixedDays.toFixed(2)).toBe("0.00");
+    expect(boss.approvedOvertimeMinutes).toBe(120);
+    expect(p.summary.expectedToAttend).toEqual(["boss", "staff"]);
   });
 });
 
@@ -464,7 +665,7 @@ describe("basic pay corrections (PAY-8)", () => {
       adjustments: [{ employee_id: "pedro", amount: "105", reason: "Differential", kind: "wage_differential" }],
     })).rows[0]!.payslip;
     const saved = toSaved(p);
-    expect(saved.v).toBe(19);
+    expect(saved.v).toBe(24);
     expect(fromSaved(saved).basicPay.toFixed(2)).toBe(p.basicPay.toFixed(2));
     // A v17 payslip keeps the basic pay it saved, differential or not.
     expect(fromSaved({ ...saved, v: 17, basicPay: "10200.00" }).basicPay.toFixed(2)).toBe("10200.00");
@@ -569,11 +770,18 @@ describe("the year-end tax adjustment", () => {
     expect(p.withholdingTax.toFixed(2)).toBe("0.00");
   });
 
-  it("squares a contractual or project-based employee's year too, and leaves an ordinary cutoff alone", () => {
-    const sofar = { reg: { taxablePay: "250000.00", withheld: "3000.00", basicPay: "230000.00" } };
+  it("only refunds a non-regular who had tax withheld as a regular, and leaves an ordinary cutoff alone", () => {
     for (const employment_type of ["contractual", "project_based"] as const) {
-      const p = slip(run({ people: [person("reg", { employment_type })], sofar }), "reg");
-      expect(p.yearEnd).toEqual({ taxable: peso("261050"), due: peso("1657.50"), withheld: peso("3000"), previousWithheld: peso("0") });
+      const contract = [person("reg", { employment_type })];
+      // Never regular this year: no adjustment.
+      expect(slip(run({ people: contract, sofar: { reg: { taxablePay: "0", withheld: "0", basicPay: "230000.00" } } }), "reg").yearEnd).toBeNull();
+      // This cutoff adds no taxable pay, so ₱260,000 owes ₱1,500: ₱3,000 withheld gives ₱1,500 back.
+      const over = slip(run({ people: contract, sofar: { reg: { taxablePay: "260000.00", withheld: "3000.00", basicPay: "230000.00" } } }), "reg");
+      expect(over.withholdingTax.toFixed(2)).toBe("-1500.00");
+      // ₱100 withheld under it is never charged.
+      const under = slip(run({ people: contract, sofar: { reg: { taxablePay: "260000.00", withheld: "100.00", basicPay: "230000.00" } } }), "reg");
+      expect([under.yearEnd!.due.toFixed(2), under.withholdingTax.toFixed(2)]).toEqual(["1500.00", "0.00"]);
+      expect(taxDetail(under, (v) => v.toFixed(2))).toMatch(/; none taken from (contractual|project-based) pay$/);
     }
     expect(slip(run({ people: [person("reg")], noYearEnd: true }), "reg").yearEnd).toBeNull();
   });
@@ -630,12 +838,12 @@ describe("final pay (PAY-26)", () => {
   });
 
   it("refunds Juan's year on his final cutoff, and marks the payslip final pay", () => {
-    // 2 days = ₱2,400, less SSS 120, PhilHealth 1,560, Pag-IBIG 120: ₱600 taxable, so the year owes ₱0.
+    // 2 days = ₱2,400, less SSS 120, PhilHealth 1,565, Pag-IBIG 120: ₱595 taxable, so the year owes ₱0.
     const j = slip(build())!;
     expect(j.yearEnd?.due.toFixed(2)).toBe("0.00");
     expect(j.withholdingTax.toFixed(2)).toBe("-3000.00");
-    // ₱3,600 plus the 13th month: (180,000 + 2,400) ÷ 12 = ₱15,200.
-    expect(j.net.toFixed(2)).toBe("18800.00");
+    // ₱3,595 plus the 13th month: (180,000 + 2,400) ÷ 12 = ₱15,200.
+    expect(j.net.toFixed(2)).toBe("18795.00");
     expect(j.finalPay).toEqual({ reason: "resigned", separatedOn: "2026-09-02" });
     expect(slip(build(), "stays")!.finalPay).toBeNull();
   });
@@ -647,11 +855,11 @@ describe("final pay (PAY-26)", () => {
   });
 
   it("works out September's whole contributions on the Sep 1–15 final payslip", () => {
-    // SSS and Pag-IBIG on ₱2,400; PhilHealth on ₱1,200 × 26 = ₱31,200; employer shares too.
+    // SSS and Pag-IBIG on ₱2,400; PhilHealth on ₱1,200 × 313 ÷ 12 = ₱31,300; employer shares too.
     const j = slip(build())!;
     expect(j.contributionHalf).toBe("month_end");
-    expect([j.sss, j.philhealth, j.pagibig].map((x) => x.toFixed(2))).toEqual(["120.00", "1560.00", "120.00"]);
-    expect([j.employer.sss, j.employer.philhealth, j.employer.pagibig].map((x) => x.toFixed(2))).toEqual(["120.00", "1560.00", "120.00"]);
+    expect([j.sss, j.philhealth, j.pagibig].map((x) => x.toFixed(2))).toEqual(["120.00", "1565.00", "120.00"]);
+    expect([j.employer.sss, j.employer.philhealth, j.employer.pagibig].map((x) => x.toFixed(2))).toEqual(["120.00", "1565.00", "120.00"]);
     // Sep 16–30: his first-cutoff payslip already worked out the month, so he isn't on it.
     const sep2 = build({
       period: { start: "2026-09-16", end: "2026-09-30" },
@@ -726,7 +934,7 @@ describe("final pay (PAY-26)", () => {
     expect(slip(build({ annualLeave, final: false }))!.unusedLeaveDays).toBe(0);
   });
 
-  it("pays annual leave left only, never sick leave, less days cashed at an earlier final pay", () => {
+  it("pays service incentive leave left only, never sick leave, less days cashed at an earlier final pay", () => {
     const balances = [
       { employee_id: "juan", kind: "annual" as const, allowed: 5, used: 1 },
       { employee_id: "juan", kind: "sick" as const, allowed: 5, used: 0 },
@@ -789,11 +997,10 @@ describe("final pay (PAY-26)", () => {
   });
 
   it("reminds about separation or retirement pay for Laid off and Retired", () => {
-    for (const [reason, word] of [["laid_off", "separation"], ["retired", "retirement"]] as const) {
-      const p = build({ employees: [{ ...juan, separation_reason: reason }] });
-      expect(slip(p)!.warnings.some((w) => w.includes(`${word} pay may be due`))).toBe(true);
-    }
-    expect(slip(build())!.warnings.some((w) => w.includes("may be due"))).toBe(false);
+    const notice = (reason: "laid_off" | "retired") => slip(build({ employees: [{ ...juan, separation_reason: reason }] }))!.warnings.find((w) => w.startsWith(reason === "retired" ? "Retired" : "Laid off"));
+    expect(notice("laid_off")).toBe("Laid off: separation pay may be due. Enter it as an adjustment.");
+    expect(notice("retired")).toBe("Retired: work out retirement pay below.");
+    expect(slip(build())!.warnings.some((w) => w.includes("may be due") || w.includes("retirement pay"))).toBe(false);
   });
 });
 
@@ -874,22 +1081,42 @@ describe("statutory leave (PAY-27)", () => {
     expect(fromSaved(toSaved(p)).specialLeaveDays).toBe(35);
   });
 
-  it("pays Sam's 3 maternity leave allocation days ₱0, shows them, and still pays the Apr 9 holiday after them", () => {
-    const days = ["2026-04-06", "2026-04-07", "2026-04-08"]
+  it("pays Sam's 7 maternity leave allocation days at the daily rate, and the Apr 9 holiday after them (PAY-27)", () => {
+    const days = ["2026-04-01", "2026-04-02", "2026-04-03", "2026-04-04", "2026-04-06", "2026-04-07", "2026-04-08"]
       .map((work_date) => ({ work_date, status: "maternity_leave_allocation" as const, morning_in: null, morning_out: null, afternoon_in: null, afternoon_out: null, excused: false }));
     const p = buildCutoffPayroll(snapshot({
       period: april,
       holidays: kagitingan,
       employees: [person("sam")],
-      rates: new Map([["sam", [{ dailyRate: "700.00", effectiveDate: "2020-01-01" }]]]),
+      rates: new Map([["sam", [{ dailyRate: "645.00", effectiveDate: "2020-01-01" }]]]),
       attendance: { days: new Map([["sam", days]]), bale: new Map(), overtime: new Map() },
     })).rows[0]!.payslip;
-    expect(p.allocationDays).toBe(3);
-    expect(p.paidDays.toString()).toBe("1");
+    expect(p.allocationDays).toBe(7);
+    expect(p.paidDays.toString()).toBe("8");
     expect(p.holidays.map((h) => h.date)).toEqual(["2026-04-09"]);
-    expect(formatPeso(p.gross)).toBe("₱700.00");
-    expect(formatPeso(p.basicPay)).toBe("₱0.00");
-    expect(fromSaved(toSaved(p)).allocationDays).toBe(3);
+    expect(formatPeso(p.earnings!.paidLeave)).toBe("₱4,515.00");
+    expect(formatPeso(p.basicPay)).toBe("₱4,515.00");
+    expect(fromSaved(toSaved(p)).allocationDays).toBe(7);
+  });
+
+  it("counts the salary differential in basic pay for the 13th month, untaxed, and leaves the advance out (PAY-8, PAY-27)", () => {
+    // ₱1,200 a day: full pay ₱108,000, SSS pays ₱70,000, so the differential is ₱38,000.
+    const run = (adjustments: PayrollSnapshot<PayrollEmployee>["adjustments"]) =>
+      buildCutoffPayroll(snapshot({
+        period: april,
+        employees: [person("liza")],
+        rates: new Map([["liza", [{ dailyRate: "1200.00", effectiveDate: "2020-01-01" }]]]),
+        adjustments,
+      })).rows[0]!.payslip;
+    const none = run([]);
+    const paid = run([
+      { employee_id: "liza", amount: "70000", reason: "Maternity benefit advance, maternity leave Apr 1 – Jul 14, 2026", maternity_leave_period_id: "period" },
+      { employee_id: "liza", amount: "38000", reason: "Salary differential, maternity leave Apr 1 – Jul 14, 2026", maternity_leave_period_id: "period" },
+    ]);
+    expect(paid.basicPay.minus(none.basicPay).toFixed(2)).toBe("38000.00");
+    expect(thirteenthMonth([paid.basicPay]).amount.minus(thirteenthMonth([none.basicPay]).amount).toFixed(2)).toBe("3166.67");
+    expect(paid.taxablePay?.toFixed(2)).toBe(none.taxablePay?.toFixed(2));
+    expect(fromSaved(toSaved(paid)).basicPay.toFixed(2)).toBe(paid.basicPay.toFixed(2));
   });
 
   it("takes a maternity month's shares from the adjustments maternity pay added, not from others", () => {
@@ -902,8 +1129,8 @@ describe("statutory leave (PAY-27)", () => {
         adjustments: [{ employee_id: "liza", amount: "50000", reason: "Maternity benefit advance", maternity_leave_period_id }],
         maternity: new Map([["liza", [{ start: "2026-04-01", end: "2026-07-14" }]]]),
       })).rows[0]!.payslip;
-    // ₱700 × 26 = ₱18,200, 5% of it for each agency.
-    expect(month("period").deductions.toFixed(2)).toBe("2730.00");
+    // ₱700 × 313 ÷ 12 = ₱18,258.33, 5% of it for each agency.
+    expect(month("period").deductions.toFixed(2)).toBe("2738.76");
     expect(month(null).deductions.toFixed(2)).toBe("0.00");
   });
 
@@ -934,7 +1161,7 @@ describe("statutory leave (PAY-27)", () => {
 });
 
 describe("overtime outside the schedule (PAY-11)", () => {
-  // The draft schedule, 07:30–12:00 and 13:00–17:00 with two paid 15-minute
+  // The real schedule, 07:30–12:00 and 13:00–17:00 with two unpaid 15-minute
   // breaks: 8 paid hours, so ₱700 a day is ₱87.50 an hour.
   const settings = {
     ...snapshot().settings,
@@ -1017,7 +1244,7 @@ describe("overtime outside the schedule (PAY-11)", () => {
 });
 
 describe("field days (ATT-6, PAY-13)", () => {
-  // The draft schedule (480 paid minutes) at ₱645 a day: ₱80.625 an hour.
+  // The real schedule (480 paid minutes) at ₱645 a day: ₱80.625 an hour.
   const settings = {
     ...snapshot().settings,
     work_start: "07:30:00",
@@ -1222,9 +1449,11 @@ describe("government loans (PAY-4)", () => {
       ...lito,
       employees: [person("lito", { status: "separated", separated_on: "2026-11-10", separation_reason: "resigned" })],
       finalPay: new Set(["lito"]),
-      governmentLoans: [loan("now")],
+      governmentLoans: [loan("now"), loan("pagibig", { kind: "pagibig_multi_purpose" })],
     })).rows[0]!.payslip;
-    expect(p.notes).toContain("The agency bills the rest of each government loan to them: SSS salary loan, 1 month left.");
+    // The SSS loan takes November and its 1 month left (open question A6); the Pag-IBIG loan takes November only.
+    expect(p.governmentLoans.map((l) => [l.id, l.amount.toFixed(2)])).toEqual([["now", "2400.00"], ["pagibig", "1200.00"]]);
+    expect(p.notes).toContain("The agency bills the rest of each government loan to them: Pag-IBIG multi-purpose loan, 1 month left.");
   });
 
   it("takes none from a leaver paid after their final pay: the agency bills them", () => {

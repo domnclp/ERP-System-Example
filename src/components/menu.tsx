@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { NavArrowDown } from "iconoir-react";
+import { KeyboardArrowDown } from "@material-symbols-svg/react/w300";
 import { btnSecondary } from "./ui";
 
 // A secondary button that opens a short list of actions floating under it
 // (documentation/design/components.md, Menus). Choosing an item, clicking outside or
 // Escape closes it. Items use `menuItem` from ./ui; a button marked data-step
 // keeps it open (ExportSteps).
-export function Menu({ label, icon, buttonClass, children }: { label: string; icon?: React.ReactNode; buttonClass?: string; children: React.ReactNode }) {
+// `name` is the button's accessible name where many Menus share a screen (table rows).
+export function Menu({ label, name, icon, buttonClass, children }: { label: string; name?: string; icon?: React.ReactNode; buttonClass?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -43,10 +44,10 @@ export function Menu({ label, icon, buttonClass, children }: { label: string; ic
         }
       }}
     >
-      <button ref={button} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={open ? list : undefined} className={buttonClass ?? btnSecondary}>
+      <button ref={button} type="button" onClick={() => setOpen(!open)} aria-label={name} aria-expanded={open} aria-controls={open ? list : undefined} className={buttonClass ?? btnSecondary}>
         {icon}
         {label}
-        <NavArrowDown width={16} height={16} aria-hidden="true" className={`${buttonClass ? "" : "text-slate"} transition-transform ${open ? "rotate-180" : ""}`} />
+        <KeyboardArrowDown width={16} height={16} aria-hidden="true" className={`${buttonClass ? "" : "text-slate"} transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
         <div

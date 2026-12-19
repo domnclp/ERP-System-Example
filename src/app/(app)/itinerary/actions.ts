@@ -13,7 +13,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 
 const FIELDS = ["date", "vehicle", "departure", "start", "end", "finish"] as const;
-const STOP_FIELDS = ["time", "purpose", "contactPerson", "contactNumber", "instructions", "place"] as const;
+const STOP_FIELDS = ["time", "purpose", "contactPerson", "contactNumber", "instructions", "place", "address"] as const;
 const time = z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/)]).transform((value) => value || null);
 // ITIN-8. Only a Google place ID is saved, never a name or an address.
 const PLACE_MESSAGE = "Pick the place again from Google Maps.";
@@ -33,10 +33,12 @@ const itinerarySchema = z.object({
 const stopSchema = z.object({
   time,
   purpose: z.string().trim().min(1, "Enter what the stop is for.").max(1000, "Keep the purpose to 1,000 characters."),
-  contactPerson: z.string().trim().min(1, "Enter a contact person.").max(120, "Keep the name to 120 characters."),
-  contactNumber: z.string().transform(cleanMobile).refine(isMobile, MOBILE_MESSAGE),
+  contactPerson: z.string().trim().max(120, "Keep the name to 120 characters.").transform((value) => value || null),
+  contactNumber: z.string().transform(cleanMobile).refine((value) => value === "" || isMobile(value), MOBILE_MESSAGE).transform((value) => value || null),
   instructions: z.string().trim().max(500, "Keep the Instructions to 500 characters.").transform((value) => value || null),
   place: stopPlace,
+  // ITIN-3. The admin's own words, for the PDF. Never filled or suggested from Google's name or address: only its place IDs may be kept (ITIN-8).
+  address: z.string().trim().max(200, "Keep the address to 200 characters.").transform((value) => value || null),
 });
 
 const KNOWN_ERRORS = {
@@ -84,7 +86,7 @@ export async function saveItinerary(id: string | null, form: FormData): Promise<
     p_end: (finish ? null : end) as string,
     p_finish_at_last_stop: finish,
     p_stops: stops.map((s) => ({
-      time: s.time, purpose: s.purpose, contact_person: s.contactPerson, contact_number: s.contactNumber, instructions: s.instructions, place_id: s.place,
+      time: s.time, purpose: s.purpose, contact_person: s.contactPerson, contact_number: s.contactNumber, instructions: s.instructions, place_id: s.place, address: s.address,
     })),
   });
   if (error) return { error: explainDbError(error, "save the itinerary", KNOWN_ERRORS), at: Date.now() };
@@ -95,7 +97,7 @@ export async function saveItinerary(id: string | null, form: FormData): Promise<
 
 // ITIN-6. Itinerary Archive archives an itinerary or restores it, whatever its date.
 export async function setItineraryArchived(id: string, archived: boolean): Promise<FormResult> {
-  if (!isId(id)) return { error: "Refresh the page and try again." };
+  if (!isId(id) || typeof archived !== "boolean") return { error: "Refresh the page and try again." };
   const db = await createClient();
   const { error } = await db.rpc("itinerary_set_archived", { p_id: id, p_archived: archived });
   if (error) return { error: explainDbError(error, archived ? "archive itineraries" : "restore itineraries") };

@@ -1,8 +1,12 @@
-import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { readFileSync } from "node:fs";
+import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import Decimal from "decimal.js";
+import type { ReactNode } from "react";
+import { formatDayMonth, formatWeekday } from "../dates";
 import { PAPER } from "../exports";
 import { formatUnitCost } from "../year-end";
-import { BLACK, CompanyBlock, GREY_HEAD, GREY_TOTAL, money, plural, type Style } from "./documents";
+import { hoursMinutes, hoursWorked, sheetPages, sheetTotals, type SheetDay, type SheetDepartment, type SheetPart, type TimeRecordRow } from "../time-record";
+import { BLACK, BRAND, CompanyBlock, GREY_HEAD, GREY_TOTAL, LOGO, letterheadWords, money, plural, type Letterhead, type Style } from "./documents";
 
 // Government report PDFs (PAY-10): each agency's monthly contribution list and
 // the BIR 2316 worksheet, one page per employee. Portrait A4, in the
@@ -583,6 +587,320 @@ export function YearEndListDocument({ year, lines, totals, savedBy, header }: {
           <Signature label="Approved by:" name={header.approvedBy} title="Proprietress" />
         </View>
       </Page>
+    </Document>
+  );
+}
+
+/** One column of a record table: its width in percent, amounts on the right, and any extra space before it. */
+type RecordColumn = { label: string; w: number; right?: boolean; indent?: boolean };
+/** One table of the employee record copy, already formatted. */
+export type RecordTable = { title: string; cols: RecordColumn[]; rows: string[][]; total?: string[]; note?: string };
+export type EmployeeRecordDoc = {
+  letterhead: Letterhead;
+  printed: string;
+  name: string;
+  no: string;
+  /** Three columns of label and value pairs. */
+  details: { title: string; facts: [string, string][] }[];
+  /** Daily rates and leave allowances, side by side. */
+  pair: RecordTable[];
+  tables: RecordTable[];
+  /** The sections with no rows, as one sentence. */
+  noEntries: string | null;
+  /** Why a section is left out for this admin. */
+  hidden: string | null;
+};
+
+const sans = { fontFamily: "Noto Sans", fontWeight: "bold" } as const;
+const SIDE = 40.5;
+// From page 2, the space the header line takes.
+const RECORD_TOP = 63;
+
+// No lineHeight: react-pdf drops the text of a fixed element that has one, or whose page has one.
+const r = StyleSheet.create({
+  page: { paddingHorizontal: SIDE, paddingTop: RECORD_TOP, paddingBottom: 52, fontFamily: "Noto Serif", fontSize: 9, color: BRAND.ink },
+  // Space goes under each section, so a section that starts a page sits right under the header line.
+  section: { marginBottom: 16.5 },
+  // Pulled up over the space kept for the header line, which page 1 doesn't have.
+  band: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: -RECORD_TOP, marginHorizontal: -SIDE, paddingTop: 19.5, paddingBottom: 15, paddingHorizontal: SIDE, backgroundColor: BRAND.mist, borderBottomWidth: 1.5, borderColor: BRAND.navy },
+  company: { ...sans, fontSize: 13.5, letterSpacing: 0.6, color: BRAND.brandNavy },
+  slate: { color: BRAND.slate },
+  kicker: { ...sans, fontSize: 9, marginTop: 19.5, letterSpacing: 0.45, color: BRAND.burgundy },
+  name: { ...sans, fontSize: 21, marginTop: 3, marginBottom: 16.5, color: BRAND.brandNavy },
+  columns: { flexDirection: "row", gap: 19.5 },
+  heading: { ...sans, fontSize: 9.75, color: BRAND.navy },
+  detailHeading: { marginBottom: 7.5, paddingBottom: 3.75, borderBottomWidth: 1.125, borderColor: BRAND.navy },
+  label: { fontSize: 8.25, color: BRAND.slate },
+  value: { fontSize: 9.75 },
+  row: { flexDirection: "row", alignItems: "flex-end", borderBottomWidth: 0.75, borderColor: BRAND.hairline },
+  cell: { paddingVertical: 3, paddingHorizontal: 6 },
+  head: { flexDirection: "row", alignItems: "flex-end", backgroundColor: BRAND.rail, ...sans, fontSize: 8.25, color: BRAND.navy },
+  headCell: { paddingVertical: 3.75, paddingHorizontal: 6 },
+  total: { flexDirection: "row", alignItems: "flex-end", backgroundColor: BRAND.mist, borderBottomWidth: 1.5, borderColor: BRAND.navy, fontWeight: "bold", color: BRAND.brandNavy },
+  totalCell: { paddingVertical: 4.5, paddingHorizontal: 6 },
+  box: { marginBottom: 16.5, paddingVertical: 9, paddingHorizontal: 10.5, backgroundColor: BRAND.mist },
+  // Grows upward, so a long name on two lines never meets the content.
+  header: { position: "absolute", top: 0, left: SIDE, right: SIDE, height: RECORD_TOP - 16.5, justifyContent: "flex-end" },
+  headerLine: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 12, paddingBottom: 6, borderBottomWidth: 1.5, borderColor: BRAND.navy, color: BRAND.slate },
+  footer: { position: "absolute", bottom: 0, left: 0, right: 0, flexDirection: "row", justifyContent: "space-between", paddingTop: 8.25, paddingBottom: 15, paddingHorizontal: SIDE, backgroundColor: BRAND.mist, borderTopWidth: 0.75, borderColor: BRAND.hairline, fontSize: 8.25, color: BRAND.slate },
+});
+
+// A heading and its table. A short table stays whole. A longer one splits between rows
+// and repeats its heading row; its heading is a sibling, because react-pdf only moves a
+// heading to the next page when something else comes before it in the same parent.
+function RecordTableView({ table: t }: { table: RecordTable }) {
+  const cells = (values: string[], cell: Style) =>
+    values.map((v, i) => {
+      const c = t.cols[i]!;
+      return <Text key={i} style={[cell, { width: `${c.w}%`, textAlign: c.right ? "right" : "left" }, c.indent ? { paddingLeft: 18 } : {}]}>{v}</Text>;
+    });
+  const row = (values: string[], key: number) => <View key={key} style={r.row} wrap={false}>{cells(values, r.cell)}</View>;
+  // Room for the tallest heading row and the first row, whose lines are counted at about
+  // 5 points a letter, with one to spare: a long reason takes several, and a row never splits.
+  const lines = Math.max(...t.rows[0]!.map((v, i) => Math.ceil((v.length * 5) / ((A4.width - 2 * SIDE) * (t.cols[i]!.w / 100) - 12))));
+  const heading = <Text style={[r.heading, { marginBottom: 4.5 }]} minPresenceAhead={lines > 1 ? 70 + 13 * lines : 70}>{t.title}</Text>;
+  const table = (
+    <View>
+      <View style={r.head} fixed>{cells(t.cols.map((c) => c.label), r.headCell)}</View>
+      {t.rows.slice(0, -1).map(row)}
+      {/* The total never starts a page without a cutoff above it. The space under the table sits
+          in here: as the table's own margin, it would move a table that just fits away from its heading. */}
+      <View style={r.section} wrap={false}>
+        {row(t.rows.at(-1)!, t.rows.length - 1)}
+        {t.total ? <View style={r.total}>{cells(t.total, r.totalCell)}</View> : null}
+        {t.note ? <Text style={[r.slate, { marginTop: 6 }]}>{t.note}</Text> : null}
+      </View>
+    </View>
+  );
+  return t.rows.length < 4 ? <View wrap={false}>{heading}{table}</View> : <>{heading}{table}</>;
+}
+
+// A copy of one employee's record (REC-9; RA 10173 Sec. 16(c), Sec. 18), handed
+// to the employee: their details, then one table per record, on A4 in the brand colours.
+export function EmployeeRecordDocument({ doc }: { doc: EmployeeRecordDoc }) {
+  const { company, contacts } = letterheadWords(doc.letterhead);
+  return (
+    <Document title={`Employee record, ${doc.name}`} author={company}>
+      <Page size={[A4.width, A4.height]} style={r.page}>
+        <View style={r.footer} fixed>
+          <Text>Printed {doc.printed}</Text>
+          <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+        </View>
+        <View
+          fixed
+          style={r.header}
+          render={({ pageNumber }) => pageNumber > 1 ? (
+            <View style={r.headerLine}>
+              <Text style={[sans, { flex: 1, fontSize: 9.75, color: BRAND.brandNavy }]}>{doc.name}</Text>
+              <Text>Employee record, no. {doc.no}</Text>
+            </View>
+          ) : null}
+        />
+        <View style={r.band}>
+          {/* Given as bytes: a Windows path as src is taken for a URL. */}
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF image has no alt */}
+          <Image src={{ data: readFileSync(LOGO), format: "png" }} style={{ width: 48, height: 40.5, objectFit: "contain" }} />
+          <View style={{ flex: 1 }}>
+            <Text style={r.company}>{company.toUpperCase()}</Text>
+            {contacts.map((c) => <Text key={c} style={r.slate}>{c}</Text>)}
+          </View>
+        </View>
+        <Text style={r.kicker}>EMPLOYEE RECORD</Text>
+        <Text style={r.name}>{doc.name}</Text>
+        <View style={[r.columns, r.section]}>
+          {doc.details.map((d) => (
+            <View key={d.title} style={{ flex: 1 }}>
+              <Text style={[r.heading, r.detailHeading]}>{d.title}</Text>
+              {d.facts.map(([label, value], i) => (
+                <View key={label} style={{ marginTop: i ? 6 : 0 }}>
+                  <Text style={r.label}>{label}</Text>
+                  <Text style={r.value}>{value}</Text>
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+        {doc.pair.length ? (
+          <View style={r.columns}>
+            {doc.pair.map((t, i) => <View key={t.title} style={{ flexGrow: i + 2, flexShrink: 1, flexBasis: 0 }}><RecordTableView table={t} /></View>)}
+          </View>
+        ) : null}
+        {doc.tables.map((t) => <RecordTableView key={t.title} table={t} />)}
+        {doc.noEntries || doc.hidden ? (
+          <View style={r.box} wrap={false}>
+            {doc.noEntries ? <Text><Text style={[sans, { color: BRAND.navy }]}>No entries:</Text> {doc.noEntries}</Text> : null}
+            {doc.hidden ? <Text>{doc.hidden}</Text> : null}
+          </View>
+        ) : null}
+        <Text style={r.slate}>
+          This copy holds personal information. It is given to the employee named here under the Data Privacy Act of 2012 (RA{"\u00a0"}10173).
+        </Text>
+      </Page>
+    </Document>
+  );
+}
+
+export type TimeRecordPage = { name: string; no: string; department: string | null; schedule: string; flexible: boolean; rows: TimeRecordRow[] };
+
+// Time records (ATT-12; Omnibus Rules Book III, Rule X, Sec. 7): one A4 page per
+// employee per cutoff, signed once at the bottom. No decisions, totals or pay.
+export function TimeRecordDocument({ company, period, printed, notFinal, pages }: { company: string; period: string; printed: string; notFinal: boolean; pages: TimeRecordPage[] }) {
+  return (
+    <Document title={`Time records, ${period}`} author={company}>
+      {pages.map((p) => {
+        const head = ["Date", "Status", ...(p.flexible ? ["Time in", "Time out"] : ["Morning in", "Morning out", "Afternoon in", "Afternoon out"]), "Late", "Undertime", "Overtime"];
+        const flex = [1.1, 1.6, ...(p.flexible ? [1.6, 1.6] : [1, 1, 1, 1.3]), 0.8, 0.9, 0.9];
+        const cell = (v: string, i: number) => <Text key={i} style={[s.cell, { flex: flex[i], textAlign: i >= head.length - 3 ? "right" : "left" }]}>{v}</Text>;
+        return (
+          <Page key={p.no} size={[A4.width, A4.height]} style={s.page}>
+            <View style={s.footer} fixed><Text>Printed {printed}</Text></View>
+            {notFinal ? <Text style={[s.missing, { marginBottom: 6 }]}>Not final: cutoff not yet approved.</Text> : null}
+            <CompanyBlock name={company} style={{ company: s.company, address: s.address }} />
+            <View style={s.titleRow}>
+              <Text style={s.title}>TIME RECORD</Text>
+              <Text style={s.meta}>{period}</Text>
+            </View>
+            <View style={s.facts}>
+              <Fact label="Employee" value={p.name} />
+              <Fact label="Employee no." value={p.no} />
+              <Fact label="Department" value={p.department ?? "—"} />
+              <Fact label="Schedule" value={p.schedule} />
+            </View>
+            <View style={s.table}>
+              <View style={s.head}>{head.map(cell)}</View>
+              {p.rows.map((r) => <View key={r.date} style={s.row} wrap={false}>{[r.date, r.status, ...r.times, r.late, r.undertime, r.overtime].map(cell)}</View>)}
+            </View>
+            <Text style={{ marginTop: 16 }}>I hereby certify that the above records are true and correct.</Text>
+            <View style={s.signatures}>
+              <View style={s.signature}>
+                <View style={s.signLine}>
+                  <Text style={{ fontWeight: "bold" }}>{p.name}</Text>
+                  <Text>Signature over printed name</Text>
+                </View>
+              </View>
+              <View style={s.signature}>
+                <View style={s.signLine}><Text>Date</Text></View>
+              </View>
+            </View>
+          </Page>
+        );
+      })}
+    </Document>
+  );
+}
+
+// The time records sheet's heights in points. Every block has a set height, so
+// sheetPages can share the departments over the pages before anything is drawn.
+// `key` is room for three lines: 8 or more holidays by name.
+const SHEET = { top: 22.5, bottom: 32.5, notFinal: 14, company: 23, title: 20, certify: 15, name: 19.5, head: 22.5, row: 18, total: 15, key: 39.75 };
+// A cell's width; Signature takes the rest, so a shorter cutoff leaves more room to sign.
+const SHEET_COLUMNS = { no: 19.5, name: 120, day: 24.75, hours: 37.5, minutes: 30 };
+
+const t = StyleSheet.create({
+  page: { paddingHorizontal: 27, paddingTop: SHEET.top, fontFamily: "Noto Serif", fontSize: 8, color: BLACK },
+  company: { height: SHEET.company },
+  titleRow: { height: SHEET.title, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", borderTopWidth: 1, borderColor: BLACK },
+  name: { height: SHEET.name, justifyContent: "flex-end", paddingBottom: 2, fontFamily: "Noto Sans", fontWeight: "bold" },
+  // lineHeight counts from the font size in the same style, so both are set here.
+  row: { flexDirection: "row", borderColor: BLACK, borderLeftWidth: 0.6, borderRightWidth: 0.6, borderBottomWidth: 0.3, fontSize: 8, lineHeight: 1 },
+  cell: { justifyContent: "center", alignItems: "center", borderColor: BLACK, borderLeftWidth: 0.3 },
+  // The library draws text low in its line: raised to sit in the middle of the row.
+  text: { position: "relative", top: -2 },
+  mark: { position: "relative", top: -1, fontFamily: "Noto Sans", fontSize: 7, fontWeight: "bold" },
+  key: { flexDirection: "row", flexWrap: "wrap", columnGap: 13.5, rowGap: 2.25, marginTop: 6, fontSize: 7.5 },
+  footer: { position: "absolute", bottom: 19.5, left: 27, right: 27, flexDirection: "row", justifyContent: "space-between", fontFamily: "Noto Sans", fontSize: 7 },
+});
+
+export type TimeRecordsSheet = {
+  company: string;
+  period: string;
+  printed: string;
+  notFinal: boolean;
+  /** The cutoff's dates; `off` is a rest day or a holiday, in grey. */
+  days: { date: string; off: boolean }[];
+  holidays: { date: string; name: string }[];
+  departments: SheetDepartment[];
+};
+
+// The time records sheet (ATT-12): everyone on one landscape table by
+// department, with a space for each employee to sign. No times, kinds of leave,
+// decisions or pay: employees see each other's rows.
+export function TimeRecordsSheetDocument({ company, period, printed, notFinal, days, holidays, departments }: TimeRecordsSheet) {
+  const people = departments.reduce((n, d) => n + d.rows.length, 0);
+  const noEntries = departments.some((d) => d.rows.some((r) => r.days.some((x) => "mark" in x && x.mark === "–")));
+  const other = A4.width - SHEET.top - SHEET.bottom - (notFinal ? SHEET.notFinal : 0) - SHEET.title - SHEET.certify - SHEET.key;
+  const pages = sheetPages(departments, { first: other - SHEET.company, other }, { head: SHEET.name + SHEET.head, row: SHEET.row, total: SHEET.total });
+
+  // One line of the table: the cells in column order, the dates' cells grey on a day off.
+  const line = (key: string, style: Style, c: { no: string; name: string; days: ReactNode[]; hours: string; late: string; undertime: string; overtime: string; signature?: string }) => {
+    const cell = (k: string, width: number, v: ReactNode, extra: Style = {}) => (
+      <View key={k} style={[t.cell, { width }, extra]}>{typeof v === "string" ? <Text style={[t.text, { textAlign: "center" }]}>{v}</Text> : v}</View>
+    );
+    return (
+      <View key={key} style={[t.row, style]}>
+        {cell("no", SHEET_COLUMNS.no, c.no, { borderLeftWidth: 0 })}
+        {cell("name", SHEET_COLUMNS.name, <Text style={[t.text, { maxLines: 2, textOverflow: "ellipsis" }]}>{c.name}</Text>, { alignItems: "flex-start", paddingHorizontal: 4 })}
+        {c.days.map((v, i) => cell(days[i].date, SHEET_COLUMNS.day, v, days[i].off && key !== "head" ? { backgroundColor: GREY_TOTAL } : {}))}
+        {cell("hours", SHEET_COLUMNS.hours, c.hours, { borderLeftWidth: 0.6, fontWeight: "bold" })}
+        {cell("late", SHEET_COLUMNS.minutes, c.late)}
+        {cell("undertime", SHEET_COLUMNS.minutes, c.undertime)}
+        {cell("overtime", SHEET_COLUMNS.minutes, c.overtime)}
+        {cell("signature", 0, c.signature ?? "", { flexGrow: 1 })}
+      </View>
+    );
+  };
+  const minutes = (n: number) => (n ? hoursMinutes(n) : "");
+  const dayCell = (d: SheetDay) => ("minutes" in d ? hoursWorked(d.minutes) : <Text style={t.mark}>{d.mark}</Text>);
+
+  const table = ({ department: d, start, rows, last }: SheetPart) => {
+    const total = last ? sheetTotals(d.rows) : null;
+    return (
+      <View key={d.name}>
+        <View style={t.name}><Text>{d.name}{start ? " (continued)" : ""}</Text></View>
+        {line("head", { height: SHEET.head, backgroundColor: GREY_HEAD, fontFamily: "Noto Sans", fontWeight: "bold", fontSize: 7, borderTopWidth: 0.6, borderBottomWidth: 0.6 }, {
+          no: "#", name: "Employee", days: days.map((x) => `${formatWeekday(x.date).slice(0, 2)}\n${Number(x.date.slice(8))}`),
+          hours: "Hours", late: "Late", undertime: "Under-\ntime", overtime: "Over-\ntime", signature: "Signature",
+        })}
+        {rows.map((r, i) => line(`${start + i}`, { height: SHEET.row, ...(i === rows.length - 1 ? { borderBottomWidth: 0.6 } : {}) }, {
+          no: `${start + i + 1}`, name: r.name, days: r.days.map(dayCell), hours: hoursWorked(r.hours), late: minutes(r.late), undertime: minutes(r.undertime), overtime: minutes(r.overtime),
+        }))}
+        {total ? line("total", { height: SHEET.total, backgroundColor: GREY_TOTAL, fontWeight: "bold", borderBottomWidth: 0.6 }, {
+          no: "", name: `${d.rows.length} ${plural(d.rows.length, "employee", "employees")}`, days: total.days.map((n) => (n ? String(Math.round(n / 60)) : "")),
+          hours: hoursWorked(total.hours), late: minutes(total.late), undertime: minutes(total.undertime), overtime: minutes(total.overtime),
+        }) : null}
+      </View>
+    );
+  };
+  const letter = (mark: string, words: string) => <Text key={mark}><Text style={{ fontWeight: "bold" }}>{mark}</Text> {words}</Text>;
+
+  return (
+    <Document title={`Time records, ${period}`} author={company}>
+      {pages.map((parts, i) => (
+        <Page key={i} size={[A4.width, A4.height]} orientation="landscape" style={t.page}>
+          {notFinal ? <Text style={[s.missing, { height: SHEET.notFinal }]}>Not final: cutoff not yet approved.</Text> : null}
+          {i === 0 ? <View style={t.company}><Text style={s.company}>{company.toUpperCase()}</Text></View> : null}
+          <View style={t.titleRow}>
+            <Text style={s.title}>TIME RECORDS</Text>
+            <Text>{period} · {people} {plural(people, "employee", "employees")}</Text>
+          </View>
+          <View style={{ height: SHEET.certify, justifyContent: "flex-end" }}><Text>By signing, each employee certifies that their own row is true and correct.</Text></View>
+          {parts.map(table)}
+          <View style={t.key}>
+            <Text>Hours worked each day</Text>
+            {letter("A", "Absent")}
+            {letter("L", "Leave")}
+            {letter("H", "Holiday")}
+            {noEntries ? letter("–", "No entry yet") : null}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+              <View style={{ width: 10.5, height: 7.5, backgroundColor: GREY_TOTAL, borderWidth: 0.3, borderColor: BLACK }} />
+              <Text>Rest day or holiday</Text>
+            </View>
+            {holidays.map((h) => letter(formatDayMonth(h.date), h.name))}
+            <Text>Daily totals are rounded to the hour</Text>
+          </View>
+          <View style={t.footer}><Text>Printed {printed}</Text><Text>Page {i + 1} of {pages.length}</Text></View>
+        </Page>
+      ))}
     </Document>
   );
 }

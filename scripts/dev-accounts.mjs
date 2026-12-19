@@ -9,6 +9,7 @@
 import { randomBytes } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+import { authPassword } from "./auth-password.mjs";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const secretKey = process.env.SUPABASE_SECRET_KEY ?? "";
@@ -30,6 +31,16 @@ if (!password) {
     `\n# Local-only sign-in shortcut password for the test accounts (scripts/dev-accounts.mjs)\nDEV_LOGIN_PASSWORD=${password}\n`,
   );
   console.log("Generated DEV_LOGIN_PASSWORD and saved it to .env.local.");
+}
+
+// The secret the app mixes into every password before Supabase Auth sees it (ACC-2, ADR 0013).
+if (!process.env.PASSWORD_SECRET) {
+  process.env.PASSWORD_SECRET = randomBytes(32).toString("base64url");
+  appendFileSync(
+    ".env.local",
+    `\n# The server's secret for passwords (ACC-2). Changing it ends every password set with it.\nPASSWORD_SECRET=${process.env.PASSWORD_SECRET}\n`,
+  );
+  console.log("Generated PASSWORD_SECRET and saved it to .env.local.");
 }
 
 const SUPER_ADMIN_ROLE = "00000000-0000-4000-a000-000000000001";
@@ -65,7 +76,7 @@ const admin = createClient(url, secretKey, {
 for (const account of accounts) {
   const { data, error } = await admin.auth.admin.createUser({
     email: account.email,
-    password,
+    password: authPassword(password),
     email_confirm: true,
   });
   if (error) {

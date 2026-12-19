@@ -4,8 +4,9 @@ import { useActionState, useId, useState } from "react";
 import { ChoiceField } from "@/components/choice-select";
 import { useConfirm } from "@/components/confirm-dialog";
 import { btnOutline, btnPrimary, btnRow, input } from "@/components/ui";
+import { Add } from "@material-symbols-svg/react/w300";
 import type { FormResult } from "@/lib/forms";
-import { GOVERNMENT_LOAN_KINDS } from "@/lib/government-loans";
+import { GOVERNMENT_LOAN_KINDS, type GovernmentLoanKind } from "@/lib/government-loans";
 import { addGovernmentLoan, setGovernmentLoanArchived } from "../loan-actions";
 
 const label = "mb-1.5 block text-sm font-medium text-ink";
@@ -22,12 +23,15 @@ export function AddGovernmentLoanForm({ employeeId, children }: { employeeId: st
   }, {});
   const typed = result.values ?? {};
   const id = useId();
+  // The application number is for Pag-IBIG loans only (PAY-4).
+  const [kind, setKind] = useState(typed.kind ?? "");
+  const pagibig = GOVERNMENT_LOAN_KINDS[kind as GovernmentLoanKind]?.agency === "pagibig";
 
   return (
     <>
       <div className="flex min-h-8 items-center gap-2">
         <h2 id="loans-title" className="flex-1 text-base font-bold text-ink">Government loans</h2>
-        {open ? null : <button type="button" onClick={() => setOpen(true)} className={btnOutline}>Add loan</button>}
+        {open ? null : <button type="button" onClick={() => { setKind(""); setOpen(true); }} className={btnOutline}><Add width={16} height={16} aria-hidden="true" />Add loan</button>}
       </div>
       {children}
       {open ? (
@@ -36,8 +40,15 @@ export function AddGovernmentLoanForm({ employeeId, children }: { employeeId: st
           <div className="grid gap-3">
             <div>
               <label htmlFor={`${id}-kind`} className={label}>Kind</label>
-              <ChoiceField id={`${id}-kind`} name="kind" label="Kind" defaultValue={typed.kind ?? ""} placeholder="Choose a kind" choices={KIND_CHOICES} className="h-12! text-sm!" />
+              <ChoiceField id={`${id}-kind`} name="kind" label="Kind" defaultValue={typed.kind ?? ""} onChange={setKind} placeholder="Choose a kind" choices={KIND_CHOICES} className="h-12! text-sm!" />
             </div>
+            {pagibig ? (
+              <div>
+                <label htmlFor={`${id}-application`} className={label}>Application number <span className="font-normal text-slate">(optional)</span></label>
+                <input id={`${id}-application`} name="applicationNo" maxLength={20} autoComplete="off" defaultValue={typed.applicationNo} aria-describedby={`${id}-application-hint`} className={input} />
+                <p id={`${id}-application-hint`} className="mt-1 text-xs text-slate">From Pag-IBIG&apos;s loan approval. It prints on the STLRF.</p>
+              </div>
+            ) : null}
             <div>
               <label htmlFor={`${id}-amount`} className={label}>Monthly amount</label>
               <input id={`${id}-amount`} name="monthlyAmount" inputMode="decimal" autoComplete="off" placeholder="1200.00" defaultValue={typed.monthlyAmount} className={input} />

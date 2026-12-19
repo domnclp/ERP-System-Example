@@ -103,4 +103,9 @@ describe("the Help list", () => {
     expect(visibleChapters((m, a) => m === "itinerary" && a === "edit").map((c) => c.slug)).toEqual([]);
     expect(visibleChapters((m, a) => m === "payroll" && a === "view").map((c) => c.slug)).toEqual(["payroll"]);
   });
+
+  it("shows the Employees chapter, with the certificate of employment, to Employees View without Payroll View", () => {
+    expect(visibleChapters((m, a) => m === "employees" && a === "view").map((c) => c.slug)).toEqual(["employees"]);
+    expect(placeOf("employees", "certificate-of-employment")?.page.title).toBe("Certificate of employment");
+  });
 });

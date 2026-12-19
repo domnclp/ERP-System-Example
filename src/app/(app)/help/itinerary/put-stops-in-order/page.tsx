@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headings } from "@/lib/help";
 import { HelpArticle, Needs, Note, Section, SpecialCases, Steps, Where } from "../../parts";
 
-// Covers ITIN-6 (Move up and Move down), ITIN-8 (places and the Office place), ITIN-9 (Suggest order),
+// Covers ITIN-6 (Move up and Move down, and dragging), ITIN-8 (places and the Office place), ITIN-9 (Suggest order),
 // ITIN-11 (without Google) and ITIN-13 (the route map).
 
 export const metadata: Metadata = {
@@ -24,10 +24,10 @@ export default function PutStopsInOrderHelpPage() {
       <Section id="move" title={h("move")}>
         <Where>Itinerary › an itinerary, until the end of its date</Where>
         <Needs>Itinerary Edit</Needs>
-        <p>Each stop&apos;s header has <b>Move up</b> and <b>Move down</b>. Move up is off on the first stop, and Move down is off on the last. The stops renumber as they move.</p>
+        <p>Each stop&apos;s header has <b>Move up</b> and <b>Move down</b>. Move up is off on the first stop, and Move down is off on the last. You can also drag a stop up or down the Stops list. The stops renumber as they move.</p>
         <Steps>
           <li>Open the itinerary.</li>
-          <li>Choose <b>Move up</b> or <b>Move down</b> on the stop that is out of place.</li>
+          <li>Choose <b>Move up</b> or <b>Move down</b> on the stop that is out of place, or drag it in the Stops list.</li>
           <li>Choose <b>Save itinerary</b>.</li>
         </Steps>
         <Note>A stop keeps its own time when it moves. Nothing checks that the times still run in order, so set them yourself.</Note>
@@ -81,7 +81,7 @@ export default function PutStopsInOrderHelpPage() {
       </Section>
 
       <Section id="without-google" title={h("without-google")}>
-        <p>Without Google set up, the place fields and <b>Suggest order</b> are hidden, and Start and End say &ldquo;Google Maps isn&apos;t set up yet.&rdquo; Everything else works: you order the stops yourself with Move up and Move down.</p>
+        <p>Without Google set up, the place fields and <b>Suggest order</b> are hidden, and Start and End say &ldquo;Google Maps isn&apos;t set up yet.&rdquo; Everything else works: you order the stops yourself with Move up and Move down, or by dragging them in the Stops list.</p>
         <p>Without the browser key or a Map ID there is no route map. Without the server key the map shows the pins only, with no line and no drive time.</p>
         <p>Saving keeps the places already on the itinerary. Ask the Super Admin to set up Google Maps.</p>
       </Section>

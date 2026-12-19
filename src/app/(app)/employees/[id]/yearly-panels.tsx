@@ -27,7 +27,7 @@ const COLUMNS: Column[] = [
 
 const taken = (dates: string[]) => (dates.length ? dates.map(formatDayMonth).join(", ") : null);
 
-// The leave benefit this year (PAY-9), one row per kind: Annual leave and Sick
+// The leave benefit this year (PAY-9), one row per kind: Service incentive leave and Sick
 // leave always; for Payroll Approve, each statutory kind they can have or used
 // this year (PAY-27, statutoryKinds). Leave is used on the attendance sheet.
 // Under the table, one card groups Confidential leave's extra days and `maternity`
@@ -38,7 +38,7 @@ export async function LeaveTable({ employeeId, statutory, canEdit, maternity }: 
   const [leave, more] = await Promise.all([loadLeave(employeeId, year), statutory ? loadStatutoryLeave(employeeId, year, today) : null]);
   const rows: Row[] = (
     [
-      ["annual", "Annual leave", leave.annual],
+      ["annual", "Service incentive leave", leave.annual],
       ["sick", "Sick leave", leave.sick],
     ] as const
   ).map(([id, kind, k]) => ({
@@ -66,7 +66,7 @@ export async function LeaveTable({ employeeId, statutory, canEdit, maternity }: 
   }
   if (more && (more.kinds.maternity_leave_allocation || more.allocationDates.length)) {
     // Anyone the mother names can take it, once a delivery is recorded (PAY-27).
-    rows.push({ id: "allocation", kind: LEAVE_KINDS.maternity_leave_allocation.label, note: "7 days per delivery, ₱0 for now", allowed: null, used: more.allocationDates.length, left: null, taken: taken(more.allocationDates) });
+    rows.push({ id: "allocation", kind: LEAVE_KINDS.maternity_leave_allocation.label, note: "7 days per delivery", allowed: null, used: more.allocationDates.length, left: null, taken: taken(more.allocationDates) });
   }
   if (more && (more.kinds.maternity_leave || more.maternityDates.length)) {
     // Set by a maternity leave period, not picked on the sheet (PAY-27).

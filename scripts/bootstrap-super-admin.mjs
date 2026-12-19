@@ -6,7 +6,7 @@
 //
 // .env.cloud (git-ignored) holds the cloud project's NEXT_PUBLIC_SUPABASE_URL
 // and SUPABASE_SECRET_KEY. The account has no password: the person signs in
-// with Google, then sets up their authenticator app (adr/0005).
+// with Google, then sets up their security key (adr/0011).
 
 import { createClient } from "@supabase/supabase-js";
 
@@ -50,6 +50,15 @@ if (error || !created.user) {
   process.exit(1);
 }
 
+// Auth gave the account a random password. Clear it, so it reads "No password" (ACC-2).
+const { error: passwordError } = await admin.rpc("clear_generated_password", { p_user_id: created.user.id });
+if (passwordError) {
+  const { error: undoError } = await admin.auth.admin.deleteUser(created.user.id);
+  console.error(`Couldn't create the account: ${passwordError.message}`);
+  if (undoError) console.error(`Its sign-in was left behind. In Supabase, open Authentication > Users and delete ${lower}, then run this again.`);
+  process.exit(1);
+}
+
 const { error: accountError } = await admin.from("admin_accounts").insert({
   user_id: created.user.id,
   email: lower,
@@ -62,4 +71,4 @@ if (accountError) {
   process.exit(1);
 }
 
-console.log(`${lower} is the Super Admin. Sign in with Google at the site, then scan the QR code with an authenticator app.`);
+console.log(`${lower} is the Super Admin. Sign in with Google at the site, then set up a security key (or an authenticator app while the code is on).`);

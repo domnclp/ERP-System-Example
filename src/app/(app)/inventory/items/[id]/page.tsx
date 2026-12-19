@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BinMinusIn, EditPencil, MediaImage, Undo } from "iconoir-react";
+import { Delete, Edit, Image as ImageIcon, Undo } from "@material-symbols-svg/react/w300";
 import { BackLink } from "@/components/back-link";
 import { MetaLine } from "@/components/meta-line";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { btnOutline, card, countChip, cardTd as td, cardTh as th, rowIcon } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
 import { formatDate, formatStamp, formatStampDate, todayInManila } from "@/lib/dates";
@@ -107,7 +108,7 @@ async function Item({ params, searchParams }: Pick<Props, "params" | "searchPara
         actions={
           <>
             {canChange ? <EditItemButton item={item} categories={categories} units={unitChoices(items.map((i) => i.unit))} locked={locked} /> : null}
-            {me.can("inventory", "create") && !item.archivedAt ? <Link href={`/inventory/items/${id}/write-off`} className={btnOutline}><BinMinusIn width={16} height={16} aria-hidden="true" /> Write off</Link> : null}
+            {me.can("inventory", "create") && !item.archivedAt ? <Link href={`/inventory/items/${id}/write-off`} className={btnOutline}><Delete width={16} height={16} aria-hidden="true" /> Write off</Link> : null}
             {canArchive ? <ArchiveItemButton id={id} label={item.label} archived={!!item.archivedAt} /> : null}
           </>
         } />
@@ -144,13 +145,14 @@ async function Item({ params, searchParams }: Pick<Props, "params" | "searchPara
         <div className="flex flex-wrap items-center gap-1 border-b border-hairline py-3 pr-3 pl-5">
           <h2 id="stock-card" className="mr-2 text-base font-semibold text-ink">Stock card</h2>
           <p className="mr-auto px-2 text-sm text-slate tabular-nums">{rows.length} {rows.length === 1 ? "movement" : "movements"}</p>
-          <nav aria-label="Show" className="flex flex-wrap gap-1">
+          <nav aria-label="Show" className="relative isolate flex flex-wrap gap-1">
             {SHOW.map(([s, label]) => (
               <Link key={s} href={s === "all" ? `/inventory/items/${id}` : `/inventory/items/${id}?show=${s}`} replace scroll={false} aria-current={s === show ? "true" : undefined}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm ${s === show ? "bg-navy-800 font-medium text-on-navy" : "text-slate hover:bg-copy-2 hover:text-ink"}`}>
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors ${s === show ? "font-medium text-on-navy" : "text-slate hover:bg-copy-2 hover:text-ink"}`}>
                 {label} <span className={countChip(shown[s].length, s === show)}>{shown[s].length}</span>
               </Link>
             ))}
+            <SlidingHighlight name="stock-card-show" className="rounded-md bg-navy-800" />
           </nav>
         </div>
         {rows.length ? (
@@ -200,7 +202,7 @@ async function Item({ params, searchParams }: Pick<Props, "params" | "searchPara
                         {l.photoPath ? (
                           <a href={`/inventory/files/${l.photoPath}`} target="_blank" rel="noopener" title="Photo" className={rowIcon}
                             aria-label={`Photo of ${what}`}>
-                            <MediaImage width={16} height={16} aria-hidden="true" />
+                            <ImageIcon width={16} height={16} aria-hidden="true" />
                           </a>
                         ) : null}
                         {/* A row with nothing to return keeps the space, so every Photo stays in one line. */}
@@ -212,7 +214,7 @@ async function Item({ params, searchParams }: Pick<Props, "params" | "searchPara
                         ) : <span className="size-8" /> : null}
                         {canChange ? offers.change ? (
                           <Link href={`/inventory/movements/${l.movementId}/change?item=${id}`} title="Change" className={rowIcon} aria-label={`Change ${what}`}>
-                            <EditPencil width={16} height={16} aria-hidden="true" />
+                            <Edit width={16} height={16} aria-hidden="true" />
                           </Link>
                         ) : <span className="size-8" /> : null}
                         {canChange ? offers.cancel ? <CancelMovementButton id={l.movementId} kind={l.kind} what={what} /> : <span className="size-8" /> : null}

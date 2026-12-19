@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { peso, sum, type Money } from "@/lib/money";
-import { loanRemittanceFigures, remittanceFigures, type Agency, type LoanRemittance, type Remittance } from "@/lib/contributions";
+import { loanPayments, loanRemittanceFigures, remittanceFigures, remitsFor, type Agency, type LoanPayment, type LoanRemittance, type Remittance } from "@/lib/contributions";
 import { dueDate, urgentMonth, type DueRule, type MonthDue, type RemittanceAgency } from "@/lib/due-dates";
 import type { CutoffFact, Download } from "@/lib/report-cards";
 import { selectAll } from "@/lib/select-all";
@@ -42,24 +42,35 @@ export type RemittanceRow = {
   sent: Record<Agency, Remittance>;
   /** Government loan payments by kind, for SSS and Pag-IBIG (PAY-4); none on payslips saved before v19. */
   loans: LoanRemittance[];
+  /** The same payments one per loan, for Pag-IBIG's STLRF (PAY-21). */
+  loanPayments: LoanPayment[];
   /** The monthly basic salary PhilHealth was looked up on, for the EPRS file (PAY-22); null before v9. */
   philhealthBase: Money | null;
+  /** The month's SSS and Pag-IBIG base, from the second cutoff's payslip, for the MSRF (PAY-21); null when it wasn't saved. */
+  contributionBase: Money | null;
+  /** Whether any payslip had contributions: false for contractual pay listed only for a loan. */
+  covered: boolean;
 };
 
 // What's sent to SSS, PhilHealth and Pag-IBIG for each employee for one month:
-// the employee's share, the employer's, and EC for SSS.
+// the employee's share, the employer's, and EC for SSS. Contractual and
+// project-based pay has none, so they're left out unless a loan was taken (remitsFor).
 export async function loadRemittances(year: number, month: number) {
   const mm = String(month).padStart(2, "0");
   const rows = await loadSavedPayslips(`${year}-${mm}-01`, `${year}-${mm}-${lastDay(year, month)}`);
   const by = groupByEmployee(rows);
   const out: RemittanceRow[] = [...by]
+    .filter(({ payslips }) => remitsFor(payslips))
     .map(({ employee, payslips }) => ({
       employee,
       cutoffs: payslips.length,
       gross: sum(payslips.map((p) => p.gross)),
       sent: remittanceFigures(payslips),
       loans: loanRemittanceFigures(payslips),
+      loanPayments: loanPayments(payslips),
       philhealthBase: payslips.findLast((p) => p.philhealthBase)?.philhealthBase ?? null,
+      contributionBase: payslips.findLast((p) => p.contributionHalf === "month_end")?.contributionBase ?? null,
+      covered: payslips.some((p) => !p.notCovered),
     }))
     .sort(byName);
   return { rows: out, cutoffs: new Set(rows.map((r) => r.cutoffId)).size };
@@ -81,7 +92,7 @@ export type RecordedRemittance ={ paidOn: string; referenceNo: string; note: str
 export const loadRecordedRemittances = cache(async (year: number, month: number) => {
   const pay = `${year}-${String(month).padStart(2, "0")}-01`;
   const supabase = await createClient();
-  const [{ data: records }, { data: second }, { data: rules }, { data: moved }] = await Promise.all([
+  const [{ data: records, error: recordsError }, { data: second, error: secondError }, { data: rules }, { data: moved }] = await Promise.all([
     supabase.from("remittances").select("agency, paid_on, reference_no, note, updated_by, updated_at").eq("month", pay),
     supabase.from("cutoffs").select("id").eq("pay_month", pay).eq("half", "month_end").is("archived_at", null).in("status", ["approved", "locked"]).maybeSingle(),
     supabase.from("due_date_rules").select("agency, day, december_day"),
@@ -103,7 +114,8 @@ export const loadRecordedRemittances = cache(async (year: number, month: number)
   for (const r of rules ?? []) {
     due[r.agency] = { rule: { day: r.day, decemberDay: r.december_day }, moved: moved?.find((m) => m.agency === r.agency)?.due_on ?? null };
   }
-  return { recorded, secondCutoffApproved: Boolean(second), due };
+  // failed: the records or the second cutoff couldn't be read, so "nothing recorded" isn't known.
+  return { recorded, secondCutoffApproved: Boolean(second), due, failed: Boolean(recordsError || secondError) };
 });
 
 export type CertificateRow = {
@@ -167,6 +179,19 @@ export const loadCertificates = cache(async (year: number) => {
 export const loadWithholdingReturn = cache(async (year: number, month: number) => {
   const mm = String(month).padStart(2, "0");
   const [rows, payments] = await Promise.all([loadSavedPayslips(`${year}-01-01`, `${year}-${mm}-${lastDay(year, month)}`), loadThirteenthMonthPayments(year)]);
+  return { ...withholdingReturn(`${year}-${mm}-01`, returnEmployees(rows, payments)), cutoffs: new Set(rows.filter((r) => r.payMonth === `${year}-${mm}-01`).map((r) => r.cutoffId)).size };
+});
+
+// The year's twelve 1601-C item 25 amounts, January to December, for the
+// Annual information return (BIR 1604-C, PAY-21), from one read of the year's payslips.
+export async function loadMonthlyWithheld(year: number) {
+  const [rows, payments] = await Promise.all([loadSavedPayslips(`${year}-01-01`, `${year}-12-31`), loadThirteenthMonthPayments(year)]);
+  const employees = returnEmployees(rows, payments);
+  return Array.from({ length: 12 }, (_, i) => withholdingReturn(`${year}-${String(i + 1).padStart(2, "0")}-01`, employees).withheld);
+}
+
+// Each employee's saved payslips and 13th-month payment, as the 1601-C reads them.
+function returnEmployees(rows: SavedRow[], payments: Awaited<ReturnType<typeof loadThirteenthMonthPayments>>) {
   const by = new Map<string, ReturnEmployee>();
   for (const r of rows) {
     const paid = payments?.get(r.employee.id);
@@ -174,15 +199,15 @@ export const loadWithholdingReturn = cache(async (year: number, month: number) =
     e.payslips.push({ ...r.payslip, payMonth: r.payMonth });
     by.set(r.employee.id, e);
   }
-  return { ...withholdingReturn(`${year}-${mm}-01`, [...by.values()]), cutoffs: new Set(rows.filter((r) => r.payMonth === `${year}-${mm}-01`).map((r) => r.cutoffId)).size };
-});
+  return [...by.values()];
+}
 
 type ReportKind = Database["public"]["Enums"]["report_kind"];
 
 // A period's logged downloads by report (PAY-10), each with who by name and when.
 export async function loadDownloads(period: string) {
   const supabase = await createClient();
-  const { data } = await supabase.from("report_downloads").select("report, downloaded_by, downloaded_at").eq("period", period);
+  const { data } = await supabase.from("report_downloads").select("report, downloaded_by, downloaded_at").eq("period", period).is("cutoff_id", null);
   const people = [...new Set((data ?? []).map((d) => d.downloaded_by))];
   const { data: names } = people.length ? await supabase.rpc("admin_names", { p_ids: people }) : { data: [] };
   const out: Partial<Record<ReportKind, Download[]>> = {};

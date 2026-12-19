@@ -38,25 +38,27 @@ select is_empty(
 
 -- A security definer function reads past RLS, so one a signed-in user can call must
 -- check access itself. Each one here was read on 2026-12-14 (security week ticket 02).
+-- name_new_key, set_own_password and start_fresh_tap (ADR 0012) were read on 2026-12-19.
 -- Add a new one only after reading it; drop one from the list when it goes.
 select set_eq(
   $$select distinct p.proname::text from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.prosecdef
       and p.prorettype <> 'trigger'::regtype
       and has_function_privilege('authenticated', p.oid, 'execute')$$,
-  array['admin_names', 'archived_accounts_in_use', 'current_cutoff_calendar', 'cutoff_open_for',
+  array['admin_names', 'archived_accounts_in_use', 'audit_two_factor_reset', 'current_cutoff_calendar', 'cutoff_open_for',
     'decide_cash_advance', 'decide_day_overtime', 'decide_day_request', 'decide_time_request',
-    'delete_employee', 'has_permission', 'inventory_archive_item', 'inventory_cancel_movement',
+    'delete_employee', 'employer_letterhead', 'fixed_pay_on', 'has_permission', 'inventory_archive_item', 'inventory_cancel_movement',
     'inventory_change_movement', 'inventory_decide_count', 'inventory_delete_item', 'inventory_employees',
     'inventory_record_issue', 'inventory_record_receipt', 'inventory_record_return', 'inventory_record_write_off',
     'inventory_report_lines', 'inventory_restore_item', 'inventory_save_count', 'inventory_save_year_end_list',
     'inventory_send_year_end_count', 'inventory_set_opening_cost', 'inventory_set_reorder', 'inventory_stock_card',
     'inventory_stock_card_changes', 'is_admin_employee', 'is_super_admin', 'itinerary_busy', 'itinerary_choices',
-    'itinerary_list', 'itinerary_office_place', 'itinerary_save', 'itinerary_set_archived', 'leave_balances',
+    'itinerary_employer', 'itinerary_list', 'itinerary_office_place', 'itinerary_save', 'itinerary_set_archived', 'leave_balances',
     'maintenance_change_photo', 'maintenance_close_report', 'maintenance_correct_checklist', 'maintenance_report',
     'maintenance_save_equipment', 'maintenance_save_receipts', 'maintenance_save_service', 'maintenance_set_state',
-    'maternity_periods_between', 'my_account', 'my_permissions', 'next_department_colour', 'next_employee_no',
-    'own_employee_id', 'pay_day_off_reason', 'payslip_signatories', 'statutory_leave_open'],
+    'maternity_periods_between', 'my_account', 'my_permissions', 'name_new_key', 'next_department_colour', 'next_employee_no',
+    'own_employee_id', 'pay_day_off_reason', 'payslip_signatories', 'set_own_password', 'sign_in_setup', 'start_fresh_tap',
+    'statutory_leave_open'],
   'every callable security definer function has been read'
 );
 

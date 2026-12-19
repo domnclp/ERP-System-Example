@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { btnOutline, card } from "@/components/ui";
+import { Download } from "@material-symbols-svg/react/w300";
 import { getCurrentAdmin } from "@/lib/auth";
 import { formatStamp } from "@/lib/dates";
 import { loadSavedList } from "../data";
@@ -41,8 +42,8 @@ async function SavedList({ params }: Pick<PageProps<"/inventory/year-end/[year]"
         sub={`Saved by ${list.savedBy} · ${formatStamp(list.savedAt)}. It never changes.`}
         actions={me.can("inventory", "export") ? (
           <div className="flex gap-2">
-            <a href={href("csv")} className={btnOutline}>Download CSV</a>
-            <a href={href("pdf")} className={btnOutline}>Download PDF</a>
+            <a href={href("csv")} className={btnOutline}><Download width={16} height={16} aria-hidden="true" />Download CSV</a>
+            <a href={href("pdf")} className={btnOutline}><Download width={16} height={16} aria-hidden="true" />Download PDF</a>
           </div>
         ) : null}
       />

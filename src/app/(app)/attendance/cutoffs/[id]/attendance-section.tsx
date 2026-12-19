@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Column, Row } from "@/components/data-table";
 import { FlaggedTable } from "@/components/flagged-table";
 import { attendanceFlags, savedDay, summarizeCutoff } from "@/lib/attendance";
+import { fullName } from "@/lib/names";
 import { attendanceTotals } from "@/lib/attendance-totals";
 import { bandDay, dailyTrend, dayAttendance, type BandEntry } from "@/lib/attendance-band";
 import { cutoffDays, type Holiday } from "@/lib/cutoffs";
@@ -10,13 +11,15 @@ import { formatDayMonth, formatStamp, todayInManila } from "@/lib/dates";
 import { CUTOFF_STATUS_LABEL } from "@/lib/labels";
 import { getCurrentAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { loadCutoffAttendance, loadWaitingRequests, loadWorkDay } from "@/app/(app)/payroll/data";
+import { loadCutoffAttendance, loadFixedPay, loadWaitingRequests, loadWorkDay } from "@/app/(app)/payroll/data";
 import { DONE, loadRunEvents } from "@/app/(app)/payroll/cutoffs/[id]/run-panel";
 import { AttendanceBand, type BandData } from "./attendance-band";
 
 const CHECK_PILLS = {
   ok: { label: "Complete", tone: "plain" },
   attention: { label: "Needs a look", tone: "amber" },
+  // A waiting request (ATT-10) wins over Needs a look, so the filter shows who has one.
+  requests: { label: "Requests waiting", tone: "amber" },
 } as const;
 
 // The cutoff's attendance at a glance: one row per
@@ -34,17 +37,20 @@ export async function AttendanceSection({
   switcher: ReactNode;
 }) {
   const supabase = await createClient();
-  const [me, work, attendance, { data: people }, waitingRequests, run] = await Promise.all([
+  const [me, work, attendance, { data: people }, waitingRequests, run, fixed] = await Promise.all([
     getCurrentAdmin(),
     loadWorkDay(),
     loadCutoffAttendance({ id: cutoff.id, start: cutoff.period_start, end: cutoff.period_end, status: cutoff.status }),
     supabase
       .from("employees")
-      .select("id, employee_no, first_name, last_name, status, ...job_designations(job_designation:name), hire_date, separated_on, departments(name, colour)")
+      .select("id, employee_no, first_name, last_name, name_extension, status, ...job_designations(job_designation:name), hire_date, separated_on, departments(name, colour)")
       .is("archived_at", null)
-      .order("last_name"),
+      .order("last_name")
+      .order("first_name"),
     cutoff.status === "open" ? loadWaitingRequests(cutoff.id) : null,
     cutoff.status === "open" ? null : loadRunEvents(cutoff.id),
+    // On fixed pay no attendance is kept (PAY-28): their row says so, and the counts leave them out.
+    loadFixedPay(cutoff.period_start),
   ]);
   if (!work) return <div className="mb-6">{switcher}</div>;
   const payrollHref = me.can("payroll", "view") ? `/payroll/cutoffs/${cutoff.id}` : null;
@@ -59,7 +65,7 @@ export async function AttendanceSection({
       return { person: p, summary, totals };
     });
   const columns: Column[] = [
-    { key: "name", label: "Employee", kind: "employee", link: "href", muted: "inactive", colour: "colour", status: "status", flag: "flag", waitingFlag: "waitingFlag" },
+    { key: "name", label: "Employee", kind: "employee", sub: "basisNote", subBelow: true, link: "href", muted: "inactive", colour: "colour", status: "status", flag: "flag", requestFlag: "waitingFlag" },
     { key: "department", label: "Department", kind: "department", colour: "colour", filter: true, filterAll: "All departments", hide: "md" },
     { key: "check", label: "Check", kind: "pill", filter: true, filterOnly: true, filterAll: "Everyone", pills: CHECK_PILLS },
     { key: "days", label: "Days", kind: "number", align: "right", total: true },
@@ -73,13 +79,14 @@ export async function AttendanceSection({
   ];
   const data: Row[] = rows.map(({ person: p, summary: s, totals }) => {
     const otPending = totals.pendingOvertimeDays;
-    const flags = attendanceFlags(s);
+    const onFixedPay = fixed.has(p.id);
+    const flags = onFixedPay ? [] : attendanceFlags(s);
     const waiting = waitingRequests?.employees.get(p.id) ?? 0;
     const needsAttention = flags.length > 0 || waiting > 0;
     return {
       id: p.id,
       href: `/attendance/cutoffs/${cutoff.id}/employees/${p.id}`,
-      name: `${p.last_name}, ${p.first_name}`,
+      name: fullName(p),
       no: p.employee_no,
       department: p.departments?.name ?? null,
       colour: p.departments?.colour ?? null,
@@ -88,18 +95,20 @@ export async function AttendanceSection({
       inactive: p.status !== "active",
       flag: flags.length ? flags.join(" · ") : null,
       waitingFlag: waiting ? `${waiting} ${waiting === 1 ? "request" : "requests"} waiting` : null,
-      check: needsAttention ? "attention" : "ok",
+      check: waiting > 0 ? "requests" : needsAttention ? "attention" : "ok",
       look: needsAttention ? "yes" : null,
-      days: s.daysWorked,
-      half: s.halfDays,
-      leave: s.leaveDays,
-      absent: s.absentDays,
-      late: s.lateMinutes,
-      undertime: s.undertimeMinutes,
+      basisNote: onFixedPay ? "On fixed pay. No attendance is kept." : null,
+      // Days saved before the switch stay in the database, unused.
+      days: onFixedPay ? null : s.daysWorked,
+      half: onFixedPay ? null : s.halfDays,
+      leave: onFixedPay ? null : s.leaveDays,
+      absent: onFixedPay ? null : s.absentDays,
+      late: onFixedPay ? null : s.lateMinutes,
+      undertime: onFixedPay ? null : s.undertimeMinutes,
       bale: totals.baleDays.toNumber(),
-      overtime: totals.approvedOvertimeMinutes,
-      otNote: otPending ? `${otPending} pending` : null,
-      otPending: otPending > 0,
+      overtime: onFixedPay ? null : totals.approvedOvertimeMinutes,
+      otNote: otPending && !onFixedPay ? `${otPending} pending` : null,
+      otPending: otPending > 0 && !onFixedPay,
     };
   });
 
@@ -109,8 +118,9 @@ export async function AttendanceSection({
   const today = todayInManila();
   const period = { start: cutoff.period_start, end: cutoff.period_end };
   const calendar = cutoffDays(period.start, period.end, restDays, holidays).days;
-  const everyone = (people ?? []).map((p) => ({ id: p.id, status: p.status, hireDate: p.hire_date, separatedOn: p.separated_on }));
-  const entries: BandEntry[] = [...attendance.days.values()].flat();
+  // Fixed pay isn't expected to attend (PAY-28), so the band leaves them out.
+  const everyone = (people ?? []).filter((p) => !fixed.has(p.id)).map((p) => ({ id: p.id, status: p.status, hireDate: p.hire_date, separatedOn: p.separated_on }));
+  const entries: BandEntry[] = [...attendance.days].flatMap(([id, days]) => (fixed.has(id) ? [] : days));
   const shown = bandDay(period, calendar, today);
   const calendarDay = calendar.find((d) => d.date === shown.date) ?? { date: shown.date, kind: "work" as const, holiday: null };
   const counts = dayAttendance(calendarDay, everyone, entries, work, today);

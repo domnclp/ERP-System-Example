@@ -51,15 +51,16 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 **Status:** Built 2026-12-08
 
 - An itinerary holds 1 to 10 **Stops**. An 11th is refused with "An itinerary holds at most 10 stops. Make a second itinerary."
-- Each stop needs a place (ITIN-8), a purpose (up to 1,000 characters, several lines allowed), a contact person (up to 120 characters) and a contact number (ITIN-4).
-- A time and **Instructions** (up to 500 characters) are optional.
+- Each stop needs a place (ITIN-8) and a purpose (up to 1,000 characters, several lines allowed).
+- A contact person (up to 120 characters), a contact number (ITIN-4), a time and **Instructions** (up to 500 characters) are optional. The contact person and contact number became optional on 2026-12-19.
+- An **Address** (up to 200 characters) is optional too (2026-12-19). The admin types it in their own words, and it prints on the PDF (ITIN-10) so the driver knows where to go. It is never filled or suggested from Google's name or address, because Google's terms allow keeping only place IDs (ITIN-8).
 - A stop can be removed before saving. Removing stops from a saved itinerary is ITIN-6.
 
 ## ITIN-4: Contact numbers
 
 **Status:** Built 2026-12-08
 
-- A contact number is an 11-digit mobile number starting with 09. Spaces and dashes are allowed while typing and taken out when saved.
+- A contact number is optional. When given, it is an 11-digit mobile number starting with 09. Spaces and dashes are allowed while typing and taken out when saved.
 - A wrong number shows "Enter a mobile number like 0917 123 4567."
 - Numbers are shown and printed as "0917 123 4567". Landlines aren't accepted.
 
@@ -68,7 +69,7 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 **Status:** Built 2026-12-08; filters Built 2026-12-08; grouped by day Built 2026-12-09
 
 - The Itinerary list shows itineraries that aren't archived, grouped by day. **Upcoming** (the default) shows today on, the nearest day first. **Past** shows the days before today, the latest first. Itineraries more than 7 days past are archived (ITIN-12), so Past holds the last 7 days. Within a day, itineraries go by Departure time, those without one last.
-- Each itinerary shows its Departure time, the people, the vehicle and the number of stops. It opens the itinerary.
+- Each itinerary shows its Departure time, the people, the vehicle and the number of stops. It opens the itinerary. With Itinerary Export, a download button on each one downloads its A4 PDF (ITIN-10).
 - The list filters by a range of dates and by employee, and searches people and vehicle. A date range replaces Upcoming and Past and shows its days oldest first. The filters, Upcoming or Past, stay in the address, so a reload or a shared link shows the same itineraries.
 - **Archived**, beside New itinerary, swaps the list for the archived itineraries.
 
@@ -76,7 +77,7 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 
 **Status:** Built 2026-12-08 (the PDF download is ITIN-10)
 
-- An itinerary can be edited until the end of its date, Manila time: its people, vehicle, Departure time and stops, with Move up and Move down. Removing a stop renumbers the rest.
+- An itinerary can be edited until the end of its date, Manila time: its people, vehicle, Departure time and stops, with Move up and Move down or by dragging a stop in the Stops list. Removing a stop renumbers the rest.
 - From the next day it is read-only. The database refuses any change to the itinerary, its people and its stops, even from trusted code. It can still be downloaded, archived and restored.
 - Itinerary Archive archives and restores an itinerary on any date. An archived itinerary leaves the list and shows under Archived. It can't be edited until it is restored.
 - An admin without Itinerary Edit sees the itinerary read-only.
@@ -98,7 +99,7 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 - A stop can have a Google place, picked by searching Google Maps, limited to the Philippines. It is required while Google Maps is set up: a stop without one shows "Pick a place from Google Maps." The stop then shows the Google name, looked up from Google each time, and an "Open in Google Maps" link with driving directions to it. The Stops list names a stop by its place ("Stop 2" until it has one).
 - The Super Admin sets the **Office place** on the Employer page (PAY-25).
 - A new itinerary starts and ends at the Office place. The admin can change the start, and change the end or set it to "Finish at the last stop". The itinerary keeps the places it was saved with, so a later change to the Office place doesn't move it.
-- Only Google place IDs are kept, never names, addresses or coordinates (Google's terms). The database refuses anything but a place ID.
+- Only Google place IDs are kept, never Google's names, addresses or coordinates (Google's terms). The database refuses anything but a place ID in a place field. A stop's Address is separate: the admin types it (ITIN-3).
 - Like the rest of the itinerary, the places can't change once the date has passed (ITIN-6).
 
 ## ITIN-9: Suggest order
@@ -120,11 +121,15 @@ Find a requirement by its ID: each has its own heading below. The decisions come
 
 **Status:** Built 2026-12-08
 
-- An admin with Itinerary Export downloads the itinerary as a PDF in A4 (default) or A6 from the Download A4 and Download A6 buttons in the itinerary page's header, at any time, including after its date and when it is archived.
-- It is laid out like the paper sheet: the business name, "ITINERARY", then the date, the TIN, the names, the vehicle ("No vehicle" when none) and the Departure time when there is one. A table follows with Time, Purpose (the Instructions under it as "Note: …"), Contact (the person, then the number as "0917 123 4567") and a blank Status column.
-- The PDF leaves out the start and end places and the stops' places. Only Google place IDs are kept (ITIN-8), and Google's terms don't allow a name to be saved or printed from them.
-- The business name and TIN come from the Employer settings. Prepared by is the name of the admin who made the itinerary, and Received by is a blank line to sign.
-- It runs to more pages when the stops don't fit; the table heading repeats and every page says "Page 1 of 2". Ten stops on A6 run to a second page.
+- An admin with Itinerary Export downloads the itinerary as a PDF in A4 (default) or A6 from the Download A4 and Download A6 buttons in the itinerary page's header, or in A4 from its download button in the Itinerary list (ITIN-5, added 2026-12-19), at any time, including after its date and when it is archived.
+- It is laid out like the paper sheet, with the company logo and light brand colours (Super Admin, 2026-12-19). At the top are the logo, the business name and the address (with the phone and email lines on A4), then "ITINERARY" and the date with its weekday ("Monday, December 21, 2026").
+- One strip holds the Departure time (left out when there is none), the vehicle ("No vehicle" when none), the names and the TIN ("—" when none).
+- A table follows with No., Time, Purpose (the stop's Address under it as "Address: …", then the Instructions as "Note: …"), Contact (the person, then the number as "0917 123 4567") and Status. A time, address, contact person or contact number that isn't given is left blank.
+- Status has empty boxes to tick by hand: Done and Not done on A4, and one box on A6, ticked when the stop is done. The app doesn't record them.
+- A blank Remarks box fills the space left over, so it shrinks as stops are added.
+- The PDF leaves out the start and end places and the stops' places. Only Google place IDs are kept (ITIN-8), and Google's terms don't allow a name to be saved or printed from them. The Address the admin typed (ITIN-3) prints in their place.
+- The business name and TIN come from the Employer settings. Itinerary View and Export are enough to print them, without Payroll or Admins access (2026-12-19). When they can't be read, the download is refused with "Couldn't load the itinerary. Try again." Prepared by is the name of the admin who made the itinerary, and Received by is a blank line to sign.
+- It runs to more pages when the stops don't fit; the table heading repeats and every page says "Page 1 of 2". A stop stays whole on one page, unless its text (over 700 characters on A6) is too long for a page. Remarks and the signatures stay together on the last page. Ten stops fit on one A4 page with Remarks and the signatures when each purpose and address takes one line. Longer addresses move Remarks and the signatures, and sometimes the last stops, to a second page. Ten stops on A6 run to two pages or more.
 
 ## ITIN-11: Without Google
 

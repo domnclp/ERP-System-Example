@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
-import { DeliveryTruck, Hashtag, MapPin, Page, Phone, Plus, Shop, User, Xmark } from "iconoir-react";
+import { Add, Call, Close, Description, LocalShipping, LocationOn, Person, Storefront, Tag } from "@material-symbols-svg/react/w300";
 import { useRouter } from "next/navigation";
 import { ChoiceField } from "@/components/choice-select";
 import { ComboField } from "@/components/combo-field";
@@ -191,7 +191,7 @@ export function ReceiveItemsForm({ items, categories, suppliers, units, employee
                   <button type="button" onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))} disabled={lines.length === 1}
                     aria-label={`Remove item ${n + 1}`} title="Remove this item"
                     className={`${removeButton} xl:col-start-6 xl:row-start-1 xl:mt-6.5`}>
-                    <Xmark width={20} height={20} strokeWidth={1.5} aria-hidden="true" />
+                    <Close width={20} height={20} aria-hidden="true" />
                   </button>
                   <p className={`${wide} text-sm text-slate`} aria-live="polite">
                     {total === null ? "Enter the quantity and price."
@@ -212,7 +212,7 @@ export function ReceiveItemsForm({ items, categories, suppliers, units, employee
             })}
             <div>
               <button type="button" onClick={() => setLines((ls) => [...ls, newLine()])} className={btnOutline}>
-                <Plus width={16} height={16} strokeWidth={1.5} aria-hidden="true" /> Add another item
+                <Add width={16} height={16} aria-hidden="true" /> Add another item
               </button>
             </div>
           </div>
@@ -224,15 +224,15 @@ export function ReceiveItemsForm({ items, categories, suppliers, units, employee
             <div>
               <label htmlFor={`${id}-supplier`} className={label}>Supplier</label>
               <ComboField id={`${id}-supplier`} name="supplier" value={supplier} onChange={setSupplier} options={supplierOptions}
-                icon={<Shop width={16} height={16} strokeWidth={1.5} />}
+                icon={<Storefront width={16} height={16} />}
                 required maxLength={120} placeholder="Search or type a new supplier" newNote="New supplier" />
               {askDetails ? (
                 <div className="mt-3 grid gap-3">
-                  <SupplierDetail id={`${id}-address`} name="supplierAddress" title="Address" icon={MapPin} required maxLength={200}
+                  <SupplierDetail id={`${id}-address`} name="supplierAddress" title="Address" icon={LocationOn} required maxLength={200}
                     placeholder="As printed on the receipt" error={result.fields?.supplierAddress} />
-                  <SupplierDetail id={`${id}-phone`} name="supplierPhone" title="Phone number" icon={Phone} maxLength={40}
+                  <SupplierDetail id={`${id}-phone`} name="supplierPhone" title="Phone number" icon={Call} maxLength={40}
                     type="tel" error={result.fields?.supplierPhone} />
-                  <SupplierDetail id={`${id}-contact`} name="supplierContact" title="Contact person" icon={User} maxLength={120}
+                  <SupplierDetail id={`${id}-contact`} name="supplierContact" title="Contact person" icon={Person} maxLength={120}
                     error={result.fields?.supplierContact} />
                 </div>
               ) : null}
@@ -247,11 +247,11 @@ export function ReceiveItemsForm({ items, categories, suppliers, units, employee
               {/* A key per branch, so React never turns one input into the other. */}
               {deliveredFrom === "rider" ? (
                 <ChoiceField key="rider" id={`${id}-delivered`} name="deliveredBy" label="Delivered by" placeholder="Choose the rider"
-                  icon={<User width={16} height={16} strokeWidth={1.5} />}
+                  icon={<Person width={16} height={16} />}
                   choices={people} search defaultValue={chosen.deliveredBy} onChange={choose("deliveredBy")} className="h-12! text-sm!" />
               ) : (
                 <div key="outside" className="relative">
-                  <DeliveryTruck width={16} height={16} strokeWidth={1.5} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
+                  <LocalShipping width={16} height={16} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
                   <input name="deliveredByName" required maxLength={120} autoComplete="off" aria-label="Outside delivery"
                     value={deliveredName} onChange={(e) => setDeliveredName(e.target.value)}
                     placeholder="Such as the supplier's truck or Lalamove" className={`${input} pl-9`} />
@@ -261,7 +261,7 @@ export function ReceiveItemsForm({ items, categories, suppliers, units, employee
             <div>
               <label htmlFor={`${id}-employee`} className={label}>Received by</label>
               <ChoiceField id={`${id}-employee`} name="employee" label="Received by" placeholder="Choose an employee"
-                icon={<User width={16} height={16} strokeWidth={1.5} />}
+                icon={<Person width={16} height={16} />}
                 choices={people} search defaultValue={chosen.receivedBy} onChange={choose("receivedBy")} className="h-12! text-sm!" />
             </div>
           </div>
@@ -272,13 +272,13 @@ export function ReceiveItemsForm({ items, categories, suppliers, units, employee
           <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
             <div>
               <label htmlFor={`${id}-proof`} className={label}>Kind</label>
-              <ChoiceField id={`${id}-proof`} name="proofKind" label="Proof of purchase" placeholder="Choose the kind" icon={<Page width={16} height={16} strokeWidth={1.5} />}
+              <ChoiceField id={`${id}-proof`} name="proofKind" label="Proof of purchase" placeholder="Choose the kind" icon={<Description width={16} height={16} />}
                 choices={proofKinds} defaultValue={chosen.proofKind} onChange={choose("proofKind")} className="h-12! text-sm!" />
             </div>
             <div>
               <label htmlFor={`${id}-number`} className={label}>Number</label>
               <div className="relative">
-                <Hashtag width={16} height={16} strokeWidth={1.5} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
+                <Tag width={16} height={16} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
                 <input id={`${id}-number`} name="proofNumber" required maxLength={60} autoComplete="off" placeholder="As printed on the receipt" className={`${input} pl-9`} />
               </div>
             </div>
@@ -302,7 +302,7 @@ export function ReceiveItemsForm({ items, categories, suppliers, units, employee
 }
 
 function SupplierDetail({ id, name, title, icon: Icon, required, error, ...rest }: {
-  id: string; name: string; title: string; icon: typeof User; required?: boolean; error?: string; maxLength: number; placeholder?: string; type?: string;
+  id: string; name: string; title: string; icon: typeof Person; required?: boolean; error?: string; maxLength: number; placeholder?: string; type?: string;
 }) {
   return (
     <div>

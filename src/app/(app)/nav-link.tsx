@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building, CalendarCheck, Community, HelpCircle, Lock, LotOfCash, MapPin, Package, ViewGrid, Wrench } from "iconoir-react";
-import { UserCog } from "@/components/user-cog-icon";
+import { Build, CalendarMonth, Domain, GridView, Group, Help, Inventory2, Keep, Lock, ManageAccounts, Redeem } from "@material-symbols-svg/react/w300";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { RAIL_TEXT } from "./rail";
 
-const ICONS = { dashboard: ViewGrid, inventory: Package, payroll: LotOfCash, attendance: CalendarCheck, employees: Community, maintenance: Wrench, itinerary: MapPin, users: UserCog, employer: Building, roles: Lock, help: HelpCircle };
+const ICONS = { dashboard: GridView, inventory: Inventory2, payroll: Redeem, attendance: CalendarMonth, employees: Group, maintenance: Build, itinerary: Keep, users: ManageAccounts, employer: Domain, roles: Lock, help: Help };
 
 export function NavLink({
   href,
@@ -29,12 +29,19 @@ export function NavLink({
       aria-current={active ? "page" : undefined}
       className={`relative flex h-10 items-center gap-2.5 overflow-hidden rounded-md px-2.5 text-[0.8125rem] lg:px-3 whitespace-nowrap transition-colors lg:w-10 lg:rail-open:w-full ${
         active
-          ? "bg-surface font-semibold text-ink"
-          : "text-ink hover:bg-active"
+          ? "font-semibold text-ink"
+          : "text-ink"
       }`}
     >
       <Icon width={16} height={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
       <span className={RAIL_TEXT}>{children}</span>
     </Link>
   );
+}
+
+// The current page's pill, last in the nav. It reads the path only to redraw
+// after each navigation, since the nav itself is drawn on the server.
+export function NavHighlight() {
+  usePathname();
+  return <SlidingHighlight className="rounded-[0.625rem]" />;
 }

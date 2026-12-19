@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, EditPencil, Eye, Page, Search, WarningTriangle, Xmark } from "iconoir-react";
+import { Close, Description, Download, Edit, Search, Visibility, Warning } from "@material-symbols-svg/react/w300";
 import { Pager } from "@/components/data-table";
 import { Dialog } from "@/components/dialog";
 import { EmptyState } from "@/components/page-header";
@@ -73,7 +73,7 @@ export function ReceiptList({ rows, changes, canChange, suppliers, supplierId, m
         {check ? (
           <button type="button" onClick={() => { setCheck(false); setPage(1); }}
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-notice-line bg-notice-bg px-2.5 text-sm text-notice-ink focus-visible:outline-2 focus-visible:outline-link">
-            Needs a look <Xmark width={14} height={14} aria-hidden="true" /><span className="sr-only">, show all receipts</span>
+            Needs a look <Close width={14} height={14} aria-hidden="true" /><span className="sr-only">, show all receipts</span>
           </button>
         ) : null}
         {/* On phones the supplier and search take their own line. */}
@@ -127,7 +127,7 @@ export function ReceiptList({ rows, changes, canChange, suppliers, supplierId, m
                       {r.returned.length ? <span className="ml-2 rounded bg-notice-bg px-1.5 py-0.5 text-xs text-notice-ink">Returned some</span> : null}
                       {r.flags.length ? (
                         <span className="mt-0.5 flex items-center gap-1 text-xs text-leave-ink">
-                          <WarningTriangle width={12} height={12} aria-hidden="true" />{r.flags.join(" · ")}
+                          <Warning width={12} height={12} aria-hidden="true" />{r.flags.join(" · ")}
                         </span>
                       ) : null}
                     </td>
@@ -136,7 +136,7 @@ export function ReceiptList({ rows, changes, canChange, suppliers, supplierId, m
                     <td className={`${td} py-0 text-right`}>
                       <span className="inline-flex gap-0.5">
                         <button type="button" onClick={() => view(r)} title="View" aria-label={`View ${r.proofKind} ${r.proofNumber}`} className={rowIcon}>
-                          <Eye width={16} height={16} aria-hidden="true" />
+                          <Visibility width={16} height={16} aria-hidden="true" />
                         </button>
                         <a href={`/inventory/receipts/${r.id}/export`} download title="Export" aria-label={`Export ${r.proofKind} ${r.proofNumber} as CSV`} className={rowIcon}>
                           <Download width={16} height={16} aria-hidden="true" />
@@ -188,7 +188,7 @@ function ReceiptView({ r, changes, canChange }: { r: Row; changes: Change[]; can
       ) : null}
       {r.flags.length ? (
         <ul className="rounded-md border border-notice-line bg-notice-bg px-4 py-2 text-sm text-notice-ink">
-          {r.flags.map((f) => <li key={f} className="flex items-center gap-1.5"><WarningTriangle width={14} height={14} aria-hidden="true" />{f}</li>)}
+          {r.flags.map((f) => <li key={f} className="flex items-center gap-1.5"><Warning width={14} height={14} aria-hidden="true" />{f}</li>)}
         </ul>
       ) : null}
       <table className="w-full text-sm">
@@ -233,13 +233,13 @@ function ReceiptView({ r, changes, canChange }: { r: Row; changes: Change[]; can
       <div className="flex items-center justify-between gap-3">
         {r.photo ? (
           <a href={`/inventory/files/${r.photo}`} target="_blank" rel="noopener" className={`${nameLink} inline-flex items-center gap-1 text-sm`}>
-            <Page width={14} height={14} aria-hidden="true" />View proof of purchase
+            <Description width={14} height={14} aria-hidden="true" />View proof of purchase
           </a>
         ) : <span className="text-sm text-slate">No proof photo.</span>}
         <div className="flex gap-2">
           {canChange && offers.change ? (
             <Link href={`/inventory/movements/${r.id}/change`} className={`${btnOutline} gap-1.5`}>
-              <EditPencil width={15} height={15} aria-hidden="true" />Change
+              <Edit width={15} height={15} aria-hidden="true" />Change
             </Link>
           ) : null}
           {canChange && offers.cancel ? <CancelMovementButton id={r.id} kind="Receipt" what={`${r.proofKind} ${r.proofNumber}`} labelled /> : null}

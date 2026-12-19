@@ -6,6 +6,7 @@ import { EmptyState, PageHeader } from "@/components/page-header";
 import { DepartmentTag } from "@/components/department-tag";
 import { card, nameLink, td, th } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
+import { fullName, lastName } from "@/lib/names";
 import { formatStampDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteEmployeeButton, RestoreEmployeeButton } from "./restore-button";
@@ -38,7 +39,7 @@ async function ArchivedTable() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("employees")
-    .select("id, employee_no, first_name, last_name, ...job_designations(job_designation:name), archived_at, departments(name, colour)")
+    .select("id, employee_no, first_name, last_name, name_extension, ...job_designations(job_designation:name), archived_at, departments(name, colour)")
     .not("archived_at", "is", null)
     .order("archived_at", { ascending: false });
   const archived = data ?? [];
@@ -65,7 +66,7 @@ async function ArchivedTable() {
             <tr key={e.id} className="border-b border-rule">
               <th scope="row" className={`${td} font-normal`}>
                 <Link href={`/employees/${e.id}`} className={nameLink}>
-                  {e.last_name}, {e.first_name}
+                  {fullName(e)}
                 </Link>
                 <span className="ml-2 text-xs text-slate tabular-nums">{e.employee_no}</span>
               </th>
@@ -79,8 +80,8 @@ async function ArchivedTable() {
               {canRestore ? (
                 <td className={`${td} text-right`}>
                   <div className="flex justify-end gap-1">
-                    <RestoreEmployeeButton id={e.id} name={`${e.first_name} ${e.last_name}`} />
-                    <DeleteEmployeeButton id={e.id} name={`${e.first_name} ${e.last_name}`} />
+                    <RestoreEmployeeButton id={e.id} name={`${e.first_name} ${lastName(e)}`} />
+                    <DeleteEmployeeButton id={e.id} name={`${e.first_name} ${lastName(e)}`} />
                   </div>
                 </td>
               ) : null}

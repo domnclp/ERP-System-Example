@@ -2,7 +2,7 @@
 -- defaults, Payroll View reads, and nobody changes or deletes a row.
 -- Run with:  npx supabase test db
 begin;
-select plan(13);
+select plan(21);
 
 create function pg_temp.act_as(p_email text, p_aal text) returns void
 language plpgsql as $$
@@ -52,6 +52,26 @@ select throws_ok(
 select throws_ok(
   $$ insert into public.report_downloads (report, period) values ('bir_2316', '2026-12-01') $$,
   '23514', null, 'a year-end report''s period is January 1 of its year');
+-- REC-3: cutoff exports and payslip PDFs carry their cutoff, and its first day as the period.
+reset role;
+select set_config('request.jwt.claims', '', true);
+insert into public.cutoffs (id, period_start, period_end, pay_day) values
+  ('00000000-0000-4000-f000-000000000094', '2045-01-01', '2045-01-15', '2045-01-16');
+create temp table c as select id, period_start from public.cutoffs where id = '00000000-0000-4000-f000-000000000094';
+grant select on c to authenticated;
+select pg_temp.act_as('admin-test@example.test', 'aal2');
+select lives_ok(
+  $$ insert into public.report_downloads (report, period, cutoff_id) select 'register_csv', period_start, id from c $$,
+  'Payroll Export logs a cutoff export');
+select lives_ok(
+  $$ insert into public.report_downloads (report, period, cutoff_id, employee_id) select 'payslip', period_start, id, gen_random_uuid() from c $$,
+  'and a payslip PDF, with whose it was');
+select throws_ok(
+  $$ insert into public.report_downloads (report, period) values ('payout', '2027-01-01') $$,
+  '23514', null, 'a cutoff export needs its cutoff');
+select throws_ok(
+  $$ insert into public.report_downloads (report, period, cutoff_id) select 'sss', date '2027-01-01', id from c $$,
+  '23514', null, 'a report has none');
 select throws_ok($$ update public.report_downloads set period = '2027-02-01' $$, '42501', null, 'nobody changes a download');
 select throws_ok($$ delete from public.report_downloads $$, '42501', null, 'nobody deletes a download');
 reset role;
@@ -61,10 +81,28 @@ select set_config('request.jwt.claims', '', true);
 delete from public.role_permissions where role_id = '00000000-0000-4000-a000-000000000094' and action = 'export';
 select pg_temp.act_as('admin-test@example.test', 'aal2');
 -- Only this test's rows: real downloads sit in the shared log too.
-select is((select count(*)::int from public.report_downloads where downloaded_at = now()), 2, 'Payroll View reads the log');
+select is((select count(*)::int from public.report_downloads where downloaded_at = now()), 4, 'Payroll View reads the log');
 select throws_ok(
   $$ insert into public.report_downloads (report, period) values ('sss', '2027-01-01') $$,
   '42501', null, 'Payroll View alone cannot log a download');
+select throws_ok(
+  $$ insert into public.report_downloads (report, period, employee_id) values ('employee_record', '2027-01-01', gen_random_uuid()) $$,
+  '42501', null, 'nor a copy of an employee''s record without Employees View');
+reset role;
+select set_config('request.jwt.claims', '', true);
+
+-- REC-9: Employees View and Payroll View log a copy of an employee's record, with whose it was.
+insert into public.role_permissions (role_id, module, action) values ('00000000-0000-4000-a000-000000000094', 'employees', 'view');
+select pg_temp.act_as('admin-test@example.test', 'aal2');
+select lives_ok(
+  $$ insert into public.report_downloads (report, period, employee_id) values ('employee_record', '2027-01-01', gen_random_uuid()) $$,
+  'Employees View and Payroll View log a copy of an employee''s record');
+select throws_ok(
+  $$ insert into public.report_downloads (report, period) values ('employee_record', '2027-01-01') $$,
+  '23514', null, 'a copy of a record needs its employee');
+select throws_ok(
+  $$ insert into public.report_downloads (report, period, employee_id) values ('sss', '2027-01-01', gen_random_uuid()) $$,
+  '42501', null, 'and those permissions log nothing else');
 reset role;
 select set_config('request.jwt.claims', '', true);
 

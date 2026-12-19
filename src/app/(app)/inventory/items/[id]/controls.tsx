@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Archive, EditPencil, Undo, Xmark } from "iconoir-react";
+import { Archive, Close, Edit, Undo } from "@material-symbols-svg/react/w300";
 import { ChoiceField } from "@/components/choice-select";
 import { ComboField } from "@/components/combo-field";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -33,7 +33,7 @@ export function EditItemButton({ item, categories, units, locked }: {
   }));
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className={btnOutline}><EditPencil width={16} height={16} aria-hidden="true" /> Edit</button>
+      <button type="button" onClick={() => dialog.current?.showModal()} className={btnOutline}><Edit width={16} height={16} aria-hidden="true" /> Edit</button>
       <Dialog ref={dialog} title="Edit item" sub="The change shows everywhere this item appears, old movements included.">
         <form key={result.at ?? "initial"} action={action} className="mt-5">
           <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -155,7 +155,7 @@ export function FigureForm({ id, figure, value, unit, children }: {
           <span className="text-sm text-slate">{f.suffix(unit)}</span>
           <button type="submit" disabled={pending} className={`${btnOutline} h-8!`}>{pending ? "Saving…" : "Save"}</button>
           <button type="button" disabled={pending} onClick={close} aria-label="Cancel" className={`${btnSecondary} h-8! px-2!`}>
-            <Xmark width={16} height={16} aria-hidden="true" />
+            <Close width={16} height={16} aria-hidden="true" />
           </button>
         </div>
       ) : (

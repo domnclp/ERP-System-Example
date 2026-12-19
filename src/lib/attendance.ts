@@ -19,7 +19,7 @@ import { cutoffDays, type Holiday } from "./cutoffs";
 
 /**
  * The work day as two sessions (ATT-7): start is the morning's start and end the
- * afternoon's end. The lunch between the sessions isn't paid; the short breaks are.
+ * afternoon's end. Neither the lunch between the sessions nor the short breaks are part of the paid hours (ATT-7).
  */
 export type WorkDay = {
   start: string;
@@ -43,7 +43,7 @@ export const OWN_ATTENDANCE = "You can't enter or decide your own attendance. As
 // page, never picked on the sheet, and makes no day request.
 type LeaveKind = { label: string; pay: "day" | "none"; days: `${string}Days`; statutory?: true; period?: true };
 export const LEAVE_KINDS = {
-  leave: { label: "Annual leave", pay: "day", days: "leaveDays" },
+  leave: { label: "Service incentive leave", pay: "day", days: "leaveDays" },
   sick_leave: { label: "Sick leave", pay: "day", days: "sickLeaveDays" },
   paternity_leave: { label: "Paternity leave", pay: "day", days: "paternityLeaveDays", statutory: true },
   solo_parent_leave: { label: "Solo parent leave", pay: "day", days: "soloParentLeaveDays", statutory: true },
@@ -52,8 +52,8 @@ export const LEAVE_KINDS = {
   // RA 9262 Sec. 43. Confidential by law (Sec. 44): never shown by any other name.
   vawc_leave: { label: "Confidential leave", pay: "day", days: "confidentialLeaveDays", statutory: true },
   // RA 11210 Sec. 6: up to 7 of the mother's days, given to the father or a caregiver.
-  // ₱0 until the open question of who pays it is answered.
-  maternity_leave_allocation: { label: "Maternity leave allocation", pay: "none", days: "allocationDays", statutory: true },
+  // IRR Rule VIII: leave with pay from their own employer (Super Admin, 2026-12-15).
+  maternity_leave_allocation: { label: "Maternity leave allocation", pay: "day", days: "allocationDays", statutory: true },
   // RA 11210: her pay comes from the maternity benefit advance, so each day pays ₱0.
   maternity_leave: { label: "Maternity leave", pay: "none", days: "maternityLeaveDays", statutory: true, period: true },
 } as const satisfies Partial<Record<AttendanceStatus, LeaveKind>>;
@@ -63,6 +63,8 @@ export const isLeave = (s: string | null | undefined): s is LeaveStatus => !!s &
 // A leave kind picked on the sheet: it makes a day request.
 type PickedLeave = { [S in LeaveStatus]: (typeof LEAVE_KINDS)[S] extends { period: true } ? never : S }[LeaveStatus];
 export const isPickedLeave = (s: string | null | undefined): s is PickedLeave => isLeave(s) && !("period" in LEAVE_KINDS[s]);
+// Each status as the sheet and the time record print it; Confidential leave keeps its name (PAY-27).
+export const STATUS_LABEL: Record<AttendanceStatus, string> = { present: "Present", half_day: "Half day", absent: "Absent", ...Object.fromEntries(LEAVE_STATUSES.map((s) => [s, LEAVE_KINDS[s].label])) as Record<LeaveStatus, string>, holiday: "Holiday", rest_day: "Rest day" };
 // The payslip's day count field of each kind, in payslip order.
 export type LeaveDays = (typeof LEAVE_KINDS)[LeaveStatus]["days"];
 export const LEAVE_LINES = LEAVE_STATUSES.map((status) => {
@@ -156,7 +158,7 @@ export function workDayOf(s: {
   };
 }
 
-/** Both sessions less the short breaks: what the daily rate pays for (8 hours on the draft schedule). */
+/** Both sessions less the short breaks: what the daily rate pays for (8 hours on the real schedule). */
 export function paidMinutes(work: WorkDay) {
   const length = (from: string, to: string) => minutesOf(to) - minutesOf(from);
   return length(work.start, work.morningEnd) + length(work.afternoonStart, work.end) - work.breaks.reduce((n, b) => n + length(b.start, b.end), 0);
@@ -377,7 +379,7 @@ export function dayChoices(d: {
 export function attendanceFlags(s: CutoffSummary) {
   return [
     s.missingTimes ? `${s.missingTimes} missing ${s.missingTimes === 1 ? "time" : "times"}` : null,
-    s.onDaysOff ? `${s.onDaysOff} on a day off` : null,
+    s.onDaysOff ? `${s.onDaysOff} on rest days or holidays` : null,
     s.undertimeToDecide ? `${s.undertimeToDecide} undertime to decide` : null,
   ].filter((f): f is string => Boolean(f));
 }
@@ -385,8 +387,8 @@ export function attendanceFlags(s: CutoffSummary) {
 // What one day of the sheet needs before review, by the same rules as
 // summarizeCutoff, worked out from what's on screen so it clears once fixed.
 // An unsaved automatic holiday (PAY-17) needs nothing, and nor does a saved
-// day marked checked while it's shown as saved (ATT-8). Day-off work that's been
-// decided (ATT-9) isn't flagged as entered on a day off either.
+// day marked checked while it's shown as saved (ATT-8). Rest day or holiday work that's been
+// decided (ATT-9) isn't flagged as entered on a rest day or holiday either.
 export function dayLook(
   d: { work: boolean; active: boolean; autoHoliday: boolean; past: boolean; checked?: boolean; dayOffDecided?: boolean },
   v: { status: string; timeIn: string; timeOut: string },
@@ -394,7 +396,7 @@ export function dayLook(
   const look = { reasons: [] as string[], status: false, timeIn: false, timeOut: false };
   if (d.checked && v.status) return null;
   if (v.status && !d.work && !(d.autoHoliday && v.status === "holiday") && !d.dayOffDecided) {
-    look.reasons.push("Entered on a day off");
+    look.reasons.push("Entered on a rest day or holiday");
     look.status = true;
   }
   if (v.status === "present") {

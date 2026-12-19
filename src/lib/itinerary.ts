@@ -22,12 +22,11 @@ export const formatMobile = (digits: string) =>
 /** ITIN-6. An itinerary can be changed until the end of its date, Manila time. */
 export const isEditable = (date: string, now: Date = new Date()) => date >= todayInManila(now);
 
-/** ITIN-6. A list with the item at `index` swapped with the one `by` places away (-1 up, 1 down); the same list at either end. */
-export function moveItem<T>(items: T[], index: number, by: -1 | 1): T[] {
-  const to = index + by;
-  if (index < 0 || index >= items.length || to < 0 || to >= items.length) return items;
+/** ITIN-6. Move up, Move down and dragging: the item at `from` taken out and put in at `to`; the same list when either is out of range or they match. */
+export function moveTo<T>(items: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return items;
   const next = [...items];
-  [next[index], next[to]] = [next[to], next[index]];
+  next.splice(to, 0, ...next.splice(from, 1));
   return next;
 }
 

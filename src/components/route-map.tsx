@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { AdvancedMarker, ColorScheme, Map as GoogleMap, Polyline, useMap } from "@vis.gl/react-google-maps";
-import { HomeSimple, MapPin, TriangleFlag } from "iconoir-react";
+import { Flag, Home, LocationOn } from "@material-symbols-svg/react/w300";
 import { card } from "@/components/ui";
 import { formatDriveTime, noPlaceLine, ROUTE_FAILED, routeMap, type RoutePin, type SuggestInput } from "@/lib/itinerary";
 import { MAP_ID, routeMapReady, usePlaces } from "./google-place";
@@ -50,7 +50,7 @@ function RouteCard({ route, isOn, onPick, className = "" }: Props) {
   return (
     <section aria-labelledby="route-heading" className={`${card} grid gap-3 p-5 ${className}`}>
       <h2 id="route-heading" className="flex items-center gap-3 font-semibold text-ink">
-        <span className="grid size-8 place-items-center rounded-md bg-copy-2 text-link"><MapPin {...iconProps} /></span>
+        <span className="grid size-8 place-items-center rounded-md bg-copy-2 text-link"><LocationOn {...iconProps} /></span>
         Route
       </h2>
       {/* The map is drawn again when the theme changes: Google sets the colour scheme only when a map is made. */}
@@ -63,7 +63,7 @@ function RouteCard({ route, isOn, onPick, className = "" }: Props) {
               zIndex={on ? 2 : 1} onClick={onPick ? () => onPick(pin) : undefined}>
               <span className={`grid place-items-center rounded-full border-2 shadow-float ${on ? "size-10 ring-3 ring-link" : "size-8"} ${pin.kind === "stop"
                 ? "border-surface bg-navy-800 text-sm font-semibold text-on-navy" : "border-line-strong bg-surface text-slate"}`}>
-                {pin.kind === "stop" ? pin.number : pin.kind === "end" ? <TriangleFlag {...iconProps} /> : <HomeSimple {...iconProps} />}
+                {pin.kind === "stop" ? pin.number : pin.kind === "end" ? <Flag {...iconProps} /> : <Home {...iconProps} />}
               </span>
             </AdvancedMarker>
           );

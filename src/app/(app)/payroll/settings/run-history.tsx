@@ -1,4 +1,4 @@
-import { Undo } from "iconoir-react";
+import { Undo } from "@material-symbols-svg/react/w300";
 import { SettingsCard } from "@/components/settings-section";
 import { runMove } from "@/lib/cutoffs";
 import { formatStampDate, formatStampTime } from "@/lib/dates";

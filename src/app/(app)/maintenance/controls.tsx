@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Archive, Plus, Search } from "iconoir-react";
+import { Add, Archive, Search } from "@material-symbols-svg/react/w300";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { btnPrimary, btnSecondary } from "@/components/ui";
 import { attention, equipmentStatuses, type Equipment, type EquipmentHistory } from "@/lib/maintenance";
@@ -80,7 +80,7 @@ export function MaintenanceControls({ items, today, access }: { items: Equipment
   return (
     <>
       <PageHeader title="Maintenance" actions={access.create ? (
-        <button type="button" className={btnPrimary} onClick={() => setEdit({ mode: "Add equipment" })}><Plus {...iconProps} /> Add equipment</button>
+        <button type="button" className={btnPrimary} onClick={() => setEdit({ mode: "Add equipment" })}><Add {...iconProps} /> Add equipment</button>
       ) : undefined} />
       <div className="flex flex-wrap items-center gap-2 border-b border-hairline pb-3">
         <button type="button" className={`${btnSecondary} aria-pressed:bg-copy-2 aria-pressed:text-ink`} aria-pressed={!archived} onClick={() => showArchive(false)}>Active</button>

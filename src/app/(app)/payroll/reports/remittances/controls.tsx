@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { NavArrowLeft, NavArrowRight, Search } from "iconoir-react";
+import { ArrowUpward, ChevronLeft, ChevronRight, Search, SwapVert, Visibility, VisibilityOff } from "@material-symbols-svg/react/w300";
 import { btnOutline, card } from "@/components/ui";
 import { formatPeso, sum } from "@/lib/money";
 import { pageNumbers } from "@/lib/pages";
@@ -11,13 +11,24 @@ import { pageNumbers } from "@/lib/pages";
 const PAGE = 25;
 const pageButton = "grid size-7 place-items-center rounded-md text-sm focus-visible:outline-2 focus-visible:outline-link";
 
-export type ListColumn = { key: string; label: string; money?: boolean; strong?: boolean };
+export type ListColumn = {
+  key: string;
+  label: string;
+  money?: boolean;
+  strong?: boolean;
+  /**
+   * The row key holding the full ID number, which an eye button in the header
+   * shows (REC-3). A sort button beside it puts "Missing" ones first.
+   */
+  full?: string;
+};
 export type ListRow = Record<string, string | boolean | null>;
 
 // Government remittances' lists (direction B, design/reports.md): a heading with
 // the count and search, then a card with a strong header, striped rows, a totals
 // row over a navy rule and a pager. Rows need id, href, name; `flag` names
 // missing ID numbers (an amber dot after the name), `inactive` greys the name.
+// The ID column's sort button lists employees with no ID number first.
 export function RemittanceList(props: {
   title: string;
   sub: string;
@@ -34,6 +45,8 @@ export function RemittanceList(props: {
   const kept = Boolean(props.searchKeys);
   const [query, setQuery] = useState(() => (kept ? (params.get("q") ?? "") : ""));
   const [page, setPage] = useState(() => (kept ? Math.max(1, Number(params.get("page")) || 1) : 1));
+  const [showFull, setShowFull] = useState(false);
+  const [missingFirst, setMissingFirst] = useState(() => kept && params.get("missing") === "first");
 
   useEffect(() => {
     if (!kept) return;
@@ -42,16 +55,22 @@ export function RemittanceList(props: {
     else url.searchParams.delete("q");
     if (page > 1) url.searchParams.set("page", String(page));
     else url.searchParams.delete("page");
+    if (missingFirst) url.searchParams.set("missing", "first");
+    else url.searchParams.delete("missing");
     history.replaceState(null, "", url);
-  }, [kept, query, page]);
+  }, [kept, query, page, missingFirst]);
 
   const q = query.trim().toLowerCase();
-  const shown = q ? props.rows.filter((r) => props.searchKeys!.some((k) => String(r[k] ?? "").toLowerCase().includes(q))) : props.rows;
+  const found = q ? props.rows.filter((r) => props.searchKeys!.some((k) => String(r[k] ?? "").toLowerCase().includes(q))) : props.rows;
+  // Missing first keeps each group in name order (the sort is stable).
+  const idKey = props.columns.find((c) => c.full)?.full;
+  const shown = missingFirst && idKey ? [...found].sort((a, b) => Number(b[idKey] === "Missing") - Number(a[idKey] === "Missing")) : found;
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const current = Math.min(page, pages);
   const pageRows = shown.slice((current - 1) * PAGE, current * PAGE);
   const noun = (n: number) => props.noun[n === 1 ? 0 : 1];
   const right = (c: ListColumn) => (c.money ? "text-right" : "text-left");
+  const value = (r: ListRow, c: ListColumn) => r[(showFull && c.full) || c.key];
 
   return (
     <section aria-label={props.title}>
@@ -90,6 +109,32 @@ export function RemittanceList(props: {
                 {props.columns.map((c) => (
                   <th key={c.key} scope="col" className={`h-9 px-3 text-xs font-semibold text-ink first:pl-5 last:pr-5 ${right(c)}`}>
                     {c.label}
+                    {c.full ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowFull((s) => !s)}
+                        aria-pressed={showFull}
+                        aria-label={showFull ? "Hide full ID numbers" : "Show full ID numbers"}
+                        className="ml-1 inline-grid size-6 place-items-center rounded-md align-middle text-slate hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-link"
+                      >
+                        {showFull ? <VisibilityOff width={16} height={16} aria-hidden="true" /> : <Visibility width={16} height={16} aria-hidden="true" />}
+                      </button>
+                    ) : null}
+                    {c.full ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMissingFirst((m) => !m);
+                          setPage(1);
+                        }}
+                        aria-pressed={missingFirst}
+                        aria-label="Show missing ID numbers first"
+                        title={missingFirst ? "Missing first. Click for name order." : "Show missing first"}
+                        className={`ml-0.5 inline-grid size-6 place-items-center rounded-md align-middle hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-link ${missingFirst ? "bg-surface text-ink" : "text-slate"}`}
+                      >
+                        {missingFirst ? <ArrowUpward width={16} height={16} aria-hidden="true" /> : <SwapVert width={16} height={16} aria-hidden="true" />}
+                      </button>
+                    ) : null}
                   </th>
                 ))}
               </tr>
@@ -110,9 +155,9 @@ export function RemittanceList(props: {
                     ) : (
                       <td
                         key={c.key}
-                        className={`px-3 py-2.5 last:pr-5 ${right(c)} ${c.strong ? "font-semibold text-entered" : r[c.key] === "Missing" ? "font-medium text-notice-ink" : "text-ink"}`}
+                        className={`px-3 py-2.5 last:pr-5 ${right(c)} ${c.strong ? "font-semibold text-entered" : value(r, c) === "Missing" ? "font-medium text-notice-ink" : "text-ink"}`}
                       >
-                        {c.money ? formatPeso(String(r[c.key])) : String(r[c.key] ?? "—")}
+                        {c.money ? formatPeso(String(r[c.key])) : String(value(r, c) ?? "—")}
                       </td>
                     ),
                   )}
@@ -154,7 +199,7 @@ export function RemittanceList(props: {
           </p>
           <div className="flex items-center gap-1">
             <button type="button" aria-label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)} className={`${pageButton} text-slate hover:bg-copy-2 hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent`}>
-              <NavArrowLeft width={16} height={16} aria-hidden="true" />
+              <ChevronLeft width={16} height={16} aria-hidden="true" />
             </button>
             {pageNumbers(current, pages).map((n, i, all) => (
               <span key={n} className="flex items-center gap-1">
@@ -171,7 +216,7 @@ export function RemittanceList(props: {
             ))}
             <button type="button" disabled={current === pages} onClick={() => setPage(current + 1)} className={`${btnOutline} ml-2 h-8 disabled:opacity-40 disabled:hover:bg-surface`}>
               Next page
-              <NavArrowRight width={14} height={14} aria-hidden="true" />
+              <ChevronRight width={14} height={14} aria-hidden="true" />
             </button>
           </div>
         </nav>

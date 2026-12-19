@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LogOut } from "iconoir-react";
+import { Logout } from "@material-symbols-svg/react/w300";
 import { RAIL_TEXT } from "./rail";
 import { signOut as signOutOnServer } from "./session-actions";
 
@@ -35,7 +35,7 @@ export function SignOutButton() {
         armed ? "bg-active text-ink" : "text-slate"
       }`}
     >
-      <LogOut width={14} height={14} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+      <Logout width={14} height={14} aria-hidden="true" className="shrink-0" />
       <span aria-live="polite" className={RAIL_TEXT}>{label}</span>
     </button>
   );

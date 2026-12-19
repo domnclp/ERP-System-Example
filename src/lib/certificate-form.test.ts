@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { describe, expect, it } from "vitest";
-import { certificatePlacements, formAmount, FORM_BOXES, type CertificateFormInput } from "./certificate-form";
+import { certificatePlacements, FORM_BOXES, type CertificateFormInput } from "./certificate-form";
+import { formAmount } from "./form-placements";
 
 const d = (v: number) => new Decimal(v);
 const input: CertificateFormInput = {
@@ -9,7 +10,7 @@ const input: CertificateFormInput = {
     no: "EMP-0001",
     name: "Cruz, Ana Bautista",
     tin: "123-456-789",
-    address: "12 Sample Street, Sample City",
+    address: "12 Sumulong Hwy, Sample City",
     birthDate: "1990-04-07",
     minimumWageEarner: false,
     statutoryMinimumWage: null,
@@ -30,6 +31,8 @@ const input: CertificateFormInput = {
   hireDate: "2019-06-01",
   separatedOn: null,
   contactNumber: "0917 123 4567",
+  rdoCode: "046",
+  zipCode: "1000",
   employer: { name: "Example ERP", tin: "987-654-321-000", address: "Sample City", zipCode: "1000" },
   signer: { name: "Maria Santos", title: "Proprietress" },
   dated: null,
@@ -117,6 +120,17 @@ describe("certificatePlacements", () => {
     expect(at(q, "9")[0]?.text).toBe("645.00");
     expect(at(q, "10")[0]?.text).toBe("16,770.00");
     expect([29, 30, 31, 32].map((i) => at(q, String(i))[0]?.text)).toEqual(["150,000.00", "8,000.00", "2,500.50", "300.00"]);
+  });
+
+  it("fills the employee's RDO code (box 5) and ZIP code (box 6A), an RDO code to three digits", () => {
+    expect(digits(p, "5")).toBe("046");
+    expect(digits(p, "6A")).toBe("1000");
+    // The ZIP code's first cell runs from 261.42 to 272.98.
+    expect(at(p, "6A")[0]).toEqual({ item: "6A", x: (261.42 + 272.98) / 2, y: 744.5 + 4.5, text: "1", align: "center" });
+    const q = certificatePlacements({ ...input, rdoCode: "46", zipCode: null });
+    expect(digits(q, "5")).toBe("046");
+    expect(at(q, "6A")).toEqual([]);
+    expect(at(certificatePlacements({ ...input, rdoCode: null }), "5")).toEqual([]);
   });
 
   it("covers a leaver's part of the year and dates it on their final pay day", () => {

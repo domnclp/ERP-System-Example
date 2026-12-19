@@ -16,3 +16,4 @@ The payslip an employee already received stays true, the remittance lists and Ce
 - Corrections reach the employee one cutoff late.
 - Before a cutoff is locked it can still go back (Approved → In review or Open) with a reason; that is the time to fix mistakes in place. Locking is the point of no return.
 - An adjustment is added after contributions, so a correction doesn't recompute SSS, PhilHealth or Pag-IBIG for the earlier cutoff.
+- One field changes after locking: Signed on, the date a bale's or deduction's consent form was signed (2026-12-14). It is set once, from empty, and changes no amount.

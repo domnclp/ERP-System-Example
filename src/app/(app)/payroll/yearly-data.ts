@@ -1,13 +1,13 @@
 import "server-only";
 import Decimal from "decimal.js";
 import { peso, type Money } from "@/lib/money";
-import { rateOn } from "@/lib/rates";
+import { payBasisOn, rateOn } from "@/lib/rates";
 import { readData } from "@/lib/supabase/read-data";
 import { createClient } from "@/lib/supabase/server";
 import { basicPayByMonth, thirteenthMonth, thirteenthMonthOwed } from "@/lib/yearly";
 import { loadRates } from "../employees/data";
 import type { Payslip } from "@/lib/payslip";
-import { loadHolidays, loadPayrollSettings } from "./data";
+import { loadHolidays, loadMaternityPeriods, loadPayBases, loadPayrollSettings } from "./data";
 import { loadSavedPayslips, loadThirteenthMonthPayments } from "./payslips";
 
 export type LeaveKind = "annual" | "sick";
@@ -79,14 +79,15 @@ export async function loadCashAdvanceHistory(employee: { id: string }) {
 // stage says what the register shows:
 // - "earning": the 13th month so far, less what final pay paid.
 // - "owed": December's first cutoff is approved, so each employee is owed basic
-//   pay so far plus December 16–31 estimated at full attendance, ÷ 12, by
-//   December 24. Once December's second cutoff is approved, nothing is estimated.
+//   pay so far plus December 16–31 estimated at full attendance (fixed days on
+//   fixed pay, PAY-28), ÷ 12, by December 24. Once December's second cutoff is
+//   approved, nothing is estimated.
 // - "paid": the saved 13th-month payment. Once December's second cutoff is
 //   approved, the shortfall against what was earned is paid in January.
 // It's a draft until it's paid or every cutoff of the year is approved (PAY-10).
 export async function loadThirteenthMonth(year: number) {
   const supabase = await createClient();
-  const [saved, cutoffsResult, payments, settings, holidays] = await Promise.all([
+  const [saved, cutoffsResult, payments, settings, holidays, payBases, maternity] = await Promise.all([
     loadSavedPayslips(`${year}-01-01`, `${year}-12-31`),
     supabase
       .from("cutoffs")
@@ -97,6 +98,9 @@ export async function loadThirteenthMonth(year: number) {
     loadThirteenthMonthPayments(year),
     loadPayrollSettings(),
     loadHolidays(`${year}-12-16`, `${year}-12-31`),
+    // Fixed pay on December 16 estimates fixed days, less maternity leave (PAY-28).
+    loadPayBases(),
+    loadMaternityPeriods(`${year}-12-16`, `${year}-12-31`),
   ]);
 
   const cutoffs = readData(cutoffsResult) ?? [];
@@ -118,9 +122,22 @@ export async function loadThirteenthMonth(year: number) {
     .map(({ employee, dailyRate, slips }) => {
       const year13 = basicPayByMonth(slips);
       const owed = () => {
-        if (yearEnd) return { basic: year13.basic, days: 0, dailyRate: null, estimate: peso(0), amount: year13.amount };
-        const o = thirteenthMonthOwed({ year, basicPays: [year13.basic], restDays: settings?.rest_days ?? [0], holidays, dailyRate, separatedOn: employee.separated_on, paidAtFinalPay: year13.paidAtFinalPay });
-        return { ...o, dailyRate };
+        if (yearEnd) return { basic: year13.basic, days: 0, dailyRate: null, estimate: peso(0), amount: year13.amount, fixed: false };
+        const payBasis = payBasisOn(`${year}-12-16`, payBases.get(employee.id) ?? []);
+        const o = thirteenthMonthOwed({
+          year,
+          basicPays: [year13.basic],
+          restDays: settings?.rest_days ?? [0],
+          holidays,
+          dailyRate,
+          separatedOn: employee.separated_on,
+          paidAtFinalPay: year13.paidAtFinalPay,
+          payBasis,
+          hireDate: employee.hire_date,
+          maternity: maternity.get(employee.id),
+        });
+        // The page and payslip say "fixed days" for a fixed-pay estimate (PAY-28).
+        return { ...o, dailyRate, fixed: payBasis === "fixed" };
       };
       const savedPayment = payments?.get(employee.id);
       const payment =
@@ -131,6 +148,8 @@ export async function loadThirteenthMonth(year: number) {
             dailyRate: savedPayment.daily_rate == null ? null : peso(savedPayment.daily_rate),
             estimate: peso(new Decimal(savedPayment.daily_rate ?? 0).times(savedPayment.estimated_days)),
             amount: peso(savedPayment.amount),
+            // shortcut: a saved payment keeps no pay basis, so its days aren't labelled fixed; add a column if admins need it.
+            fixed: false,
           }
         : null;
       // What was earned after the payment, paid on January's first cutoff; an overpayment is kept.

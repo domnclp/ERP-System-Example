@@ -1,7 +1,7 @@
 -- The 13th-month payment (PAY-8): access, never changed, one per employee and
 -- year, and only after December's first cutoff is approved.
 begin;
-select plan(13);
+select plan(14);
 
 create function pg_temp.act_as(p_email text, p_aal text) returns void
 language plpgsql as $$
@@ -31,16 +31,25 @@ insert into public.employees (id, first_name, last_name, hire_date, employment_t
 insert into public.cutoffs (id, period_start, period_end, pay_day) values
   ('00000000-0000-4000-f000-000000000601', '2044-12-01', '2044-12-15', '2044-12-15');
 
+-- Only the server pays (security week ticket 09): it calls pay_thirteenth_month
+-- with the secret key, naming the admin.
 create temp table pay as select (select id from auth.users where email = 'admin-test@example.test') as admin, $$
-  insert into public.thirteenth_month_payments (year, employee_id, basic_pay, estimated_days, daily_rate, amount)
-  values (2044, '00000000-0000-4000-d000-000000000601', 120000, 11, 645, 10591.25) $$ as sql;
-grant select on pay to authenticated;
+  select public.pay_thirteenth_month(2044,
+    '[{"employee_id":"00000000-0000-4000-d000-000000000601","basic_pay":120000,"estimated_days":11,"daily_rate":645,"amount":10591.25}]',
+    (select admin from pay)) $$ as sql;
+grant select on pay to authenticated, service_role;
 
 set local role anon;
 select throws_ok($$ select count(*) from public.thirteenth_month_payments $$, '42501', null, 'signed-out visitors cannot read 13th-month payments');
 reset role;
 
 select pg_temp.act_as('admin-test@example.test', 'aal2');
+select throws_ok(
+  $$ insert into public.thirteenth_month_payments (year, employee_id, basic_pay, estimated_days, daily_rate, amount)
+     values (2044, '00000000-0000-4000-d000-000000000601', 120000, 11, 645, 99999) $$,
+  '42501', null, 'a Payroll Approve holder can''t save a payment directly');
+reset role;
+set local role service_role;
 select throws_ok((select sql from pay), '23514',
   'Approve December''s first cutoff of 2044 before paying the 13th month.',
   'the payment waits for December''s first cutoff to be approved');
@@ -51,13 +60,15 @@ insert into public.payslips (cutoff_id, employee_id, lines, gross, net)
   values ('00000000-0000-4000-f000-000000000601', '00000000-0000-4000-d000-000000000601', '{"v":1}', 8540, 7686);
 update public.cutoffs set status = 'approved' where id = '00000000-0000-4000-f000-000000000601';
 
-select pg_temp.act_as('admin-test@example.test', 'aal2');
+set local role service_role;
 select lives_ok((select sql from pay), 'Payroll Approve saves the payment once December''s first cutoff is approved');
 select is(
   (select (paid_on, saved_by) from public.thirteenth_month_payments where year = 2044),
   ((now() at time zone 'Asia/Manila')::date, (select admin from pay)),
   'it records the paid date and who saved it');
 select throws_ok((select sql from pay), '23505', null, 'one payment per employee and year');
+reset role;
+select pg_temp.act_as('admin-test@example.test', 'aal2');
 select throws_ok($$ update public.thirteenth_month_payments set amount = 1 where year = 2044 $$, '42501', null, 'a saved payment never changes');
 select throws_ok($$ delete from public.thirteenth_month_payments where year = 2044 $$, '42501', null, 'a saved payment is never deleted');
 reset role;
@@ -70,8 +81,8 @@ insert into public.role_permissions (role_id, module, action) values ('00000000-
 update public.admin_accounts set role_id = '00000000-0000-4000-a000-000000000097' where email = 'admin-test@example.test';
 delete from public.thirteenth_month_payments where year = 2044;
 
-select pg_temp.act_as('admin-test@example.test', 'aal2');
-select throws_ok((select sql from pay), '42501', null, 'Payroll View cannot save the payment');
+set local role service_role;
+select throws_ok((select sql from pay), '42501', 'Paying the 13th month needs Payroll Approve.', 'Payroll View cannot save the payment');
 reset role;
 select set_config('request.jwt.claims', '', true);
 insert into public.thirteenth_month_payments (year, employee_id, basic_pay, estimated_days, daily_rate, amount, saved_by)

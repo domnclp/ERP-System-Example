@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { Xmark } from "iconoir-react";
+import { Close } from "@material-symbols-svg/react/w300";
 
 // A short form over the screen (documentation/design/components.md, Dialogs): a native
 // <dialog> opened with ref.current.showModal(), so focus stays inside and
@@ -38,7 +38,7 @@ export function Dialog({
           {sub ? <p className="mt-0.5 text-sm text-ink">{sub}</p> : null}
         </div>
         <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="-m-2 inline-flex size-11 items-center justify-center rounded-md text-slate hover:bg-copy-2 hover:text-ink">
-          {closeText ?? <Xmark width={18} height={18} aria-hidden="true" />}
+          {closeText ?? <Close width={18} height={18} aria-hidden="true" />}
         </button>
       </div>
       {children}

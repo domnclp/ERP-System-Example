@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useRouter } from "next/navigation";
-import { Archive, Calendar, Undo } from "iconoir-react";
+import { Archive, CalendarMonth, Undo } from "@material-symbols-svg/react/w300";
 import { Dialog } from "@/components/dialog";
 import { btnOutline, btnPrimary, btnRow, btnRowDanger, btnSecondary } from "@/components/ui";
 import { type CutoffHalf, type Holiday, type OtherCutoff, HALF_LABEL } from "@/lib/cutoffs";
@@ -59,7 +59,7 @@ export function CutoffDatesPanel(props: {
       {changeable ? (
         <>
           <button type="button" onClick={() => dates.current?.showModal()} className={btnOutline}>
-            <Calendar width={16} height={16} aria-hidden="true" />
+            <CalendarMonth width={16} height={16} aria-hidden="true" />
             Change dates
           </button>
           <ChangeDatesDialog dialog={dates} cutoff={cutoff} others={props.others} restDays={props.restDays} holidays={props.holidays} today={props.today} />

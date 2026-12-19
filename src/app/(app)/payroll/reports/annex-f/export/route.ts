@@ -1,5 +1,6 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { getCurrentAdmin } from "@/lib/auth";
+import { fullName } from "@/lib/names";
 import { AnnexFDocument } from "@/lib/pdf/reports";
 import { loadReportHeader, logDownload, pdfResponse } from "../../../exports";
 import { loadAnnexF } from "../data";
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
     header: loaded.header,
     totals: list.totals,
     lines: list.qualified.map((r) => ({
-      name: `${r.employee.last_name}, ${r.employee.first_name}${r.employee.middle_name ? ` ${r.employee.middle_name}` : ""}`,
+      name: fullName(r.employee),
       tin: r.employee.tin,
       compensation: r.compensation,
       taxDue: r.taxDue,

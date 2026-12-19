@@ -4,7 +4,7 @@ import { createContext, use, useActionState, useEffect, useId, useRef, useState,
 import { ChoiceField, type Choice } from "@/components/choice-select";
 import { DatePicker } from "@/components/date-picker";
 import { FieldError } from "@/components/field-error";
-import { Eye, EyeClosed } from "iconoir-react";
+import { Visibility, VisibilityOff } from "@material-symbols-svg/react/w300";
 import { EMPLOYEE_STATUS_TONE, Status } from "@/components/status";
 import { btnOutline, btnPrimary, btnRow, btnSecondary, card, input } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
@@ -15,8 +15,8 @@ import { SOLO_PARENT_CHOICE } from "@/lib/personal-details";
 import { addDesignation } from "./actions";
 
 export type EmployeeValues = Partial<Record<
-  | "employeeNo" | "firstName" | "middleName" | "lastName" | "departmentId" | "jobDesignationId"
-  | "birthDate" | "homeAddress" | "contactNumber" | "hireDate" | "status" | "employmentType" | "sssNo" | "philhealthNo" | "pagibigNo" | "tin" | "dailyRate" | "rateFrom"
+  | "employeeNo" | "firstName" | "middleName" | "lastName" | "nameExtension" | "departmentId" | "jobDesignationId"
+  | "birthDate" | "homeAddress" | "zipCode" | "contactNumber" | "hireDate" | "status" | "employmentType" | "sssNo" | "philhealthNo" | "pagibigNo" | "tin" | "rdoCode" | "dailyRate" | "rateFrom"
   | "separationReason" | "separatedOn" | "sex" | "civilStatus" | "soloParentIdNo" | "soloParentIdExpires",
   string
 >>;
@@ -129,12 +129,13 @@ export function EmployeeForm({
         <Section
           title="Personal information"
           wide
-          edit={section("personal", ["firstName", "middleName", "lastName", "birthDate", "sex", "civilStatus", "soloParentIdNo", "soloParentIdExpires"])}
+          edit={section("personal", ["firstName", "middleName", "lastName", "nameExtension", "birthDate", "sex", "civilStatus", "soloParentIdNo", "soloParentIdExpires"])}
           view={
             <>
               <Item label="First name">{v.firstName}</Item>
               <Item label="Middle name">{v.middleName}</Item>
               <Item label="Last name">{v.lastName}</Item>
+              <Item label="Name extension">{v.nameExtension}</Item>
               <Item label="Birthday">{v.birthDate && formatDate(v.birthDate)}</Item>
               <Item label="Sex">{labelOf(SEX_LABEL, v.sex)}</Item>
               <Item label="Civil status">{v.civilStatus === SOLO_PARENT_CHOICE ? "Solo parent" : labelOf(CIVIL_STATUS_LABEL, v.civilStatus)}</Item>
@@ -150,6 +151,7 @@ export function EmployeeForm({
           <Field label="First name" name="firstName" required defaultValue={v.firstName} />
           <Field label="Middle name" name="middleName" defaultValue={v.middleName} />
           <Field label="Last name" name="lastName" required defaultValue={v.lastName} />
+          <Field label="Name extension" name="nameExtension" maxLength={10} defaultValue={v.nameExtension} />
           <DateField label="Birthday" name="birthDate" today={today} defaultValue={v.birthDate} pickYear required />
           <SelectField
             label="Sex"
@@ -175,17 +177,19 @@ export function EmployeeForm({
 
         <Section
           title="Contact and residence"
-          edit={section("contact", ["homeAddress", "contactNumber"])}
+          edit={section("contact", ["homeAddress", "zipCode", "contactNumber"])}
           view={
             <>
               <Item label="Home address" span>{v.homeAddress}</Item>
+              <Item label="ZIP code" mono>{v.zipCode}</Item>
               <Item label="Contact number">{v.contactNumber}</Item>
             </>
           }
         >
           <Field label="Home address" name="homeAddress" span={bySection} required placeholder="12 Sumulong Highway, Sample City" defaultValue={v.homeAddress} />
-          <Field label="Contact number" name="contactNumber" required placeholder="+63 917 123 4567" type="tel" inputMode="tel" maxLength={16}
-            pattern="\+63 9\d{2} \d{3} \d{4}" title="+63 9XX XXX XXXX" defaultValue={v.contactNumber} />
+          <Field label="ZIP code" name="zipCode" required placeholder="1000" inputMode="numeric" maxLength={4} defaultValue={v.zipCode} />
+          <Field label="Contact number" name="contactNumber" required placeholder="+63 917 123 4567" type="tel" inputMode="tel" maxLength={20}
+            defaultValue={v.contactNumber} />
         </Section>
 
         <Section
@@ -194,10 +198,11 @@ export function EmployeeForm({
           view={
             <>
               <Item label="Employee number" mono>{v.employeeNo}</Item>
-              <Item label="Job designation">{designationName}</Item>
+              {/* The same order as the fields, so nothing moves on Edit. */}
               <Item label="Department">{departmentName}</Item>
-              <Item label="Hire date">{v.hireDate && formatDate(v.hireDate)}</Item>
+              <Item label="Job designation">{designationName}</Item>
               <Item label="Employment type">{labelOf(EMPLOYMENT_TYPE_LABEL, v.employmentType)}</Item>
+              <Item label="Hire date">{v.hireDate && formatDate(v.hireDate)}</Item>
               <Item label="Status">
                 {v.status ? <Status tone={EMPLOYEE_STATUS_TONE[v.status] ?? "grey"} className="text-sm!">{labelOf(EMPLOYEE_STATUS_LABEL, v.status)}</Status> : null}
               </Item>
@@ -296,10 +301,10 @@ export function EmployeeForm({
           title="Government ID numbers"
           narrow
           hint="Type them with or without dashes."
-          edit={section("government", ["sssNo", "philhealthNo", "pagibigNo", "tin"])}
+          edit={section("government", ["sssNo", "philhealthNo", "pagibigNo", "tin", "rdoCode"])}
           actions={
             <button type="button" onClick={() => setShowIds((s) => !s)} aria-pressed={showIds} aria-label={showIds ? "Hide government ID numbers" : "Show government ID numbers"} className={`w-8 px-0! ${btnSecondary}`}>
-              {showIds ? <EyeClosed width={16} height={16} aria-hidden="true" /> : <Eye width={16} height={16} aria-hidden="true" />}
+              {showIds ? <VisibilityOff width={16} height={16} aria-hidden="true" /> : <Visibility width={16} height={16} aria-hidden="true" />}
             </button>
           }
           view={
@@ -308,13 +313,15 @@ export function EmployeeForm({
               <Item label="PhilHealth number" mono>{govId(v.philhealthNo)}</Item>
               <Item label="Pag-IBIG MID number" mono>{govId(v.pagibigNo)}</Item>
               <Item label="TIN" mono>{govId(v.tin)}</Item>
+              <Item label="RDO code" mono>{v.rdoCode}</Item>
             </>
           }
         >
-          <Field label="SSS number" name="sssNo" required placeholder="34-1234567-8" inputMode="numeric" defaultValue={v.sssNo} />
-          <Field label="PhilHealth number" name="philhealthNo" required placeholder="12-345678901-2" inputMode="numeric" defaultValue={v.philhealthNo} />
-          <Field label="Pag-IBIG MID number" name="pagibigNo" required placeholder="1234-5678-9012" inputMode="numeric" defaultValue={v.pagibigNo} />
-          <Field label="TIN" name="tin" required placeholder="123-456-789-000" inputMode="numeric" defaultValue={v.tin} />
+          <Field label="SSS number" name="sssNo" placeholder="34-1234567-8" inputMode="numeric" defaultValue={v.sssNo} />
+          <Field label="PhilHealth number" name="philhealthNo" placeholder="12-345678901-2" inputMode="numeric" defaultValue={v.philhealthNo} />
+          <Field label="Pag-IBIG MID number" name="pagibigNo" placeholder="1234-5678-9012" inputMode="numeric" defaultValue={v.pagibigNo} />
+          <Field label="TIN" name="tin" placeholder="123-456-789-000" inputMode="numeric" defaultValue={v.tin} />
+          <Field label="RDO code" name="rdoCode" placeholder="046" inputMode="numeric" maxLength={3} defaultValue={v.rdoCode} />
         </Section>
 
       </fieldset>
@@ -400,31 +407,44 @@ const labelClass = "mb-1.5 block text-sm font-medium text-ink";
 
 const labelOf = (labels: Record<string, string>, key?: string) => (key ? labels[key] : undefined);
 
-export type SectionEdit = { key: string; open: boolean; onEdit?: () => void; onCancel: () => void; pending: boolean; error?: string; ok?: string };
+export type SectionEdit = { key: string; open: boolean; onEdit?: () => void; onCancel: () => void; pending: boolean; error?: string; ok?: string; /** The button's word; Edit by default. */ label?: string };
 
 // With `edit`, the section shows `view` and an Edit button until it's opened.
 // Closed fields stay in the form, hidden, so a save always sends every field.
+// `boxed` is the Employer page's look: its own card, one-line rows in `view`, the hint always shown.
 export function Section({
-  title, hint, stacked, wide, narrow, edit, view, actions, children,
-}: { title: string; hint?: string; stacked?: boolean; wide?: boolean; narrow?: boolean; edit?: SectionEdit; view?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode }) {
+  title, hint, stacked, wide, narrow, boxed, id, edit, view, actions, children,
+}: { title: string; hint?: string; stacked?: boolean; wide?: boolean; narrow?: boolean; boxed?: boolean; id?: string; edit?: SectionEdit; view?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode }) {
   const open = !edit || edit.open;
   // The employee page: three columns from 1024px (two for Government ID numbers) and tighter spacing.
   const grid = `grid sm:grid-cols-2 ${stacked ? "xl:grid-cols-1" : ""} ${wide || (edit && !narrow) ? "lg:grid-cols-3" : ""}`;
   return (
-    <div className={`border-b border-rule last-of-type:border-0 last-of-type:pb-0 ${edit ? "pb-4 not-first:pt-4" : "pb-5 not-first:pt-5"}`}>
-      <div className="flex min-h-8 items-center gap-2">
-        <h2 className="flex-1 text-base font-bold text-ink">{title}</h2>
+    <div
+      id={id}
+      className={
+        boxed
+          ? `${card} scroll-mt-6 px-5 pt-4 ${open ? "pb-4" : "pb-2.5"}`
+          : `border-b border-rule last-of-type:border-0 last-of-type:pb-0 ${edit ? "pb-4 not-first:pt-4" : "pb-5 not-first:pt-5"}`
+      }
+    >
+      <div className={`flex min-h-8 gap-2 ${boxed ? "items-start" : "items-center"}`}>
+        <div className="flex-1">
+          <h2 className={boxed ? "text-lg font-semibold text-ink" : "text-base font-bold text-ink"}>{title}</h2>
+          {hint && boxed ? <p className="mt-0.5 text-sm text-slate">{hint}</p> : null}
+        </div>
         {open ? null : actions}
         {edit?.onEdit && !open ? (
           // The attendance sheet's Edit, text only.
-          <button type="button" onClick={edit.onEdit} aria-label={`Edit ${title}`} className={`${btnRow} text-link! hover:bg-tag-bg/50!`}>
-            Edit
+          <button type="button" onClick={edit.onEdit} aria-label={`${edit.label ?? "Edit"} ${title}`} className={`${btnRow} text-link! hover:bg-tag-bg/50!`}>
+            {edit.label ?? "Edit"}
           </button>
+        ) : boxed && edit?.open ? (
+          <span className="pt-1.5 text-xs text-slate">Editing</span>
         ) : null}
       </div>
-      {hint && open ? <p className="mt-0.5 text-sm text-ink">{hint}</p> : null}
-      {open ? null : <dl className={`mt-3 gap-x-4 gap-y-4 ${grid}`}>{view}</dl>}
-      <div data-edit={edit?.key} hidden={!open} className={`mt-4 gap-4 ${grid}`}>{children}</div>
+      {hint && open && !boxed ? <p className="mt-0.5 text-sm text-ink">{hint}</p> : null}
+      {open ? null : boxed ? <dl className="mt-2.5">{view}</dl> : <dl className={`mt-3 gap-x-4 gap-y-4 ${grid}`}>{view}</dl>}
+      <div data-edit={edit?.key} hidden={!open} className={`gap-4 ${grid} ${boxed ? "mt-2.5 border-t border-rule pt-4" : "mt-4"}`}>{children}</div>
       {edit?.open ? (
         <>
           {edit.error ? <p role="alert" className="mt-4 rounded-md bg-danger-bg px-3 py-2.5 text-sm text-danger">{edit.error}</p> : null}

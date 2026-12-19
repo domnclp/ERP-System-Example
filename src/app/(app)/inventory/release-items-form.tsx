@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
-import { Hashtag, Plus, User, Xmark } from "iconoir-react";
+import { Add, Close, Person, Tag } from "@material-symbols-svg/react/w300";
 import { useRouter } from "next/navigation";
 import Decimal from "decimal.js";
 import { ChoiceField } from "@/components/choice-select";
@@ -134,7 +134,7 @@ export function ReleaseItemsForm({ items, employees, today }: { items: Item[]; e
                   {/* xl:mt-6.5 sets it level with the fields: the label line is 1.25rem plus its 0.375rem gap. */}
                   <button type="button" onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))} disabled={lines.length === 1}
                     aria-label={`Remove item ${n + 1}`} title="Remove this item" className={`${removeButton} xl:col-start-6 xl:row-start-1 xl:mt-6.5`}>
-                    <Xmark width={20} height={20} strokeWidth={1.5} aria-hidden="true" />
+                    <Close width={20} height={20} aria-hidden="true" />
                   </button>
                   {/* INV-6: the database refuses a release past the balance; this says so before saving. */}
                   <p className={`${wide} text-sm ${left?.isNegative() ? "text-danger" : "text-slate"}`} aria-live="polite">
@@ -148,7 +148,7 @@ export function ReleaseItemsForm({ items, employees, today }: { items: Item[]; e
             })}
             <div>
               <button type="button" onClick={() => setLines((ls) => [...ls, newLine()])} className={btnOutline}>
-                <Plus width={16} height={16} strokeWidth={1.5} aria-hidden="true" /> Add another item
+                <Add width={16} height={16} aria-hidden="true" /> Add another item
               </button>
             </div>
           </div>
@@ -162,14 +162,14 @@ export function ReleaseItemsForm({ items, employees, today }: { items: Item[]; e
             <div>
               <label htmlFor={`${id}-employee`} className={label}>Taken by</label>
               <ChoiceField id={`${id}-employee`} name="employee" label="Taken by" placeholder="Choose an employee"
-                icon={<User width={16} height={16} strokeWidth={1.5} />}
+                icon={<Person width={16} height={16} />}
                 choices={employees.map((e) => ({ value: e.id, label: e.name }))} search defaultValue={takenBy} onChange={setTakenBy} className="h-12! text-sm!" />
             </div>
             {stockroom === "Materials" ? (
               <div>
                 <label htmlFor={`${id}-job`} className={label}>Job order number</label>
                 <div className="relative">
-                  <Hashtag width={16} height={16} strokeWidth={1.5} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
+                  <Tag width={16} height={16} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
                   <input id={`${id}-job`} name="jobOrder" required maxLength={60} autoComplete="off" placeholder="Such as JO-2026-118" className={`${input} pl-9`} />
                 </div>
               </div>

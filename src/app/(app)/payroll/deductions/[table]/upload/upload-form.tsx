@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Download } from "iconoir-react";
+import { Download } from "@material-symbols-svg/react/w300";
 import { DatePicker } from "@/components/date-picker";
 import { btnOutline, btnPrimary, btnSecondary } from "@/components/ui";
 import type { ContributionRow } from "@/lib/contributions";

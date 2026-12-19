@@ -25,6 +25,7 @@ export async function GovernmentLoansPanel({ employeeId, canEdit }: { employeeId
             {formatMonthYear(l.first_month)} to {formatMonthYear(l.last_month)}
             {l.archived_at ? "" : ` · ${left ? `${left} ${left === 1 ? "month" : "months"} left` : "Ended"}`}
           </span>
+          {l.application_no ? <span className="block text-xs text-slate">Application no. {l.application_no}</span> : null}
         </span>
         <span className={`tabular-nums ${l.archived_at ? "text-slate" : "text-ink"}`}>
           {formatPeso(l.monthly_amount)}

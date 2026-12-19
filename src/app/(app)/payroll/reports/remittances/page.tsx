@@ -1,16 +1,20 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle, Download } from "iconoir-react";
+import { CheckCircle, Download } from "@material-symbols-svg/react/w300";
 import { BackLink } from "@/components/back-link";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { Menu } from "@/components/menu";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { Status, StatusBadge } from "@/components/status";
 import { card, menuItem, td, th } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
+import { fullName } from "@/lib/names";
 import { MONTHS, formatDate, formatDayMonth, formatStamp, pickMonth, todayInManila } from "@/lib/dates";
 import { REMITTANCE_AGENCIES, dueDate, dueStatus, type DueStatus } from "@/lib/due-dates";
 import { GOVERNMENT_LOAN_KINDS } from "@/lib/government-loans";
+import { onStlrf } from "@/lib/stlrf-form";
+import { maskGovId } from "@/lib/gov-ids";
 import { formatPeso, sum } from "@/lib/money";
 import type { ReturnItem } from "@/lib/withholding-return";
 import { CONTRIBUTIONS, type ContributionKind } from "../../payslips";
@@ -106,7 +110,7 @@ async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/remitta
 
   const head: ListColumn[] = [
     { key: "name", label: "Employee" },
-    { key: "idNo", label: ID_LABEL[agency.key] },
+    { key: "idNo", label: ID_LABEL[agency.key], full: "idNoFull" },
   ];
   const columns: ListColumn[] = [
     ...head,
@@ -120,11 +124,12 @@ async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/remitta
   const data: ListRow[] = rows.map((r) => ({
     id: r.employee.id,
     href: `/employees/${r.employee.id}`,
-    name: `${r.employee.last_name}, ${r.employee.first_name}`,
+    name: fullName(r.employee),
     no: r.employee.employee_no,
     flag: missingIds(r.employee).length ? `Missing ${new Intl.ListFormat("en").format(missingIds(r.employee).map((k) => ID_LABEL[k]))}` : null,
     inactive: r.employee.status !== "active",
-    idNo: r.employee[ID_NO[agency.key]] ?? "Missing",
+    idNo: maskGovId(r.employee[ID_NO[agency.key]] ?? "Missing"),
+    idNoFull: r.employee[ID_NO[agency.key]] ?? "Missing",
     employee: r.sent[agency.key].employee.toFixed(2),
     coveredByEmployer: r.sent[agency.key].coveredByEmployer.toFixed(2),
     employer: r.sent[agency.key].employer.toFixed(2),
@@ -162,7 +167,7 @@ async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/remitta
           </>
         }
       />
-      <nav aria-label="Agency" className="mb-6 flex flex-wrap gap-x-1.5 border-b border-hairline">
+      <nav aria-label="Agency" className="relative isolate mb-6 flex flex-wrap gap-x-1.5 border-b border-hairline">
         {REMITTANCE_AGENCIES.map((a) => {
           const s = statusOf(a.key);
           return (
@@ -172,6 +177,7 @@ async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/remitta
             </Link>
           );
         })}
+        <SlidingHighlight bar name="remittance-agency" className="bg-navy-800" />
       </nav>
 
       {rows.length ? (
@@ -200,7 +206,15 @@ async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/remitta
                 {me.can("payroll", "export") ? (
                   <Menu label="Export" icon={<Download width={16} height={16} aria-hidden="true" />}>
                     {bir ? (
-                      <a href={`/payroll/reports/export/bir-1601c.csv?${q}`} download className={menuItem}>Figures (CSV)</a>
+                      <>
+                        <a href={`/payroll/reports/export/bir-1601c.csv?${q}`} download className={menuItem}>Figures (CSV)</a>
+                        {/* BIR's own form (PAY-21), once the month's figures can't change. */}
+                        {secondCutoffApproved ? (
+                          <a href={`/payroll/reports/export/bir-1601c.pdf?${q}`} download className={menuItem}>
+                            1601-C (official form)
+                          </a>
+                        ) : null}
+                      </>
                     ) : (
                       <>
                         {(["pdf", "csv"] as const).map((ext) => (
@@ -208,6 +222,28 @@ async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/remitta
                             {agency.label} list ({ext.toUpperCase()})
                           </a>
                         ))}
+                        {/* The agency's own form (PAY-21), once the month's figures can't change. The R-3 is quarterly. */}
+                        {agency.key === "sss" && secondCutoffApproved && month % 3 === 0 ? (
+                          <a href={`/payroll/reports/export/sss-r3.pdf?${q}`} download className={menuItem}>
+                            R-3 (official form)
+                          </a>
+                        ) : null}
+                        {agency.key === "philhealth" && secondCutoffApproved ? (
+                          <a href={`/payroll/reports/export/philhealth-rf1.pdf?${q}`} download className={menuItem}>
+                            RF-1 (official form)
+                          </a>
+                        ) : null}
+                        {agency.key === "pagibig" && secondCutoffApproved ? (
+                          <a href={`/payroll/reports/export/pagibig-msrf.pdf?${q}`} download className={menuItem}>
+                            MSRF (official form)
+                          </a>
+                        ) : null}
+                        {/* Only in a month with Pag-IBIG loan payments taken from pay. */}
+                        {agency.key === "pagibig" && secondCutoffApproved && rows.some((r) => r.loans.some(onStlrf)) ? (
+                          <a href={`/payroll/reports/export/pagibig-stlrf.pdf?${q}`} download className={menuItem}>
+                            STLRF (official form)
+                          </a>
+                        ) : null}
                         {/* The upload file (PAY-22), unconfirmed until a real upload works. */}
                         <a href={`/payroll/reports/export/${agency.key}-upload.csv?${q}`} download className={menuItem}>
                           {UPLOAD_FILE[agency.key]}

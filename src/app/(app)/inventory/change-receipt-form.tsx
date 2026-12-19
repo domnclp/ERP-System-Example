@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
-import { Box, DeliveryTruck, Hashtag, Page, Shop, User, Xmark } from "iconoir-react";
+import { Close, Description, LocalShipping, Package2, Person, Storefront, Tag } from "@material-symbols-svg/react/w300";
 import { useRouter } from "next/navigation";
 import { ChoiceField } from "@/components/choice-select";
 import { btnPrimary, card, input, nameLink } from "@/components/ui";
@@ -116,7 +116,7 @@ export function ChangeReceiptForm({ receipt, lockedOn, items, suppliers, employe
                         <input type="hidden" name="item" value={line.itemId} />
                       </>
                     ) : (
-                      <ChoiceField id={`${at}-item`} name="item" label={`Item ${n + 1}`} placeholder="Choose an item" icon={<Box width={16} height={16} strokeWidth={1.5} />}
+                      <ChoiceField id={`${at}-item`} name="item" label={`Item ${n + 1}`} placeholder="Choose an item" icon={<Package2 width={16} height={16} />}
                         choices={itemChoices} search defaultValue={line.itemId} onChange={(itemId) => setLine(line.id, { itemId })} className="h-12! text-sm!" />
                     )}
                   </div>
@@ -149,7 +149,7 @@ export function ChangeReceiptForm({ receipt, lockedOn, items, suppliers, employe
                     onClick={() => { setLines((ls) => ls.filter((l) => l.id !== line.id)); setRemoved((r) => [...r, line.id]); }}
                     aria-label={`Remove item ${n + 1}`} title={lineLocked ?? (lines.length === 1 ? "A receipt keeps one line. Cancel it instead." : "Remove this line")}
                     className={`${removeButton} xl:mt-6.5`}>
-                    <Xmark width={20} height={20} strokeWidth={1.5} aria-hidden="true" />
+                    <Close width={20} height={20} aria-hidden="true" />
                   </button>
                   <p className={`${wide} text-sm text-slate`} aria-live="polite">
                     {total === null ? "Enter the quantity and price."
@@ -167,7 +167,7 @@ export function ChangeReceiptForm({ receipt, lockedOn, items, suppliers, employe
           <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
             <div>
               <label htmlFor={`${id}-supplier`} className={label}>Supplier</label>
-              <ChoiceField id={`${id}-supplier`} name="supplier" label="Supplier" placeholder="Choose the supplier" icon={<Shop width={16} height={16} strokeWidth={1.5} />}
+              <ChoiceField id={`${id}-supplier`} name="supplier" label="Supplier" placeholder="Choose the supplier" icon={<Storefront width={16} height={16} />}
                 choices={suppliers.map((s) => ({ value: s.id, label: s.name }))} search defaultValue={chosen.supplier} onChange={choose("supplier")} className="h-12! text-sm!" />
             </div>
             {locked ? (
@@ -187,11 +187,11 @@ export function ChangeReceiptForm({ receipt, lockedOn, items, suppliers, employe
               {/* A key per branch, so React never turns one input into the other. */}
               {deliveredFrom === "rider" ? (
                 <ChoiceField key="rider" id={`${id}-delivered`} name="deliveredBy" label="Delivered by" placeholder="Choose the rider"
-                  icon={<User width={16} height={16} strokeWidth={1.5} />}
+                  icon={<Person width={16} height={16} />}
                   choices={people} search defaultValue={chosen.deliveredBy} onChange={choose("deliveredBy")} className="h-12! text-sm!" />
               ) : (
                 <div key="outside" className="relative">
-                  <DeliveryTruck width={16} height={16} strokeWidth={1.5} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
+                  <LocalShipping width={16} height={16} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
                   <input name="deliveredByName" required maxLength={120} autoComplete="off" aria-label="Outside delivery" defaultValue={receipt.deliveredByName ?? ""}
                     placeholder="Such as the supplier's truck or Lalamove" className={`${input} pl-9`} />
                 </div>
@@ -200,7 +200,7 @@ export function ChangeReceiptForm({ receipt, lockedOn, items, suppliers, employe
             <div>
               <label htmlFor={`${id}-employee`} className={label}>Received by</label>
               <ChoiceField id={`${id}-employee`} name="employee" label="Received by" placeholder="Choose an employee"
-                icon={<User width={16} height={16} strokeWidth={1.5} />}
+                icon={<Person width={16} height={16} />}
                 choices={people} search defaultValue={chosen.receivedBy} onChange={choose("receivedBy")} className="h-12! text-sm!" />
             </div>
           </div>
@@ -211,13 +211,13 @@ export function ChangeReceiptForm({ receipt, lockedOn, items, suppliers, employe
           <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
             <div>
               <label htmlFor={`${id}-proof`} className={label}>Kind</label>
-              <ChoiceField id={`${id}-proof`} name="proofKind" label="Proof of purchase" placeholder="Choose the kind" icon={<Page width={16} height={16} strokeWidth={1.5} />}
+              <ChoiceField id={`${id}-proof`} name="proofKind" label="Proof of purchase" placeholder="Choose the kind" icon={<Description width={16} height={16} />}
                 choices={proofKinds} defaultValue={chosen.proofKind} onChange={choose("proofKind")} className="h-12! text-sm!" />
             </div>
             <div>
               <label htmlFor={`${id}-number`} className={label}>Number</label>
               <div className="relative">
-                <Hashtag width={16} height={16} strokeWidth={1.5} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
+                <Tag width={16} height={16} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
                 <input id={`${id}-number`} name="proofNumber" required maxLength={60} autoComplete="off" defaultValue={receipt.proofNumber ?? ""}
                   placeholder="As printed on the receipt" className={`${input} pl-9`} />
               </div>

@@ -16,13 +16,13 @@ describe("day requests", () => {
     expect(isDayRequestWaiting("absent", "rejected")).toBe(false);
   });
 
-  it("treats a half day on a day off as one day-off work request", () => {
+  it("treats a half day on a rest day or holiday as one rest day or holiday work request", () => {
     expect(dayRequestKind("half_day", true)).toBe("day_off_work");
     expect(isDayRequestWaiting("present", null, true)).toBe(true);
     expect(isDayRequestWaiting("rest_day", null, true)).toBe(false);
   });
 
-  it("requires a new decision when a calendar change turns an approved half day into work on a day off", () => {
+  it("requires a new decision when a calendar change turns an approved half day into rest day or holiday work", () => {
     expect(isDayRequestWaiting("half_day", "approved", true, false)).toBe(true);
     expect(isDayRequestWaiting("half_day", "approved", true, true)).toBe(false);
   });

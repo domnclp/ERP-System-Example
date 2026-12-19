@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeOf, formatPeso, peso, percentsOf, sum } from "./money";
+import { changeOf, formatPeso, peso, percentsOf, pesoInWords, sum } from "./money";
 
 describe("money", () => {
   it("avoids floating-point drift", () => {
@@ -37,5 +37,14 @@ describe("changeOf", () => {
     expect(changeOf("1029696.85", "1022671.73").percent?.toString()).toBe("0.7");
     expect(changeOf("900", "1000").percent?.toString()).toBe("-10");
     expect(changeOf("500", "0").percent).toBe(null);
+  });
+
+  it("spells an amount in words for a form", () => {
+    expect(pesoInWords("975.375")).toBe("Nine hundred seventy-five pesos and 38 centavos");
+    expect(pesoInWords("-2000")).toBe("Two thousand pesos");
+    expect(pesoInWords("1")).toBe("One peso");
+    expect(pesoInWords("0.01")).toBe("1 centavo");
+    expect(pesoInWords("0")).toBe("Zero pesos");
+    expect(pesoInWords("1012345.5")).toBe("One million twelve thousand three hundred forty-five pesos and 50 centavos");
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { NavArrowLeft, NavArrowRight, Page, TableRows } from "iconoir-react";
+import { ChevronLeft, ChevronRight, Description, TableRows } from "@material-symbols-svg/react/w300";
 import { menuItem } from "@/components/ui";
 import { EXPORT_MENU, type MenuStep } from "@/lib/exports";
 
@@ -25,13 +25,13 @@ export function ExportSteps({ base, query = "", menu = EXPORT_MENU, draft }: { b
     <div ref={list}>
       {here ? (
         <button type="button" data-step onClick={() => setPath(path.slice(0, -1))} className={`${menuItem} w-full font-medium`}>
-          <NavArrowLeft width={16} height={16} aria-hidden="true" className="text-slate" />
+          <ChevronLeft width={16} height={16} aria-hidden="true" className="text-slate" />
           {here.next!.title}
           <span className="sr-only">, back</span>
         </button>
       ) : null}
       {choices.map((c) => {
-        const Icon = c.pdf ? Page : TableRows;
+        const Icon = c.pdf ? Description : TableRows;
         return c.file ? (
           <a key={c.label} href={`${base}/${c.file}${query}`} download className={menuItem}>
             <Icon width={16} height={16} aria-hidden="true" className="text-slate" />
@@ -41,7 +41,7 @@ export function ExportSteps({ base, query = "", menu = EXPORT_MENU, draft }: { b
           <button key={c.label} type="button" data-step onClick={() => setPath([...path, c])} className={`${menuItem} w-full`}>
             <Icon width={16} height={16} aria-hidden="true" className="text-slate" />
             <span className="flex-1 text-left">{c.label}</span>
-            <NavArrowRight width={16} height={16} aria-hidden="true" className="text-slate" />
+            <ChevronRight width={16} height={16} aria-hidden="true" className="text-slate" />
           </button>
         );
       })}

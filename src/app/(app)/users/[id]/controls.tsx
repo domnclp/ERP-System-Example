@@ -5,6 +5,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { DatePicker } from "@/components/date-picker";
 import { useRouter } from "next/navigation";
 import { btnPrimary, btnRow, btnRowDanger, btnSecondary, input } from "@/components/ui";
+import { Archive, Block, Edit } from "@material-symbols-svg/react/w300";
 import { ACTIONS, MODULES } from "@/lib/access-labels";
 import { formatStampDate } from "@/lib/dates";
 import type { FormResult } from "@/lib/forms";
@@ -41,6 +42,7 @@ export function AccessEditor({
   if (!editing) {
     return (
       <button type="button" onClick={() => setEditing(true)} className={`mt-5 ${btnSecondary}`}>
+        <Edit width={16} height={16} aria-hidden="true" />
         Edit access
       </button>
     );
@@ -154,21 +156,39 @@ function GrantsEditor({ userId, grants, today }: { userId: string; grants: Grant
   );
 }
 
-export function AccountControls({ userId, name, hasTwoFactor, archived }: { userId: string; name: string; hasTwoFactor: boolean; archived: boolean }) {
-  const router = useRouter();
+// Under the Sign-in setup list, beside what it clears (ACC-9). It stays mounted after a reset, so its
+// message survives the refresh that clears the second step; after an error the button stays to try again.
+export function ResetSecondStep({ userId, name, hasSecondStep }: { userId: string; name: string; hasSecondStep: boolean }) {
   const [result, setResult] = useState<FormResult | null>(null);
   const [dialog, confirm] = useConfirm();
 
   function reset() {
     confirm({
-      title: `Reset 2FA for ${name}?`,
-      body: "They'll scan a new QR code at their next sign-in.",
-      confirmLabel: "Reset 2FA",
+      title: `Reset the second step for ${name}?`,
+      body: "This clears their security keys, authenticator code and password, and signs them out everywhere. They'll sign in with Google and set up a new second step.",
+      confirmLabel: "Reset second step",
       risky: true,
       pendingLabel: "Resetting…",
       run: async () => setResult(await resetTwoFactor(userId)),
     });
   }
+
+  return (
+    <div className="mt-1 flex flex-col gap-2 empty:hidden">
+      {hasSecondStep || result?.error ? (
+        <button type="button" onClick={reset} className={`${btnRow} self-start`}>Reset second step</button>
+      ) : null}
+      {dialog}
+      <Message result={result} />
+    </div>
+  );
+}
+
+export function AccountControls({ userId, name, archived }: { userId: string; name: string; archived: boolean }) {
+  const router = useRouter();
+  const [result, setResult] = useState<FormResult | null>(null);
+  const [dialog, confirm] = useConfirm();
+
   function archive() {
     confirm({
       title: archived ? `Block sign-in for ${name}?` : `Archive ${name}'s account?`,
@@ -187,10 +207,7 @@ export function AccountControls({ userId, name, hasTwoFactor, archived }: { user
   return (
     <div className="mt-5 flex flex-col gap-2 border-t border-rule pt-4">
       <div className="flex flex-wrap gap-2">
-        {!archived && hasTwoFactor ? (
-          <button type="button" onClick={reset} className={btnRow}>Reset 2FA</button>
-        ) : null}
-        <button type="button" onClick={archive} className={btnRowDanger}>{archived ? "Block sign-in" : "Archive account"}</button>
+        <button type="button" onClick={archive} className={btnRowDanger}>{archived ? <Block width={16} height={16} aria-hidden="true" /> : <Archive width={16} height={16} aria-hidden="true" />}{archived ? "Block sign-in" : "Archive account"}</button>
       </div>
       {dialog}
       <Message result={result} />

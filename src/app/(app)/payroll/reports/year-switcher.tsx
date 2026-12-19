@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NavArrowLeft, NavArrowRight } from "iconoir-react";
+import { ChevronLeft, ChevronRight } from "@material-symbols-svg/react/w300";
 import { todayInManila } from "@/lib/dates";
 
 // The year a report covers, from ?year=, defaulting to this year.
@@ -15,11 +15,11 @@ export function YearSwitcher({ path, year, keep = "" }: { path: string; year: nu
   return (
     <div className="inline-flex h-11 items-center rounded-md border border-copy-edge bg-surface">
       <Link href={`${path}?year=${year - 1}${keep}`} className={`${step} rounded-l-md`} aria-label={`Previous year, ${year - 1}`}>
-        <NavArrowLeft width={16} height={16} aria-hidden="true" />
+        <ChevronLeft width={16} height={16} aria-hidden="true" />
       </Link>
       <span className="px-1.5 text-sm font-medium text-ink tabular-nums">{year}</span>
       <Link href={`${path}?year=${year + 1}${keep}`} className={`${step} rounded-r-md`} aria-label={`Next year, ${year + 1}`}>
-        <NavArrowRight width={16} height={16} aria-hidden="true" />
+        <ChevronRight width={16} height={16} aria-hidden="true" />
       </Link>
     </div>
   );

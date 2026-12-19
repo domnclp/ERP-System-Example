@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Calendar } from "iconoir-react";
+import { CalendarMonth } from "@material-symbols-svg/react/w300";
 import { Dialog } from "@/components/dialog";
 import { btnPrimary, btnSecondary } from "@/components/ui";
 import { MONTHS, formatLongDate, formatMonthYear, pickMonth, shiftMonth } from "@/lib/dates";
@@ -27,7 +27,7 @@ export function DueDateRules({ rules, month }: { rules: Partial<Record<Remittanc
   return (
     <>
       <button type="button" onClick={() => dialog.current?.showModal()} className={btnSecondary}>
-        <Calendar width={16} height={16} aria-hidden="true" />
+        <CalendarMonth width={16} height={16} aria-hidden="true" />
         Set due dates
       </button>
       <Dialog ref={dialog} narrow title="Set due dates" sub="The day each month's remittance or filing is due.">
@@ -171,7 +171,7 @@ function DueDayPicker(props: {
         className={`flex h-12 w-full items-center justify-between gap-2 rounded-md border bg-surface px-3 text-left text-sm text-ink hover:border-line-strong focus-visible:border-link focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${open ? "border-link" : "border-line"}`}
       >
         <span className="truncate">{chosenText}</span>
-        <Calendar width={18} height={18} aria-hidden="true" className="shrink-0 text-slate" />
+        <CalendarMonth width={18} height={18} aria-hidden="true" className="shrink-0 text-slate" />
       </button>
       <input type="hidden" name={props.name} value={props.value} />
       <p id={`${props.id}-hint`} className="mt-1 text-xs text-slate">{props.hint}</p>

@@ -18,7 +18,7 @@ const records = Array.from({ length: 1004 }, (_, i) => ({
 const range = vi.fn();
 const query = {
   select: vi.fn().mockReturnThis(), is: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
-  gte: vi.fn().mockReturnThis(), lte: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), range,
+  gte: vi.fn().mockReturnThis(), lte: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), range,
 };
 
 beforeEach(() => {
@@ -40,6 +40,11 @@ describe("saved payslip reports", () => {
     expect(range.mock.calls).toEqual([[0, 999], [1000, 1999]]);
     expect(rows).toHaveLength(1002);
     expect(rows[0].payslip.basicPay.toFixed(2)).toBe("800.00");
+  });
+
+  it("reads one employee's payslips when asked (REC-9)", async () => {
+    await loadSavedPayslips("0001-01-01", "9999-12-31", "e1");
+    expect(query.eq).toHaveBeenCalledWith("employee_id", "e1");
   });
 
   it("refuses a partial report when the second page fails", async () => {

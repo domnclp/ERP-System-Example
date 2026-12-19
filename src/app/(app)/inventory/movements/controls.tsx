@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { NavArrowLeft, NavArrowRight, Search } from "iconoir-react";
+import { ChevronLeft, ChevronRight, Search } from "@material-symbols-svg/react/w300";
 import { DateRangePicker, rangeLabel, type DateRange } from "@/components/date-range-picker";
 import { Pager } from "@/components/data-table";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { card, countChip, cardTd as td, cardTh as th, nameLink } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import { findsMovement, movementDetails, showsKind, type MovementShow } from "@/lib/inventory";
@@ -70,11 +71,11 @@ export function MovementList({ rows, tabs, initial, month, supplier, supplierId,
       <PageHeader title="Movements" sub={sub} actions={month ? (
         <div className="inline-flex h-11 items-center rounded-md border border-copy-edge bg-surface">
           <Link href={href(month.prev[0], { start: "", end: "" }, 1)} className={`${step} rounded-l-md`} aria-label={`Previous month, ${month.prev[1]}`}>
-            <NavArrowLeft width={16} height={16} aria-hidden="true" />
+            <ChevronLeft width={16} height={16} aria-hidden="true" />
           </Link>
           <span className="px-1.5 text-sm font-medium text-ink tabular-nums">{month.name}</span>
           <Link href={href(month.next[0], { start: "", end: "" }, 1)} className={`${step} rounded-r-md`} aria-label={`Next month, ${month.next[1]}`}>
-            <NavArrowRight width={16} height={16} aria-hidden="true" />
+            <ChevronRight width={16} height={16} aria-hidden="true" />
           </Link>
         </div>
       ) : null} />
@@ -82,14 +83,15 @@ export function MovementList({ rows, tabs, initial, month, supplier, supplierId,
       <section aria-labelledby="movements" className={card}>
         <div className="flex flex-wrap items-center gap-1 border-b border-hairline py-3 pr-3 pl-5">
           <h2 id="movements" className="sr-only">Movements {scope}</h2>
-          <div role="group" aria-label="Show" className="mr-auto flex flex-wrap gap-1">
+          <div role="group" aria-label="Show" className="relative isolate mr-auto flex flex-wrap gap-1">
             {tabs.map(([s, label]) => (
               <button key={s} type="button" onClick={() => { setShow(s); setPage(1); }} aria-pressed={s === show}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${s === show ? "bg-navy-800 font-medium text-on-navy" : "text-slate hover:bg-copy-2 hover:text-ink"}`}>
+                className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${s === show ? "font-medium text-on-navy" : "text-slate hover:bg-copy-2 hover:text-ink"}`}>
                 {label}
                 <span className={countChip(shown[s].length, s === show)}>{shown[s].length}</span>
               </button>
             ))}
+            <SlidingHighlight className="rounded-md bg-navy-800" />
           </div>
           {/* On phones the search and dates take their own line, under the filters. */}
           <div className="flex items-center gap-1 max-sm:order-last max-sm:basis-full">

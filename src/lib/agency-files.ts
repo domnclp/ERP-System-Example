@@ -59,6 +59,9 @@ export function eprsStatus(r: AgencyFileRow, month: string): { status: "S" | "NH
   return { status: "A", effective: null };
 }
 
+/** The monthly basic salary PhilHealth's premium was worked out on, or gross pay on payslips saved before it was kept. */
+export const philhealthSalary = (r: AgencyFileRow) => r.philhealthBase ?? r.gross;
+
 /**
  * PhilHealth's EPRS upload CSV, no header row: PIN (12 digits, no dashes),
  * monthly basic salary, status (NH, S, NE, A), effectivity date for NH, S and
@@ -70,7 +73,7 @@ export function eprsCsv(month: string, rows: AgencyFileRow[]) {
       const { status, effective } = eprsStatus(r, month);
       return [
         (r.employee.philhealth_no ?? "").replace(/\D/g, ""),
-        (r.philhealthBase ?? r.gross).toFixed(2),
+        philhealthSalary(r).toFixed(2),
         status,
         effective ? mdy(effective) : "",
         r.employee.birth_date ? mdy(r.employee.birth_date) : "",

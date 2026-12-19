@@ -2,7 +2,7 @@
 
 import type { ComponentProps, ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { Filter, WarningCircle } from "iconoir-react";
+import { Error as ErrorIcon, FilterAlt } from "@material-symbols-svg/react/w300";
 import { DataTable, type Column, type Row } from "./data-table";
 
 // "Show them" is the look filter in the address, so it survives a reload, and a
@@ -35,7 +35,7 @@ export function LookCallout({ warned, before }: { warned: number; before: string
         asked ? "bg-surface text-ink ring-hairline" : "bg-notice-bg text-notice-ink ring-notice-line"
       }`}
     >
-      {asked ? <Filter width={18} height={18} aria-hidden="true" className="shrink-0" /> : <WarningCircle width={18} height={18} aria-hidden="true" className="shrink-0" />}
+      {asked ? <FilterAlt width={18} height={18} aria-hidden="true" className="shrink-0" /> : <ErrorIcon width={18} height={18} aria-hidden="true" className="shrink-0" />}
       <p className="mr-auto">
         {asked ? (
           <>Showing the <b className="font-semibold">{who}</b> who need a look.</>
@@ -47,6 +47,24 @@ export function LookCallout({ warned, before }: { warned: number; before: string
         {asked ? "Show everyone" : "Show them"}
       </button>
     </div>
+  );
+}
+
+// A link down to a flagged table that turns the look filter on first, as Show
+// them does (Payroll's Needs attention). It closes the menu it sits in.
+export function LookLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+  const [, setOnly] = useLookFilter();
+  return (
+    <a
+      href={href}
+      className={className}
+      onClick={(e) => {
+        setOnly(true);
+        e.currentTarget.closest("details")?.removeAttribute("open");
+      }}
+    >
+      {children}
+    </a>
   );
 }
 

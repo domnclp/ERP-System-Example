@@ -1,7 +1,7 @@
 -- The Itinerary module (ITIN-1 to ITIN-8, ACC-5, ACC-7): grants, RLS, guards and the save function.
 -- Run with:  npx supabase test db   (needs local data from `npm run db:reset`)
 begin;
-select plan(77);
+select plan(92);
 
 create function pg_temp.act_as(p_email text) returns void
 language plpgsql as $$
@@ -88,6 +88,36 @@ select throws_ok(
        array['00000000-0000-4000-d000-000000000001']::uuid[],
        '[{"purpose": "Errand", "contact_person": "Someone", "contact_number": "0817123456"}]') $$,
   '23514', 'Enter a mobile number like 0917 123 4567.', 'a number that isn''t 09 and 9 digits is refused');
+select lives_ok(
+  $$ select public.itinerary_save('00000000-0000-4000-e001-000000000729', (now() at time zone 'Asia/Manila')::date + 1, null, null,
+       array['00000000-0000-4000-d000-000000000001']::uuid[],
+       '[{"purpose": "Errand", "contact_person": null, "contact_number": null}, {"purpose": "Errand", "contact_person": " ", "contact_number": ""},
+         {"purpose": "Errand", "contact_person": "Dera"}]') $$,
+  'a stop''s contact person and contact number are optional');
+select results_eq(
+  $$ select contact_person, contact_number from public.itinerary_stops where itinerary_id = '00000000-0000-4000-e001-000000000729' order by position $$,
+  $$ values (null::text, null::text), (null, null), ('Dera', null) $$,
+  'a blank contact person or contact number is saved as none');
+-- The address the admin types (ITIN-3). The saves above send none, like an app from before the column.
+select is((select count(address) from public.itinerary_stops where itinerary_id = '00000000-0000-4000-e000-000000000721'), 0::bigint,
+  'a save without addresses works and leaves them empty');
+select lives_ok(
+  $$ select public.itinerary_save('00000000-0000-4000-e001-000000000728', (now() at time zone 'Asia/Manila')::date + 1, null, null,
+       array['00000000-0000-4000-d000-000000000001']::uuid[],
+       jsonb_build_array(jsonb_build_object('purpose', 'Errand', 'address', ' 12 Rizal Ave, Sample City '), jsonb_build_object('purpose', 'Errand', 'address', ' '),
+         jsonb_build_object('purpose', 'Errand', 'address', null), jsonb_build_object('purpose', 'Errand', 'address', repeat('a', 200)))) $$,
+  'a stop''s address is optional, up to 200 characters');
+select results_eq(
+  $$ select address from public.itinerary_stops where itinerary_id = '00000000-0000-4000-e001-000000000728' order by position $$,
+  $$ values ('12 Rizal Ave, Sample City'), (null::text), (null), (repeat('a', 200)) $$,
+  'an address is saved trimmed, and a blank one as none');
+select throws_ok(
+  $$ select public.itinerary_save(gen_random_uuid(), (now() at time zone 'Asia/Manila')::date + 1, null, null,
+       array['00000000-0000-4000-d000-000000000001']::uuid[],
+       jsonb_build_array(jsonb_build_object('purpose', 'Errand', 'address', repeat('a', 201)))) $$,
+  '23514', null, 'an address over 200 characters is refused');
+select throws_ok(
+  $$ update public.itinerary_stops set address = 'Changed' $$, '42501', null, 'an address is changed only through the save function');
 select throws_ok(
   $$ select public.itinerary_save(gen_random_uuid(), (now() at time zone 'Asia/Manila')::date, '00000000-0000-4000-e000-000000000702', null,
        array['00000000-0000-4000-d000-000000000001']::uuid[], (select two from t_stops)) $$,
@@ -213,6 +243,9 @@ select throws_ok(
   $$ update public.itinerary_stops set purpose = 'Changed' where itinerary_id = '00000000-0000-4000-e000-000000000731' $$,
   '23514', 'This itinerary''s date has passed. It can''t be changed.', 'a past itinerary''s stop can''t be changed');
 select throws_ok(
+  $$ update public.itinerary_stops set address = 'Changed' where itinerary_id = '00000000-0000-4000-e000-000000000731' $$,
+  '23514', 'This itinerary''s date has passed. It can''t be changed.', 'a past itinerary''s stop address can''t be changed');
+select throws_ok(
   $$ insert into public.itinerary_stops (itinerary_id, position, purpose, contact_person, contact_number)
      values ('00000000-0000-4000-e000-000000000731', 2, 'Late errand', 'Someone', '09171234567') $$,
   '23514', 'This itinerary''s date has passed. It can''t be changed.', 'a stop can''t be added to a past itinerary');
@@ -283,6 +316,7 @@ update public.admin_accounts set role_id = '00000000-0000-4000-a000-000000000002
 select pg_temp.act_as('admin-test@example.test');
 select is((select count(*) from public.itineraries), 0::bigint, 'without Itinerary View no itinerary is visible');
 select is((select count(*) from public.itinerary_list()), 0::bigint, 'without Itinerary View the list is empty');
+select is((select count(address) from public.itinerary_stops), 0::bigint, 'without Itinerary View no stop address is visible');
 reset role;
 select set_config('request.jwt.claims', '', true);
 
@@ -349,6 +383,47 @@ select throws_ok(
 select throws_ok(
   $$ update public.itinerary_stops set place_id = 'ChIJLate' where itinerary_id = '00000000-0000-4000-e000-000000000731' $$,
   '23514', 'This itinerary''s date has passed. It can''t be changed.', 'a past itinerary''s stop place can''t be changed');
+
+-- ITIN-10. The PDF's business name and TIN, for Itinerary View and Export without Payroll View or Admins View.
+insert into public.roles (id, name) values
+  ('00000000-0000-4000-e000-000000000715', 'Itinerary test downloader'),
+  ('00000000-0000-4000-e000-000000000716', 'Itinerary test export only');
+insert into public.role_permissions (role_id, module, action) values
+  ('00000000-0000-4000-e000-000000000715', 'attendance', 'view'),
+  ('00000000-0000-4000-e000-000000000715', 'itinerary', 'view'),
+  ('00000000-0000-4000-e000-000000000715', 'itinerary', 'export'),
+  ('00000000-0000-4000-e000-000000000716', 'itinerary', 'export');
+update public.employer set business_name = 'Test Trading', registered_name = 'Maria Santos Cruz', tin = '123-456-789-000';
+update public.admin_accounts set role_id = '00000000-0000-4000-e000-000000000715' where email = 'admin-test@example.test';
+select pg_temp.act_as('admin-test@example.test');
+select results_eq(
+  $$ select company, tin from public.itinerary_employer() $$,
+  $$ values ('Test Trading', '123-456-789-000') $$,
+  'Itinerary View and Export read the business name and TIN');
+select is((select count(*) from public.employer), 0::bigint, 'the Employer itself still needs Payroll View or Admins View');
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.employer set business_name = ' ';
+select pg_temp.act_as('admin-test@example.test');
+select is((select company from public.itinerary_employer()), 'Maria Santos Cruz', 'the registered name stands in for a blank business name');
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.employer set registered_name = null;
+select pg_temp.act_as('admin-test@example.test');
+select results_eq(
+  $$ select company, tin from public.itinerary_employer() $$,
+  $$ values (null::text, '123-456-789-000') $$,
+  'with neither name set, the row still comes with the TIN');
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.admin_accounts set role_id = '00000000-0000-4000-e000-000000000712' where email = 'admin-test@example.test';
+select pg_temp.act_as('admin-test@example.test');
+select is_empty($$ select * from public.itinerary_employer() $$, 'without Itinerary Export the business name and TIN aren''t given');
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.admin_accounts set role_id = '00000000-0000-4000-e000-000000000716' where email = 'admin-test@example.test';
+select pg_temp.act_as('admin-test@example.test');
+select is_empty($$ select * from public.itinerary_employer() $$, 'nor with Itinerary Export but no Itinerary View');
 
 -- ITIN-12. The nightly clean-up archives itineraries more than 7 days past and deletes those archived
 -- more than 30 days ago, with their people and stops. Fixtures as trusted code, guards off to write the past.

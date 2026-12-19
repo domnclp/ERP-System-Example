@@ -4,26 +4,30 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { MetaLine } from "@/components/meta-line";
 import { EmptyState, PageHeader } from "@/components/page-header";
-import { card } from "@/components/ui";
+import { btnOutline, btnSecondary, card } from "@/components/ui";
 import { EMPLOYEE_STATUS_TONE, Status } from "@/components/status";
-import { WarningTriangle } from "iconoir-react";
+import { Download, Print, Warning } from "@material-symbols-svg/react/w300";
 import { getCurrentAdmin } from "@/lib/auth";
+import { OWN_PAY, OWN_RECORD } from "@/lib/access-labels";
 import { isId } from "@/lib/forms";
 import { EMPLOYEE_STATUS_LABEL } from "@/lib/labels";
 import { formatPeso } from "@/lib/money";
-import { rateOn } from "@/lib/rates";
+import { payBasisOn, rateOn, switchSettled, switchStarts, type PayBasis } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDayRange, formatFullDayMonth, todayInManila } from "@/lib/dates";
 import { civilStatusChoice, soloParentWarning } from "@/lib/personal-details";
+import { missingGovIdWarnings } from "@/lib/gov-ids";
+import { lastName } from "@/lib/names";
 import { finalCutoff, finalPayDue } from "@/lib/final-cutoff";
 import { loadFinalPayRecords } from "../../payroll/payslips";
 import { updateEmployee } from "../actions";
-import { loadDepartments, loadDesignations, loadRates, type DatedRate } from "../data";
+import { loadDepartments, loadDesignations, loadPayBasis, loadRates, type DatedRate } from "../data";
 import { EmployeeForm } from "../employee-form";
-import { ArchiveEmployee, AddRateForm, ArchiveRateButton } from "./controls";
+import { ArchiveEmployee, AddRateForm, ArchiveRateButton, RemovePayBasisButton, SwitchPayBasisForm } from "./controls";
 import { CashAdvancePanel, LeaveTable, PreviousEmployerPanel } from "./yearly-panels";
 import { DeliveriesPanel, MaternityPanel } from "./personal-panel";
 import { GovernmentLoansPanel } from "./loan-panel";
+import { EmploymentCertificatePanel } from "./employment-certificate-panel";
 
 export const metadata: Metadata = {
   title: "Employee · Example ERP",
@@ -31,6 +35,7 @@ export const metadata: Metadata = {
 
 const NOTES: Record<string, string> = {
   added: "Employee added.",
+  "ids-not-saved": "Employee added, but the birthday, home address and government ID numbers weren't saved. Edit those sections below and save them.",
   "rate-not-saved": "Employee added, but the daily rate wasn't saved. You may not have Payroll Edit; add it below or ask the Super Admin.",
 };
 
@@ -71,11 +76,11 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
   }
 
   const supabase = await createClient();
-  const [{ data: e }, { data: personal }, departments, designations, rates] = await Promise.all([
+  const [{ data: e }, { data: personal }, departments, designations, rates, { data: ownEmployeeId }] = await Promise.all([
     supabase
       .from("employees")
       .select(
-        "id, employee_no, first_name, middle_name, last_name, department_id, job_designation_id, ...job_designations(job_designation:name), birth_date, home_address, contact_number, hire_date, status, separation_reason, separated_on, employment_type, sss_no, philhealth_no, pagibig_no, tin, archived_at, departments(name)",
+        "id, employee_no, first_name, middle_name, last_name, name_extension, department_id, job_designation_id, ...job_designations(job_designation:name), ...employee_private(birth_date, home_address, zip_code, sss_no, philhealth_no, pagibig_no, tin, rdo_code), contact_number, hire_date, status, separation_reason, separated_on, employment_type, archived_at, departments(name)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -88,14 +93,27 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
     loadDepartments(),
     loadDesignations(),
     loadRates(),
+    supabase.rpc("own_employee_id"),
   ]);
   if (!e) notFound();
 
-  const name = [e.first_name, e.middle_name, e.last_name].filter(Boolean).join(" ");
+  const name = [e.first_name, e.middle_name, lastName(e)].filter(Boolean).join(" ");
   const note = typeof query.note === "string" ? NOTES[query.note] : undefined;
-  const canEdit = me.can("employees", "edit") && !e.archived_at;
+  // Nobody changes their own record or its pay (ACC-3); the database refuses it too.
+  const own = ownEmployeeId === e.id;
+  const open = !e.archived_at && !own;
+  const canEdit = me.can("employees", "edit") && open;
   const seePay = me.can("payroll", "view");
+  const canPay = me.can("payroll", "edit") && open;
+  const ownNotice = !own
+    ? null
+    : me.can("payroll", "edit") || me.can("payroll", "approve")
+      ? OWN_PAY
+      : me.can("employees", "edit") || me.can("employees", "delete")
+        ? OWN_RECORD
+        : null;
   const soloWarning = soloParentWarning({ soloParent: personal?.solo_parent ?? false, idNo: personal?.solo_parent_id_no ?? null, idExpires: personal?.solo_parent_id_expires ?? null }, todayInManila());
+  const warnings = [...(soloWarning ? [soloWarning] : []), ...(e.employment_type === "regular" ? missingGovIdWarnings(e) : [])];
   const finalPay = seePay && e.status === "separated" && e.separated_on && !e.archived_at ? finalPayStanding({ ...e, separated_on: e.separated_on }, await loadFinalPayRecords()) : null;
 
   // The archived employee's old department may no longer be in the list.
@@ -112,6 +130,15 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
     <>
       <PageHeader
         title={name}
+        actions={
+          // REC-9: a copy of their record, for the employee who asks.
+          seePay ? (
+            <a href={`/employees/${e.id}/record`} target="_blank" className={btnSecondary}>
+              <Print width={16} height={16} aria-hidden="true" />
+              Copy of record
+            </a>
+          ) : null
+        }
         sub={
           <MetaLine
             items={[
@@ -130,10 +157,16 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
           {finalPay.text}
         </p>
       ) : null}
-      {soloWarning ? (
+      {warnings.map((w) => (
+        <p key={w} role="status" className="mb-5 flex items-start gap-2 rounded-md bg-notice-bg px-3 py-2.5 text-sm text-notice-ink">
+          <Warning width={16} height={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          {w}
+        </p>
+      ))}
+      {ownNotice ? (
         <p role="status" className="mb-5 flex items-start gap-2 rounded-md bg-notice-bg px-3 py-2.5 text-sm text-notice-ink">
-          <WarningTriangle width={16} height={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-          {soloWarning}
+          <Warning width={16} height={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          {ownNotice}
         </p>
       ) : null}
       {note ? (
@@ -158,6 +191,7 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
               firstName: e.first_name,
               middleName: e.middle_name ?? "",
               lastName: e.last_name,
+              nameExtension: e.name_extension ?? "",
               departmentId: e.department_id ?? "",
               jobDesignationId: e.job_designation_id,
               birthDate: e.birth_date ?? "",
@@ -166,6 +200,7 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
               soloParentIdNo: personal?.solo_parent_id_no ?? "",
               soloParentIdExpires: personal?.solo_parent_id_expires ?? "",
               homeAddress: e.home_address ?? "",
+              zipCode: e.zip_code ?? "",
               contactNumber: e.contact_number ?? "",
               hireDate: e.hire_date ?? "",
               status: e.status,
@@ -176,6 +211,7 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
               philhealthNo: e.philhealth_no ?? "",
               pagibigNo: e.pagibig_no ?? "",
               tin: e.tin ?? "",
+              rdoCode: e.rdo_code ?? "",
             }}
           />
           {/* PAY-27: maternity leave is for Payroll Approve; it shares the card under the Leave table. */}
@@ -183,33 +219,45 @@ async function Employee({ params, searchParams }: Pick<PageProps<"/employees/[id
             <LeaveTable
               employeeId={e.id}
               statutory={me.can("payroll", "approve")}
-              canEdit={!e.archived_at}
-              maternity={me.can("payroll", "approve") ? <MaternityPanel employeeId={e.id} canEdit={!e.archived_at} /> : null}
+              canEdit={open}
+              maternity={me.can("payroll", "approve") ? <MaternityPanel employeeId={e.id} canEdit={open} /> : null}
             />
           ) : me.can("payroll", "approve") ? (
-            <div className={`${card} px-5 empty:hidden`}><MaternityPanel employeeId={e.id} canEdit={!e.archived_at} /></div>
+            <div className={`${card} px-5 empty:hidden`}><MaternityPanel employeeId={e.id} canEdit={open} /></div>
           ) : null}
-          {me.can("employees", "delete") ? (
+          {me.can("employees", "delete") && !own ? (
             <ArchiveEmployee id={e.id} name={name} archived={Boolean(e.archived_at)} />
           ) : null}
         </div>
 
-        {seePay ? (
-          // One Compensation card: the rate, then each pay record under a rule.
+        <div className="flex flex-col gap-5">
+          {seePay ? (
+            // One Compensation card: the rate, then each pay record under a rule.
+            <div className={`${card} divide-y divide-rule px-5`}>
+              <RatePanel
+                employeeId={e.id}
+                rates={rates.get(e.id) ?? []}
+                canEdit={canPay}
+              />
+              <PayBasisPanel
+                employee={{ id: e.id, firstName: e.first_name, regular: e.employment_type === "regular" }}
+                canEdit={canPay}
+              />
+              <PreviousEmployerPanel employeeId={e.id} hireDate={e.hire_date} canEdit={canPay} />
+              <CashAdvancePanel employee={{ id: e.id }} />
+              <GovernmentLoansPanel employeeId={e.id} canEdit={canPay} />
+              {/* REC-7: deliveries are for Payroll Approve. */}
+              {me.can("payroll", "approve") ? <DeliveriesPanel employeeId={e.id} canEdit={open} /> : null}
+            </div>
+          ) : null}
+          {/* The certificates share their own card, under Compensation. */}
           <div className={`${card} divide-y divide-rule px-5`}>
-            <RatePanel
-              employeeId={e.id}
-              rates={rates.get(e.id) ?? []}
-              canEdit={me.can("payroll", "edit") && !e.archived_at}
-            />
-            {me.can("payroll", "export") ? <CertificatePanel employeeId={e.id} year={finalPay?.certificateYear ?? certificateYear(todayInManila())} /> : null}
-            <PreviousEmployerPanel employeeId={e.id} hireDate={e.hire_date} canEdit={me.can("payroll", "edit") && !e.archived_at} />
-            <CashAdvancePanel employee={{ id: e.id }} />
-            <GovernmentLoansPanel employeeId={e.id} canEdit={me.can("payroll", "edit") && !e.archived_at} />
-            {/* REC-7: deliveries are for Payroll Approve. */}
-            {me.can("payroll", "approve") ? <DeliveriesPanel employeeId={e.id} canEdit={!e.archived_at} /> : null}
+            <EmploymentCertificatePanel employeeId={e.id} canShowPay={seePay} />
+            {seePay && me.can("payroll", "export") ? (
+              <CertificatePanel employeeId={e.id} year={finalPay?.certificateYear ?? certificateYear(todayInManila())} />
+            ) : null}
           </div>
-        ) : null}
+        </div>
       </div>
     </>
   );
@@ -224,15 +272,13 @@ const certificateYear = (today: string) => String(Number(today.slice(0, 4)) - (t
 function CertificatePanel({ employeeId, year }: { employeeId: string; year: string }) {
   return (
     <section aria-labelledby="certificate-title" className="py-5">
-      <h2 id="certificate-title" className="text-base font-bold text-ink">
-        Certificate of Compensation (BIR 2316) <span className="ml-1 text-xs font-normal text-slate tabular-nums">{year}</span>
-      </h2>
-      <p className="mt-1 text-sm text-slate">
-        On BIR&apos;s form, from their approved payslips.{" "}
-        <a href={`/payroll/reports/certificates/form?year=${year}&employee=${employeeId}`} download className="font-medium text-link hover:underline">
-          Download
+      <h2 id="certificate-title" className="text-base font-bold text-ink">Certificate of Compensation (BIR 2316)</h2>
+      <p className="mt-1 text-sm text-slate">On BIR&apos;s form, from their approved payslips.</p>
+      <div className="mt-3">
+        <a href={`/payroll/reports/certificates/form?year=${year}&employee=${employeeId}`} download className={btnOutline}>
+          <Download width={16} height={16} aria-hidden="true" />Download {year}
         </a>
-      </p>
+      </div>
     </section>
   );
 }
@@ -290,6 +336,67 @@ function RatePanel({ employeeId, rates, canEdit }: { employeeId: string; rates: 
       ) : (
         <>
           <h2 id="rate-title" className="text-base font-bold text-ink">Daily rate</h2>
+          {body}
+        </>
+      )}
+    </section>
+  );
+}
+
+const BASIS_LABEL: Record<PayBasis, string> = { fixed: "Fixed pay", daily: "Daily pay" };
+const BASIS_HINT: Record<PayBasis, string> = {
+  fixed: "The daily rate × 13 days on every cutoff, whatever they attend.",
+  daily: "The daily rate × the days they work.",
+};
+
+// PAY-28: fixed or daily pay, its switches, and for Payroll Edit the switch
+// button. Fixed pay is for a regular only, so the button to it shows only for one.
+async function PayBasisPanel({ employee, canEdit }: { employee: { id: string; firstName: string; regular: boolean }; canEdit: boolean }) {
+  const { rows, cutoffs } = await loadPayBasis(employee.id);
+  const today = todayInManila();
+  const current = payBasisOn(today, rows);
+  const since = rows.filter((r) => r.startDate <= today).at(-1);
+  const latest = rows.at(-1);
+  const to: PayBasis = latest?.basis === "fixed" ? "daily" : "fixed";
+  const choices = switchStarts(latest?.startDate ?? "", cutoffs).map((start) => {
+    const c = cutoffs.find((x) => x.periodStart === start);
+    return { value: start, label: c ? formatDayRange(c.periodStart, c.periodEnd) : "After the last cutoff", hint: `Starts ${formatDate(start)}` };
+  });
+
+  const body = (
+    <>
+      <p className="mt-3 text-xs text-slate">Current pay basis</p>
+      <p className="mt-1 text-base font-semibold text-ink">{BASIS_LABEL[current]}</p>
+      <p className="mt-0.5 text-xs text-slate">
+        {BASIS_HINT[current]}
+        {since ? ` Since ${formatDate(since.startDate)}.` : ""}
+      </p>
+      {rows.length ? (
+        // Newest first: what it switches to, from when, then Remove while unused.
+        <ul className="mt-3 border-t border-rule">
+          {[...rows].reverse().map((r) => (
+            <li key={r.id} className="flex min-h-11 items-center gap-3 border-b border-rule py-1.5 text-sm last:border-0">
+              <span className="flex-1 text-ink">
+                {BASIS_LABEL[r.basis]} from <span className="tabular-nums">{formatDate(r.startDate)}</span>
+                {r.startDate > today ? <span className="block text-xs text-slate">Upcoming</span> : r === since ? <span className="block text-xs text-slate">Current</span> : null}
+              </span>
+              {canEdit && !switchSettled(r, rows, cutoffs) ? (
+                <RemovePayBasisButton employeeId={employee.id} id={r.id} label={`${BASIS_LABEL[r.basis].toLowerCase()} from ${formatDate(r.startDate)}`} />
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+
+  return (
+    <section aria-labelledby="pay-basis-title" className="py-5">
+      {canEdit && (to === "daily" || employee.regular) ? (
+        <SwitchPayBasisForm employeeId={employee.id} firstName={employee.firstName} to={to} choices={choices}>{body}</SwitchPayBasisForm>
+      ) : (
+        <>
+          <h2 id="pay-basis-title" className="text-base font-bold text-ink">Pay basis</h2>
           {body}
         </>
       )}

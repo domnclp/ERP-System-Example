@@ -5,7 +5,7 @@ import { certificateFigures } from "./yearly";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, "0")}-01`);
 const item = (r: ReturnType<typeof withholdingReturn>, no: number) => r.items.find((i) => i.no === no)!.amount.toFixed(2);
-const noEarnings = { fullDays: "0", halfDays: "0", paidLeave: "0", holidays: "0", premium: "0", overtime: "0", nightDifferential: "0", regularNightDifferential: "0", unusedLeave: "0", thirteenthMonth: "0" };
+const noEarnings = { fullDays: "0", halfDays: "0", paidLeave: "0", holidays: "0", premium: "0", overtime: "0", nightDifferential: "0", regularNightDifferential: "0", unusedLeave: "0", thirteenthMonth: "0", fixedDays: "0" };
 
 // A regular untaxed each cutoff: 11,050 gross less 1,105 contributions.
 const regular = { gross: "11050.00", basicPay: "11050.00", adjustmentTotal: "0.00", sss: "552.50", philhealth: "552.50", pagibig: "0.00", withholdingTax: "0.00", taxablePay: "9945.00" };

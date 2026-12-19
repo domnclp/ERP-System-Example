@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useConfirm } from "@/components/confirm-dialog";
-import { Plus } from "iconoir-react";
+import { Add } from "@material-symbols-svg/react/w300";
 import { DatePicker } from "@/components/date-picker";
 import { Dialog } from "@/components/dialog";
 import { btnPrimary, btnRow, btnSecondary, input } from "@/components/ui";
@@ -33,7 +33,7 @@ export function AddHoliday(props: { defaultDate: string; today: string; holidays
   return (
     <div className="flex flex-col items-end gap-1">
       <button type="button" onClick={() => dialog.current?.showModal()} className={btnPrimary}>
-        <Plus width={16} height={16} aria-hidden="true" />
+        <Add width={16} height={16} aria-hidden="true" />
         Add holiday
       </button>
       {result.ok ? <p role="status" className="text-sm text-ink">{result.ok}</p> : null}

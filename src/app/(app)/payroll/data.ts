@@ -4,6 +4,7 @@ import { attendanceFlags, savedDay, summarizeCutoff, workDayOf, type AttendanceS
 import { addDays, type Holiday } from "@/lib/cutoffs";
 import { HOLIDAY_LOOKBACK_DAYS } from "@/lib/holiday-pay";
 import { onAttendanceList } from "@/lib/cutoff-membership";
+import type { PayBasisRow } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/server";
 import { readData } from "@/lib/supabase/read-data";
 import { selectAll } from "@/lib/select-all";
@@ -97,6 +98,30 @@ export async function loadLookback(start: string, employeeId?: string) {
   return { holidays, days };
 }
 
+// Every employee's pay basis switches, not archived (PAY-28). RLS returns none
+// to admins without Payroll View, so everyone reads as daily pay.
+export const loadPayBases = cache(async () => {
+  const supabase = await createClient();
+  const data = readData(await selectAll((from, to) =>
+    supabase.from("employee_pay_basis").select("employee_id, basis, start_date").is("archived_at", null).order("id").range(from, to),
+  ));
+  const byEmployee = new Map<string, PayBasisRow[]>();
+  for (const r of data) byEmployee.set(r.employee_id, [...(byEmployee.get(r.employee_id) ?? []), { basis: r.basis, startDate: r.start_date }]);
+  return byEmployee;
+});
+
+// The employees on fixed pay on a cutoff's first day (PAY-28): the cutoff uses
+// none of their attendance, so none of it needs checking. Attendance View reads
+// these names too, through fixed_pay_on; the switches stay Payroll.
+export const loadFixedPay = cache(async (periodStart: string) => {
+  const supabase = await createClient();
+  const rows = readData(await selectAll((from, to) =>
+    supabase.rpc("fixed_pay_on", { p_date: periodStart }).order("employee_id").range(from, to),
+  ));
+  return new Set(rows.map((r) => r.employee_id));
+});
+
+// The database leaves fixed pay's attendance and empty days out (PAY-28).
 export async function loadWaitingRequests(cutoffId: string) {
   const supabase = await createClient();
   const result = await selectAll((from, to) =>
@@ -120,7 +145,7 @@ const attendanceFor = cache(async (cutoffId: string, start: string, end: string,
       return (employeeId ? q.eq("employee_id", employeeId) : q).order("work_date").order("id").range(from, to);
     }),
     selectAll((from, to) => {
-      const q = supabase.from("cash_advances").select("id, employee_id, days, note, created_at, entered_by, decision, decided_by, decided_at, updated_at").eq("cutoff_id", cutoffId).is("archived_at", null);
+      const q = supabase.from("cash_advances").select("id, employee_id, days, note, created_at, entered_by, decision, decided_by, decided_at, updated_at, signed_on").eq("cutoff_id", cutoffId).is("archived_at", null);
       return (employeeId ? q.eq("employee_id", employeeId) : q).order("created_at").order("id").range(from, to);
     }),
     legacyOvertime ? selectAll((from, to) => {
@@ -149,7 +174,7 @@ const attendanceFor = cache(async (cutoffId: string, start: string, end: string,
 // so Payroll's review dialog and Needs attention agree with it.
 export async function loadAttendanceToCheck(c: { id: string; period_start: string; period_end: string }) {
   const supabase = await createClient();
-  const [work, settings, holidays, attendance, people] = await Promise.all([
+  const [work, settings, holidays, attendance, people, fixed] = await Promise.all([
     loadWorkDay(),
     loadPayrollSettings(),
     loadHolidays(c.period_start, c.period_end),
@@ -157,9 +182,10 @@ export async function loadAttendanceToCheck(c: { id: string; period_start: strin
     selectAll((from, to) =>
       supabase.from("employees").select("id, status, separated_on").is("archived_at", null).order("id").range(from, to),
     ),
+    loadFixedPay(c.period_start),
   ]);
   if (!work) return 0;
-  return readData(people).filter((p) => onAttendanceList({ status: p.status, separatedOn: p.separated_on }, attendance.days.get(p.id) ?? [], attendance.bale.get(p.id) ?? [], { start: c.period_start })).filter((p) => {
+  return readData(people).filter((p) => !fixed.has(p.id) && onAttendanceList({ status: p.status, separatedOn: p.separated_on }, attendance.days.get(p.id) ?? [], attendance.bale.get(p.id) ?? [], { start: c.period_start })).filter((p) => {
     const entries = (attendance.days.get(p.id) ?? []).map((d) => savedDay(d).entry);
     const s = summarizeCutoff({ start: c.period_start, end: c.period_end }, entries, work, settings?.rest_days ?? [0], holidays);
     return attendanceFlags(s).length > 0;

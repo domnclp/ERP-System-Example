@@ -37,13 +37,14 @@ export default function MakeAnItineraryHelpPage() {
 
       <Section id="stops" title={h("stops")}>
         <Needs>Itinerary Create</Needs>
-        <p>A <b>Stop</b> is one errand. An itinerary holds 1 to 10 stops. The form starts with one; choose <b>Add stop</b> for the next. The Stops list shows Start, every stop and End; choose one to edit it, or use <b>Previous stop</b> and <b>Next stop</b>. A stop with a mistake says &ldquo;Needs a fix&rdquo; in the list.</p>
+        <p>A <b>Stop</b> is one errand. An itinerary holds 1 to 10 stops. The form starts with one; choose <b>Add stop</b> for the next. The Stops list shows Start, every stop and End; choose one to edit it, or use <b>Previous stop</b> and <b>Next stop</b>. A stop with a mistake says &ldquo;Needs input&rdquo; in the list.</p>
         <Steps>
           <li>Pick the <b>Place</b> from Google Maps. The stop takes its name in the Stops list.</li>
+          <li>Type the <b>Address</b> so the driver knows where to go. It is optional, and it is what prints on the sheet: the Google place doesn&apos;t print.</li>
           <li>Type the <b>Purpose</b>, what they do at the stop. It can run to several lines.</li>
-          <li>Type the <b>Contact person</b> and the <b>Contact number</b>.</li>
+          <li>Type the <b>Contact person</b> and the <b>Contact number</b> if the stop has them. They are optional.</li>
           <li>Add a <b>Time</b> if the stop has one. It is optional.</li>
-          <li>Add <b>Instructions</b> if the driver needs them, such as what to bring. They print under the purpose as &ldquo;Note: …&rdquo;.</li>
+          <li>Add <b>Instructions</b> if the driver needs them, such as what to bring. They print under the purpose and the address as &ldquo;Note: …&rdquo;.</li>
         </Steps>
         <p>A contact number is an 11-digit mobile number starting with 09. Type it with or without spaces or dashes. It is shown and printed as &ldquo;0917 123 4567&rdquo;. A wrong number says &ldquo;Enter a mobile number like 0917 123 4567.&rdquo;</p>
         <p>Choose <b>Remove stop</b> to drop a stop before you save. It shows once there is more than one stop.</p>

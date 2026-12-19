@@ -40,7 +40,7 @@ insert into public.payslips (cutoff_id, employee_id, lines, gross, net)
   values ('00000000-0000-4000-c000-000000000922', '00000000-0000-4000-d000-000000000922', '{"v":1}', 0, 0);
 update public.cutoffs set status = 'approved' where id = '00000000-0000-4000-c000-000000000922';
 update public.cutoffs set status = 'locked' where id = '00000000-0000-4000-c000-000000000922';
--- Liza worked Tue Mar 4 and rested on Sun Mar 9 (a day off worked).
+-- Liza worked Tue Mar 4 and rested on Sun Mar 9 (rest day or holiday work).
 insert into public.attendance_days (employee_id, work_date, status, source, morning_in, morning_out, afternoon_in, afternoon_out) values
   ('00000000-0000-4000-d000-000000000921', '2031-03-04', 'present', 'manual', '08:00', '12:00', '13:00', '17:00'),
   ('00000000-0000-4000-d000-000000000921', '2031-03-09', 'present', 'manual', '08:00', '12:00', '13:00', '17:00');

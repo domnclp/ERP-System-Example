@@ -1,14 +1,11 @@
 import type Decimal from "decimal.js";
-import { formatPeso } from "./money";
+import { comb as cells, formAmount, tinParts, type Placement } from "./form-placements";
 import { certificateLines, type CertificatePage } from "./pdf/reports";
 
 // BIR Form 2316, September 2021 (ENCS), filled onto BIR's own one-page PDF
 // (PAY-21). Positions are in PDF points from the bottom left of its 612 × 936
 // page, measured once from the form's own boxes. Another version of the form
 // needs measuring again.
-
-/** Text to draw at a point: left-aligned from x, right-aligned to x, or centred on x. */
-export type Placement = { item: string; x: number; y: number; text: string; align: "left" | "right" | "center"; maxWidth?: number };
 
 export type CertificateFormInput = {
   year: number;
@@ -17,6 +14,9 @@ export type CertificateFormInput = {
   hireDate: string | null;
   separatedOn: string | null;
   contactNumber: string | null;
+  /** The employee's own, for boxes 5 and 6A. */
+  rdoCode: string | null;
+  zipCode: string | null;
   employer: { name: string | null; tin: string | null; address: string | null; zipCode: string | null };
   /** Printed under the employer's signature line; the signature stays blank. */
   signer: { name: string | null; title: string | null };
@@ -46,7 +46,9 @@ export const FORM_BOXES = {
   to: { edges: [512.4, 529.51, 547.36, 565.68, 582.4], y: 826.6 },
   employeeTin: TIN(798.2),
   employeeName: { x: 42.2, y: 772.5, w: 211.4 },
+  rdoCode: { edges: [264.49, 276.52, 289.44, 302.47], y: 772.5 },
   address: { x: 42.6, y: 744.6, w: 211.0 },
+  zip: { edges: [261.42, 272.98, 285.88, 298.58, 309.44], y: 744.5 },
   birthMonthDay: { edges: [46.9, 59.22, 72.07, 85.25, 97.2], y: 667.3 },
   birthYear: { edges: [97.2, 109.57, 122.41, 135.6, 147.5], y: 667.3 },
   contact: { edges: [167.2, 180.3, 193.39, 205.9, 219.32, 232.9, 244.93, 257.25, 269.96, 282.3, 295.84, 309.4], y: 666.9 },
@@ -91,9 +93,6 @@ export const FORM_BOXES = {
 
 const B = FORM_BOXES;
 
-/** An amount as the form shows it: thousands separated, two decimals, no peso sign. */
-export const formAmount = (v: Decimal) => formatPeso(v).replace("₱", "");
-
 function text(item: string, box: Box, value: string | null | undefined): Placement[] {
   return value ? [{ item, x: box.x + PAD, y: box.y + BASELINE, text: value, align: "left", maxWidth: box.w - 2 * PAD }] : [];
 }
@@ -105,22 +104,16 @@ function amount(item: keyof typeof B, value: Decimal | null, always = false): Pl
 }
 
 // One character per cell; a value that doesn't fill the box exactly is left out.
-function comb(item: string, box: Comb, value: string | null | undefined): Placement[] {
-  if (!value || value.length !== box.edges.length - 1) return [];
-  return [...value].map((ch, i) => ({ item, x: (box.edges[i]! + box.edges[i + 1]!) / 2, y: box.y + BASELINE, text: ch, align: "center" as const }));
-}
+const comb = (item: string, box: Comb, value: string | null | undefined) => cells(item, box.edges, box.y + BASELINE, value);
 
 function mark(item: string, box: Box, on: boolean): Placement[] {
   return on ? [{ item, x: box.x + box.w / 2, y: box.y + 3.5, text: "X", align: "center" }] : [];
 }
 
-// 123-456-789 or 123-456-789-000 into the form's 3, 3, 3 and 5 digit boxes.
-// A TIN without a branch code is the head office, 00000.
+// The TIN in the form's 3, 3, 3 and 5 digit boxes.
 function tin(item: string, boxes: readonly Comb[], value: string | null): Placement[] {
-  const d = value?.replace(/\D/g, "");
-  if (!d || d.length < 9) return [];
-  const parts = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9), d.slice(9).padStart(5, "0")];
-  return boxes.flatMap((box, i) => comb(item, box, parts[i]));
+  const parts = tinParts(value);
+  return parts ? boxes.flatMap((box, i) => comb(item, box, parts[i])) : [];
 }
 
 const monthDay = (iso: string) => iso.slice(5, 7) + iso.slice(8, 10);
@@ -144,7 +137,10 @@ export function certificatePlacements(f: CertificateFormInput): Placement[] {
     // Part I: the employee.
     ...tin("3", B.employeeTin, c.tin),
     ...text("4", B.employeeName, c.name),
+    // RDO codes are written with three digits: 46 is 046.
+    ...comb("5", B.rdoCode, f.rdoCode?.padStart(3, "0")),
     ...text("6", B.address, c.address),
+    ...comb("6A", B.zip, f.zipCode),
     ...comb("7", B.birthMonthDay, c.birthDate && monthDay(c.birthDate)),
     ...comb("7", B.birthYear, c.birthDate?.slice(0, 4)),
     ...comb("8", B.contact, phone),

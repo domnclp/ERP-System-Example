@@ -3,10 +3,11 @@
 import { useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Plus, Search, Xmark } from "iconoir-react";
+import { Add, Close, Search } from "@material-symbols-svg/react/w300";
 import { DepartmentTag } from "@/components/department-tag";
 import { EmptyState } from "@/components/page-header";
 import { Status } from "@/components/status";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { btnPrimary, btnSecondary, card, countChip, input, td, th } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import { categoryColour } from "@/lib/labels";
@@ -130,15 +131,16 @@ export function CountForm({ items, categories, yearEnd }: {
         </div>
 
         {/* Built like Inventory's category tabs; arrow keys, Home and End move between them (ARIA tabs pattern). */}
-        <div role="tablist" aria-label="Categories" className="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-hairline">
+        <div role="tablist" aria-label="Categories" className="relative isolate flex flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-hairline">
           {tabOrder.map((c, idx) => (
             <button key={c || "all"} ref={(el) => { tabs.current[idx] = el; }} type="button" role="tab" id={`count-tab-${idx}`}
               aria-selected={category === c} aria-controls="count-panel" tabIndex={category === c ? 0 : -1}
               onClick={() => setCategory(c)} onKeyDown={(e) => onTabKey(idx, e)}
-              className={`-mb-px inline-flex items-center border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${category === c ? "border-navy-800 font-semibold text-ink" : "border-transparent font-medium text-slate hover:border-hairline hover:text-ink"}`}>
+              className={`-mb-px inline-flex items-center border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${category === c ? "border-transparent font-semibold text-ink" : "border-transparent font-medium text-slate hover:border-hairline hover:text-ink"}`}>
               {c || `All ${stockroom}`}
             </button>
           ))}
+          <SlidingHighlight bar className="bg-navy-800" />
         </div>
 
         <div role="tabpanel" id="count-panel" aria-labelledby={`count-tab-${tabOrder.indexOf(category)}`}>
@@ -182,7 +184,7 @@ export function CountForm({ items, categories, yearEnd }: {
                             <button type="button" id={`count-${i.id}`} disabled={pending} onClick={() => setOpen(i.id)}
                               aria-label={typed[i.id]?.counted.trim() ? `Change the count of ${i.label}, ${typed[i.id].counted} ${i.unit}` : `Count ${i.label}`}
                               className={`${btnSecondary} ${fit} -ml-2.5 flex! h-10 w-fit tabular-nums ${typed[i.id]?.counted.trim() ? "text-ink!" : ""}`}>
-                              {typed[i.id]?.counted.trim() ? `${typed[i.id].counted} ${i.unit}` : <><Plus width={14} height={14} aria-hidden="true" />Count</>}
+                              {typed[i.id]?.counted.trim() ? `${typed[i.id].counted} ${i.unit}` : <><Add width={14} height={14} aria-hidden="true" />Count</>}
                             </button>
                           )}
                           {error ? <p id={`error-${i.id}`} className="mt-1 text-xs text-danger">{error}</p> : null}
@@ -250,7 +252,7 @@ export function CountForm({ items, categories, yearEnd }: {
                 </span>
                 <span className="font-medium text-ink tabular-nums">{typed[i.id].counted} {i.unit}</span>
                 <button type="button" aria-label={`Clear ${i.label}`} disabled={pending} onClick={() => type(i.id, "")}
-                  className="rounded p-1 text-slate hover:bg-copy-2 hover:text-ink"><Xmark width={14} height={14} aria-hidden="true" /></button>
+                  className="rounded p-1 text-slate hover:bg-copy-2 hover:text-ink"><Close width={14} height={14} aria-hidden="true" /></button>
               </li>
             ))}
           </ul>

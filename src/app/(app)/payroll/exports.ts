@@ -1,6 +1,7 @@
 import "server-only";
 import Decimal from "decimal.js";
 import { toCsv } from "@/lib/csv";
+import { fullName } from "@/lib/names";
 import { getCurrentAdmin } from "@/lib/auth";
 import type { CutoffInfo, PayslipDoc } from "@/lib/pdf/documents";
 import type { ReportHeader } from "@/lib/pdf/reports";
@@ -13,7 +14,7 @@ import { CUTOFF_STATUS_LABEL } from "@/lib/labels";
 import { GOVERNMENT_LOAN_KINDS } from "@/lib/government-loans";
 import { formatPeso, sum } from "@/lib/money";
 import { withholdingBasis, withholdingOn } from "@/lib/withholding";
-import { premiumOf, taxDetail } from "@/lib/payslip";
+import { premiumOf, salaryWorking, taxDetail } from "@/lib/payslip";
 import { loadContributionTables, loadCutoffPayroll, loadWithholdingTables } from "./payslips";
 
 // Everything an export of one cutoff needs, after checking Payroll Export.
@@ -58,7 +59,7 @@ export async function loadCutoffExport(cutoffId: string) {
   const docs: PayslipDoc[] = rows.map((r) => ({
     employee: {
       no: r.employee.employee_no,
-      name: `${r.employee.last_name}, ${r.employee.first_name}`,
+      name: fullName(r.employee),
       job: r.employee.job_designation,
       department: r.employee.departments?.name ?? null,
     },
@@ -72,7 +73,7 @@ export async function loadCutoffExport(cutoffId: string) {
           if (key === "philhealth" && r.payslip.owes?.philhealth.isZero()) return [key, null];
           const table = r.payslip.contributionBase && tableOn(c.pay_month, key, contributionTables);
           const ph = key === "philhealth" && r.payslip.philhealthBase;
-          return [key, table ? (ph ? contributionBasis(table, ph, formatPeso, "basic salary, 26 days") : contributionBasis(table, r.payslip.contributionBase!, formatPeso)) : null];
+          return [key, table ? (ph ? contributionBasis(table, ph, formatPeso, `basic salary, daily rate × ${salaryWorking(r.payslip.dailyRate, ph)}`) : contributionBasis(table, r.payslip.contributionBase!, formatPeso)) : null];
         }),
       ),
       tax: (() => {
@@ -125,6 +126,9 @@ export function registerCsv(docs: PayslipDoc[]) {
       "Half days": p.halfDays,
       ...Object.fromEntries(LEAVE_LINES.map((k) => [k.label, p[k.days]])),
       Holidays: p.holidays.length,
+      // Fixed pay (PAY-28): its days and their pay, in place of the attendance columns.
+      "Fixed days": p.fixedDays,
+      "Fixed days pay": (p.earnings?.fixedDays ?? new Decimal(0)).toFixed(2),
       "Paid days": p.paidDays.toString(),
       "Hourly rate": p.hourlyRate?.toFixed(2) ?? "",
       "Overtime hours": new Decimal(p.approvedOvertimeMinutes).dividedBy(60).toString(),
@@ -193,11 +197,17 @@ export function pdfResponse(bytes: Uint8Array | Buffer, name: string, inline = f
   });
 }
 
-// Logs a report download for the Reports & Exports steps (PAY-10), after the
-// route's Payroll Export check. A failed write never blocks the download.
-export async function logDownload(report: Database["public"]["Enums"]["report_kind"], period: string) {
+// Logs a download, after the route's Payroll Export check: a report for the
+// Reports & Exports steps (PAY-10), or a cutoff export or payslip PDF with its
+// cutoff (REC-3). A failed write never blocks the download, so it is only logged.
+export async function logDownload(
+  report: Database["public"]["Enums"]["report_kind"],
+  period: string,
+  of?: { cutoff_id?: string; employee_id?: string },
+) {
   try {
     const supabase = await createClient();
-    await supabase.from("report_downloads").insert({ report, period });
+    const { error } = await supabase.from("report_downloads").insert({ report, period, ...of });
+    if (error) console.error("[downloads] Not recorded:", error.message);
   } catch {}
 }

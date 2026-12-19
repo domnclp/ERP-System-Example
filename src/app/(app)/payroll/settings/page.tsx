@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Clock, Lock } from "iconoir-react";
+import { Lock, Schedule } from "@material-symbols-svg/react/w300";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import { EmptyState, PageHeader } from "@/components/page-header";
@@ -77,7 +77,9 @@ async function Settings({ searchParams }: Pick<PageProps<"/payroll/settings">, "
       {c ? (
         <SettingsCard title="This cutoff" aside={<Status tone={CUTOFF_STATUS_TONE[c.status]} icon={c.status === "locked" ? Lock : undefined}>{CUTOFF_STATUS_LABEL[c.status]}</Status>}>
           <SettingsSection level={3} title="Dates" sub="The dates change only while the cutoff is Open.">
+            {/* Keyed by cutoff: switching ?cutoff= keeps this page mounted, and the dialog's fields would keep the last cutoff's dates. */}
             <CutoffDatesPanel
+              key={c.id}
               cutoff={{ id: c.id, periodStart: c.period_start, periodEnd: c.period_end, payDay: c.pay_day, payMonth: c.pay_month, half: c.half }}
               status={c.status}
               canChange={me.can("payroll", "edit")}
@@ -97,7 +99,7 @@ async function Settings({ searchParams }: Pick<PageProps<"/payroll/settings">, "
         aside={
           // The saved schedule in one line. Paid work is both sessions less the short breaks (ATT-7).
           <span className="flex items-center gap-1.5 rounded-full bg-mist px-3 py-1 text-xs text-ink">
-            <Clock width={14} height={14} aria-hidden="true" />
+            <Schedule width={14} height={14} aria-hidden="true" />
             {formatMinutes(paidMinutes(work))} paid work · {formatMinutes(lunch)} unpaid lunch · {workDays} work {workDays === 1 ? "day" : "days"} a week
           </span>
         }

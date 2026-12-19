@@ -24,16 +24,19 @@ const LoanInput = z
       .refine((v) => Number(v) > 0, "The monthly amount must be more than ₱0."),
     firstMonth: z.string().trim().regex(MONTH, "Choose the first month on the billing."),
     lastMonth: z.string().trim().regex(MONTH, "Choose the last month on the billing."),
+    applicationNo: z.string().trim().max(20, "Keep the application number to 20 characters.").transform((v) => v || null),
   })
   .refine((v) => v.lastMonth >= v.firstMonth, "The last month can't be before the first month. Change one of them.");
 
 const KNOWN_ERRORS = {
   government_loans_kind_check: "Choose a kind of loan from the list.",
+  government_loans_application_no_length: "Keep the application number to 20 characters.",
+  government_loans_application_no_pagibig: "Only a Pag-IBIG loan has an application number. Clear it, or choose a Pag-IBIG loan.",
 };
 const explain = (error: { code?: string; message: string }, what: string) => explainDbError(error, what, KNOWN_ERRORS);
 
 export async function addGovernmentLoan(employeeId: string, _prev: FormResult, formData: FormData): Promise<FormResult> {
-  const typed = typedValues(formData, ["kind", "monthlyAmount", "firstMonth", "lastMonth"]);
+  const typed = typedValues(formData, ["kind", "monthlyAmount", "firstMonth", "lastMonth", "applicationNo"]);
   if (!isId(employeeId)) return { error: "Reload the page and try again.", values: typed, at: Date.now() };
   const parsed = LoanInput.safeParse(typed);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values: typed, at: Date.now() };
@@ -46,6 +49,8 @@ export async function addGovernmentLoan(employeeId: string, _prev: FormResult, f
     monthly_amount: peso(v.monthlyAmount).toNumber(),
     first_month: `${v.firstMonth}-01`,
     last_month: `${v.lastMonth}-01`,
+    // Pag-IBIG loans only (PAY-4); the form hides the field for SSS loans.
+    application_no: GOVERNMENT_LOAN_KINDS[v.kind].agency === "pagibig" ? v.applicationNo : null,
   });
   if (error) return { error: explain(error, "add government loans"), values: typed, at: Date.now() };
 

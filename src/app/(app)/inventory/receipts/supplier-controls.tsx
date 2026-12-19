@@ -4,6 +4,7 @@ import { useActionState, useEffect, useId, useRef, useState, useTransition } fro
 import { useConfirm } from "@/components/confirm-dialog";
 import { Dialog } from "@/components/dialog";
 import { btnOutline, btnPrimary, btnRowDanger, btnSecondary, input } from "@/components/ui";
+import { Archive, Edit, Undo } from "@material-symbols-svg/react/w300";
 import type { FormResult } from "@/lib/forms";
 import { editSupplier, setSupplierArchived } from "../actions";
 
@@ -29,7 +30,7 @@ export function EditSupplierButton({ supplier }: { supplier: Details }) {
   ] as const;
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className={btnOutline}>Edit supplier</button>
+      <button type="button" onClick={() => dialog.current?.showModal()} className={btnOutline}><Edit width={16} height={16} aria-hidden="true" />Edit supplier</button>
       <Dialog ref={dialog} title="Edit supplier" sub="The change shows everywhere this supplier appears, old receipts included.">
         <form key={result.at ?? "initial"} action={action} className="mt-5">
           <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -75,9 +76,9 @@ export function SupplierArchiveButton({ id, name, archived }: { id: string; name
   return (
     <div className="flex flex-col items-end gap-1">
       {archived ? (
-        <button type="button" disabled={pending} onClick={restore} className={btnOutline}>{pending ? "Restoring…" : "Restore supplier"}</button>
+        <button type="button" disabled={pending} onClick={restore} className={btnOutline}><Undo width={16} height={16} aria-hidden="true" />{pending ? "Restoring…" : "Restore supplier"}</button>
       ) : (
-        <button type="button" onClick={archive} className={btnRowDanger}>Archive supplier</button>
+        <button type="button" onClick={archive} className={btnRowDanger}><Archive width={16} height={16} aria-hidden="true" />Archive supplier</button>
       )}
       {dialog}
       {result?.error ? <p role="alert" className="max-w-64 text-right text-xs text-danger">{result.error}</p> : null}

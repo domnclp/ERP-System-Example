@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { explainDbError, isId, type FormResult, typedValues } from "@/lib/forms";
 import { peso, sum } from "@/lib/money";
@@ -48,6 +49,7 @@ export async function setPreviousEmployerPay(ctx: { employeeId: string; year: nu
   const parsed = PreviousEmployerInput.safeParse(typed);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values: typed, at: Date.now() };
   if (!isId(ctx.employeeId)) return { error: "That employee wasn't found.", at: Date.now() };
+  if (!Number.isInteger(ctx.year) || ctx.year < 2020 || ctx.year > 2100) return { error: "Choose a year.", at: Date.now() };
 
   const supabase = await createClient();
   const values = { taxable_pay: peso(parsed.data.taxablePay).toNumber(), tax_withheld: peso(parsed.data.taxWithheld).toNumber() };
@@ -74,8 +76,12 @@ export async function setPreviousEmployerPay(ctx: { employeeId: string; year: nu
 // year's 13th-month payment, in one go. The database refuses it before
 // December's first cutoff is approved and allows one per employee and year.
 // `total` is what the confirmation showed, so changed figures are never saved.
+// Only the server pays (security week ticket 09): the admin's own session shows
+// they hold Payroll Approve, then the secret-key client saves the amounts
+// worked out here (adr/0001).
 export async function payThirteenthMonth(year: number, total: string): Promise<FormResult> {
   if (!Number.isInteger(year) || year < 2020 || year > 2100) return { error: "Choose a year.", at: Date.now() };
+  if (typeof total !== "string" || !/^\d+(\.\d{1,2})?$/.test(total)) return { error: "Reload the page and check the amounts again.", at: Date.now() };
   const report = await loadThirteenthMonth(year);
   if (report.stage === "paid") return { error: `The 13th month for ${year} is already paid.`, at: Date.now() };
   if (report.stage === "earning") return { error: `Approve December's first cutoff of ${year} before paying the 13th month.`, at: Date.now() };
@@ -83,22 +89,25 @@ export async function payThirteenthMonth(year: number, total: string): Promise<F
   if (!rows.length) return { error: `Nobody is owed a 13th month for ${year}.`, at: Date.now() };
   if (!sum(rows.map((r) => r.payment.amount)).equals(peso(total))) return { error: "The amounts changed. Reload the page and check them again.", at: Date.now() };
 
-  // shortcut: RLS lets a Payroll Approve holder insert any amounts from the browser, as approve_cutoff does; recompute in the database when Approve goes beyond the Super Admin.
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("thirteenth_month_payments")
-    .insert(rows.map(({ employee, payment }) => ({
-      year,
+  const [{ data: allowed }, { data: claims }] = await Promise.all([
+    supabase.rpc("has_permission", { p_module: "payroll", p_action: "approve" }),
+    supabase.auth.getClaims(),
+  ]);
+  if (!allowed || !claims?.claims.sub) return { error: "You don't have permission to pay the 13th month.", at: Date.now() };
+  const { data, error } = await createAdminClient().rpc("pay_thirteenth_month", {
+    p_year: year,
+    p_paid_by: claims.claims.sub,
+    p_payments: rows.map(({ employee, payment }) => ({
       employee_id: employee.id,
-      // Two-decimal amounts come back from a JS number exactly.
-      basic_pay: payment.basic.toNumber(),
+      basic_pay: payment.basic.toFixed(2),
       estimated_days: payment.days,
-      daily_rate: payment.dailyRate?.toNumber() ?? null,
-      amount: payment.amount.toNumber(),
-    })))
-    .select("id");
+      daily_rate: payment.dailyRate?.toFixed(2) ?? null,
+      amount: payment.amount.toFixed(2),
+    })),
+  });
   if (error) return { error: explainDbError(error, "pay the 13th month", PAY_ERRORS), at: Date.now() };
-  if (data.length !== rows.length) return { error: "You don't have permission to pay the 13th month.", at: Date.now() };
+  if (data !== rows.length) return { error: "Couldn't pay the 13th month. Try again.", at: Date.now() };
   revalidatePath("/payroll/reports/year-end");
   return { ok: `13th month for ${year} paid.`, at: Date.now() };
 }

@@ -3,10 +3,9 @@
 import { type ComponentProps, useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { NavArrowDown, NavArrowUp, Xmark } from "iconoir-react";
+import { CalendarMonth, Close, Download, KeyboardArrowDown, KeyboardArrowUp, OpenInNew } from "@material-symbols-svg/react/w300";
 import { FlaggedTable } from "@/components/flagged-table";
 import { PayslipBody, PayslipNotices } from "@/components/payslip-sheet";
-import { btnOutline, btnSecondary } from "@/components/ui";
 import type { PayslipSheet } from "@/lib/payslip-sheet";
 import { opensPeek, stepTo } from "@/lib/payslip-peek";
 
@@ -14,6 +13,9 @@ import { opensPeek, stepTo } from "@/lib/payslip-peek";
 // dialog's close button.
 const iconButton =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-md text-slate transition-colors hover:bg-copy-2 hover:text-ink disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-slate";
+
+// The footer's links: the same squares, outlined like btnOutline.
+const footButton = `${iconButton} border border-copy-edge bg-surface`;
 
 type Table = Omit<ComponentProps<typeof FlaggedTable>, "selected" | "onLinkClick" | "onShown">;
 
@@ -141,6 +143,7 @@ export function PayslipReview({
   }, [entry, step, show]);
 
   const at = open && shown ? shown.indexOf(open) : -1;
+  const pdfLabel = view?.sheet.heading ? "Final payslip PDF" : "Payslip PDF";
 
   return (
     <div ref={root}>
@@ -148,11 +151,13 @@ export function PayslipReview({
         <FlaggedTable {...table} selected={entry ? open : null} onLinkClick={onLinkClick} onShown={setShown} />
       </div>
       {view ? (
-        // Dims the page behind the peek. Clicks pass through, so another name still opens.
+        // Dims the page behind the peek. A click anywhere on it closes the peek
+        // (Super Admin, 2026-12-15); Escape is the keyboard way. While leaving, clicks pass through.
         <div
           aria-hidden="true"
-          className={`pointer-events-none fixed inset-0 z-30 bg-backdrop motion-reduce:animate-none ${
-            !current ? "animate-dim-out" : entering ? "animate-dim-in" : ""
+          onClick={() => show(null)}
+          className={`fixed inset-0 z-30 bg-backdrop motion-reduce:animate-none ${
+            !current ? "pointer-events-none animate-dim-out" : entering ? "animate-dim-in" : ""
           }`}
         />
       ) : null}
@@ -181,13 +186,13 @@ export function PayslipReview({
               {view.name}
             </h2>
             <button type="button" onClick={() => step(-1)} disabled={at <= 0} aria-label="Previous employee" aria-keyshortcuts="ArrowUp" title="Previous employee (↑)" className={iconButton}>
-              <NavArrowUp width={18} height={18} aria-hidden="true" />
+              <KeyboardArrowUp width={18} height={18} aria-hidden="true" />
             </button>
             <button type="button" onClick={() => step(1)} disabled={at < 0 || at >= shown!.length - 1} aria-label="Next employee" aria-keyshortcuts="ArrowDown" title="Next employee (↓)" className={iconButton}>
-              <NavArrowDown width={18} height={18} aria-hidden="true" />
+              <KeyboardArrowDown width={18} height={18} aria-hidden="true" />
             </button>
             <button type="button" onClick={() => show(null)} aria-label="Close payslip" aria-keyshortcuts="Escape" title="Close (Esc)" className={iconButton}>
-              <Xmark width={18} height={18} aria-hidden="true" />
+              <Close width={18} height={18} aria-hidden="true" />
             </button>
           </div>
 
@@ -200,16 +205,17 @@ export function PayslipReview({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap gap-2 border-t border-hairline px-5 py-3">
-            <Link href={`/payroll/cutoffs/${cutoffId}/payslips/${view.id}`} target="_blank" rel="noopener" className={btnOutline}>
-              Open full page
+          {/* Icon-only (Super Admin, 2026-12-15); the name is the label and the tooltip. */}
+          <div className="flex shrink-0 gap-3 border-t border-hairline px-5 py-3">
+            <Link href={`/payroll/cutoffs/${cutoffId}/payslips/${view.id}`} target="_blank" rel="noopener" aria-label="Open full page" title="Open full page" className={footButton}>
+              <OpenInNew width={18} height={18} aria-hidden="true" />
             </Link>
-            <Link href={`/attendance/cutoffs/${cutoffId}/employees/${view.id}`} className={btnSecondary}>
-              Attendance sheet
+            <Link href={`/attendance/cutoffs/${cutoffId}/employees/${view.id}`} aria-label="Attendance sheet" title="Attendance sheet" className={footButton}>
+              <CalendarMonth width={18} height={18} aria-hidden="true" />
             </Link>
             {canExport ? (
-              <a href={`/payroll/cutoffs/${cutoffId}/payslips/${view.id}/pdf`} target="_blank" rel="noopener" className={btnSecondary}>
-                {view.sheet.heading ? "Final payslip PDF" : "Payslip PDF"}
+              <a href={`/payroll/cutoffs/${cutoffId}/payslips/${view.id}/pdf`} target="_blank" rel="noopener" aria-label={pdfLabel} title={pdfLabel} className={footButton}>
+                <Download width={18} height={18} aria-hidden="true" />
               </a>
             ) : null}
           </div>

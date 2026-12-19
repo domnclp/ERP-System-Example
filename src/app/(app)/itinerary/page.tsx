@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Plus } from "iconoir-react";
+import { Add } from "@material-symbols-svg/react/w300";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { btnPrimary, card } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
@@ -27,7 +27,7 @@ async function Itineraries() {
   }
   const actions = admin.can("itinerary", "create") ? (
     <Link href="/itinerary/new" className={btnPrimary}>
-      <Plus width={16} height={16} aria-hidden="true" />
+      <Add width={16} height={16} aria-hidden="true" />
       New itinerary
     </Link>
   ) : null;
@@ -55,5 +55,5 @@ async function Itineraries() {
     stops: i.stops,
     archived: Boolean(i.archived_at),
   }));
-  return <ItineraryList items={items} today={todayInManila()} actions={actions} />;
+  return <ItineraryList items={items} today={todayInManila()} canExport={admin.can("itinerary", "export")} actions={actions} />;
 }

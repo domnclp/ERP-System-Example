@@ -1,13 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Archive, Building, Plus } from "iconoir-react";
+import { Add, Archive, Domain, MoreHoriz, VerifiedUser } from "@material-symbols-svg/react/w300";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { DataTable, type Column, type Row } from "@/components/data-table";
-import { btnPrimary, btnSecondary, card } from "@/components/ui";
+import { Menu } from "@/components/menu";
+import { btnPrimary, card, menuItem } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
+import { fullName } from "@/lib/names";
 import { todayInManila } from "@/lib/dates";
-import { EMPLOYEE_STATUS_ORDER, EMPLOYEE_STATUS_PILLS, EMPLOYMENT_TYPE_LABEL } from "@/lib/labels";
+import { EMPLOYEE_STATUS_ORDER, EMPLOYEE_STATUS_PILLS, EMPLOYMENT_TYPE_COLOUR, EMPLOYMENT_TYPE_LABEL } from "@/lib/labels";
 import { rateOn } from "@/lib/rates";
 import { createClient } from "@/lib/supabase/server";
 import { loadRates } from "./data";
@@ -39,25 +41,34 @@ async function EmployeeTable() {
   const [{ data, error }, rates] = await Promise.all([
     supabase
       .from("employees")
-      .select("id, employee_no, first_name, middle_name, last_name, ...job_designations(job_designation:name), hire_date, status, employment_type, department_id, departments(name, colour)")
+      .select("id, employee_no, first_name, middle_name, last_name, name_extension, ...job_designations(job_designation:name), hire_date, status, employment_type, department_id, departments(name, colour)")
       .is("archived_at", null)
-      .order("employee_no"),
+      .order("last_name")
+      .order("first_name")
+      .order("id"),
     seePay ? loadRates() : null,
   ]);
 
   const actions = (
     <>
-      <Link href="/employees/departments" className={btnSecondary}>
-        <Building width={16} height={16} aria-hidden="true" />
-        Departments
-      </Link>
-      <Link href="/employees/archived" className={btnSecondary}>
-        <Archive width={16} height={16} aria-hidden="true" />
-        Archived
-      </Link>
+      <Menu label="Menu" icon={<MoreHoriz width={16} height={16} aria-hidden="true" />}>
+        <Link href="/employees/departments" className={menuItem}>
+          <Domain width={16} height={16} aria-hidden="true" className="text-slate" />
+          Departments
+        </Link>
+        <Link href="/employees/archived" className={menuItem}>
+          <Archive width={16} height={16} aria-hidden="true" className="text-slate" />
+          Archived employees
+        </Link>
+        <hr className="my-1 border-rule" />
+        <Link href="/employees/privacy-notice" className={menuItem}>
+          <VerifiedUser width={16} height={16} aria-hidden="true" className="text-slate" />
+          Privacy notice
+        </Link>
+      </Menu>
       {me.can("employees", "create") ? (
         <Link href="/employees/new" className={btnPrimary}>
-          <Plus width={16} height={16} aria-hidden="true" />
+          <Add width={16} height={16} aria-hidden="true" />
           Add employee
         </Link>
       ) : null}
@@ -105,7 +116,7 @@ async function EmployeeTable() {
     { key: "no", label: "Employee no.", hide: "lg" },
     { key: "job", label: "Job designation", filter: true, filterAll: "All job designations" },
     { key: "department", label: "Department", kind: "department", colour: "colour", filter: true, filterAll: "All departments" },
-    { key: "type", label: "Employment type", filter: true, filterAll: "All employment types" },
+    { key: "type", label: "Employment type", kind: "department", colour: "typeColour", filter: true, filterAll: "All employment types" },
     { key: "status", label: "Status", kind: "pill", filter: true, filterOnly: true, filterAll: "All statuses", pills: EMPLOYEE_STATUS_PILLS },
     { key: "hired", label: "Hired", kind: "date", hide: "md" },
     ...(seePay ? [{ key: "rate", label: "Daily rate", kind: "money", align: "right" } satisfies Column] : []),
@@ -115,13 +126,14 @@ async function EmployeeTable() {
     return {
       id: e.id,
       href: `/employees/${e.id}`,
-      name: `${e.last_name}, ${e.first_name}${e.middle_name ? ` ${e.middle_name.charAt(0)}.` : ""}`,
+      name: fullName({ ...e, middle_name: e.middle_name && `${e.middle_name.charAt(0)}.` }),
       no: e.employee_no,
       inactive: e.status !== "active",
       job: e.job_designation,
       department: e.departments?.name ?? null,
       colour: e.departments?.colour ?? null,
       type: EMPLOYMENT_TYPE_LABEL[e.employment_type],
+      typeColour: EMPLOYMENT_TYPE_COLOUR[e.employment_type],
       status: e.status,
       hired: e.hire_date,
       rate: rate ? rate.dailyRate.toFixed(2) : null,

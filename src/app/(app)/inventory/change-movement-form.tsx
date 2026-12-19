@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useTransition } from "react";
-import { Box, Hashtag, User, Xmark } from "iconoir-react";
+import { Close, Package2, Person, Tag } from "@material-symbols-svg/react/w300";
 import { useRouter } from "next/navigation";
 import { ChoiceField } from "@/components/choice-select";
 import { btnPrimary, card, input, nameLink } from "@/components/ui";
@@ -89,7 +89,7 @@ export function ChangeMovementForm({ movement, lockedOn, items, employees, today
                   <div>
                     <label htmlFor={`${at}-item`} className={label}>Item</label>
                     {release && !lineLocked ? (
-                      <ChoiceField id={`${at}-item`} name="item" label={`Item ${n + 1}`} placeholder="Choose an item" icon={<Box width={16} height={16} strokeWidth={1.5} />}
+                      <ChoiceField id={`${at}-item`} name="item" label={`Item ${n + 1}`} placeholder="Choose an item" icon={<Package2 width={16} height={16} />}
                         choices={itemChoices} search defaultValue={line.itemId}
                         onChange={(itemId) => setLines((ls) => ls.map((l) => (l.id === line.id ? { ...l, itemId } : l)))} className="h-12! text-sm!" />
                     ) : (
@@ -112,7 +112,7 @@ export function ChangeMovementForm({ movement, lockedOn, items, employees, today
                       onClick={() => { setLines((ls) => ls.filter((l) => l.id !== line.id)); setRemoved((r) => [...r, line.id]); }}
                       aria-label={`Remove item ${n + 1}`} title={lineLocked ?? (lines.length === 1 ? "A release keeps one line. Cancel it instead." : "Remove this line")}
                       className={`${removeButton} sm:mt-6.5`}>
-                      <Xmark width={20} height={20} strokeWidth={1.5} aria-hidden="true" />
+                      <Close width={20} height={20} aria-hidden="true" />
                     </button>
                   ) : null}
                 </div>
@@ -138,14 +138,14 @@ export function ChangeMovementForm({ movement, lockedOn, items, employees, today
                 <div>
                   <label htmlFor={`${id}-employee`} className={label}>Taken by</label>
                   <ChoiceField id={`${id}-employee`} name="employee" label="Taken by" placeholder="Choose an employee"
-                    icon={<User width={16} height={16} strokeWidth={1.5} />}
+                    icon={<Person width={16} height={16} />}
                     choices={employees.map((e) => ({ value: e.id, label: e.name }))} search defaultValue={takenBy} onChange={setTakenBy} className="h-12! text-sm!" />
                 </div>
                 {movement.stockroom === "Materials" ? (
                   <div>
                     <label htmlFor={`${id}-job`} className={label}>Job order number</label>
                     <div className="relative">
-                      <Hashtag width={16} height={16} strokeWidth={1.5} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
+                      <Tag width={16} height={16} aria-hidden="true" className="pointer-events-none absolute top-4 left-3 text-slate" />
                       <input id={`${id}-job`} name="jobOrder" required maxLength={60} autoComplete="off" defaultValue={movement.jobOrder ?? ""} className={`${input} pl-9`} />
                     </div>
                   </div>

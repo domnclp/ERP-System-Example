@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FaceId, PageUp } from "iconoir-react";
+import { Face, UploadFile } from "@material-symbols-svg/react/w300";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { btnPrimary, btnSecondary } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
@@ -10,7 +10,7 @@ import { usesLocalSupabase } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { CutoffSwitcher } from "@/app/(app)/payroll/controls";
 import { loadCutoffAttendance, loadHolidays, loadRestDays } from "@/app/(app)/payroll/data";
-import { FillPresentButton } from "./attendance-controls";
+import { FillPresentButton, PrintTimeRecordButton } from "./attendance-controls";
 import { AttendanceSection } from "./attendance-section";
 import { countUnusedPunches } from "./unused-punches/data";
 
@@ -47,13 +47,14 @@ export async function AttendanceView({ id }: { id: string }) {
         actions={
           <>
             <Link href={`/attendance/cutoffs/${c.id}/unused-punches`} className={btnSecondary}>
-              <FaceId width={16} height={16} aria-hidden="true" />
+              <Face width={16} height={16} aria-hidden="true" />
               Unused punches ({unused})
             </Link>
+            <PrintTimeRecordButton href={`/attendance/cutoffs/${c.id}/time-records`} label="Print time records" final={c.status === "approved" || c.status === "locked"} />
             {canEnter ? (
               <>
                 <Link href={`/attendance/cutoffs/${c.id}/import`} className={btnPrimary}>
-                  <PageUp width={16} height={16} aria-hidden="true" />
+                  <UploadFile width={16} height={16} aria-hidden="true" />
                   Import CSV
                 </Link>
                 {/* Test data only: never on the website (Super Admin, 2026-11-21). */}

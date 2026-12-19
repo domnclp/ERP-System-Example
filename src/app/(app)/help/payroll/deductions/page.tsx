@@ -11,7 +11,7 @@ import { loadMinimumWages } from "../../../payroll/data";
 import { loadContributionTables, loadWithholdingTables } from "../../../payroll/payslips";
 import { Example, HelpArticle, HelpTable, Note, Section, SpecialCases, StillDeciding, Where } from "../../parts";
 
-// Covers PAY-4 (government loans too), PAY-21 (remittances, filing, due dates and the BIR 2316), PAY-26 (government loans at final pay), PAY-9, PAY-14, PAY-22, PAY-23, PAY-24 and PAY-27 (contributions during maternity leave). The tables are read live, the ones payroll uses today.
+// Covers PAY-4 (government loans too), PAY-21 (remittances, filing, due dates and the BIR 2316), PAY-26 (government loans and retirement pay at final pay), PAY-9, PAY-14, PAY-22, PAY-23, PAY-24 and PAY-27 (contributions during maternity leave). The tables are read live, the ones payroll uses today.
 
 export const metadata: Metadata = {
   title: "Deductions · Example ERP",
@@ -127,7 +127,7 @@ async function Live() {
             ["Month-end cutoff", "PhilHealth for the month, and the rest of SSS: what the whole month owes, less what the first cutoff took. Any Pag-IBIG the month didn't owe is given back. Withholding tax."],
           ]}
         />
-        <p>Contributions come off before cash advances and tax. Everyone on the payroll pays them, whatever their employment type.</p>
+        <p>Contributions come off before cash advances and tax. Only regular employees pay them. Contractual and project-based pay has no contributions or withholding tax.</p>
         <Note>A month-end payslip shows its working under each line, for example &ldquo;Month owes ₱850.00, first cutoff took ₱212.50&rdquo;.</Note>
       </Section>
 
@@ -138,7 +138,8 @@ async function Live() {
         </p>
         <p>
           Every adjustment ticked <b>Taxable</b>, such as a driver&apos;s trip allowance or back pay, counts in the month&apos;s pay for SSS and Pag-IBIG. A deduction ticked
-          Taxable lowers it. Unpaid days worked, overpaid days and wage differentials always count. Unticked adjustments, other benefits and the 13th month stay out.
+          Taxable lowers it. Unpaid days worked, overpaid days and wage differentials always count. Late and undertime come off. Unticked adjustments, other
+          benefits and the 13th month stay out.
         </p>
         <Source href="https://www.sss.gov.ph" site="sss.gov.ph">
           SSS&apos;s 2025 contribution schedule (SSS Circular No. 2024-006, under RA 11199): 15% of the monthly salary credit, 5% from the employee and 10% from the employer.
@@ -148,8 +149,8 @@ async function Live() {
 
       <Section id="philhealth" title={h("philhealth")}>
         <p>
-          PhilHealth is taken once, on the month-end cutoff. It&apos;s on the <b>monthly basic salary</b>: the daily rate on the cutoff&apos;s last day × 26 days, the
-          company&apos;s month. So absences, premium, overtime and adjustments don&apos;t change it.
+          PhilHealth is taken once, on the month-end cutoff. It&apos;s on the <b>monthly basic salary</b>: the daily rate on the cutoff&apos;s last day × 313 ÷ 12,
+          PhilHealth&apos;s month for a six-day week. So absences, late, premium, overtime and adjustments don&apos;t change it.
         </p>
         <Source href="https://www.philhealth.gov.ph" site="philhealth.gov.ph">
           PhilHealth Circular No. 2018-0001 and its 2024 rate under RA 11223: 5% of the monthly basic salary, 2.5% from the employee and 2.5% from the employer.
@@ -190,7 +191,8 @@ async function Live() {
         <Where>An employee&apos;s page › Compensation › Government loans</Where>
         <p>
           Enter an SSS or Pag-IBIG loan once, from the agency&apos;s billing: its kind, monthly amount, first month and last month. Every cutoff in those months then
-          deducts it by itself, as its own line named by its kind, such as &ldquo;SSS salary loan ₱600.00&rdquo;.
+          deducts it by itself, as its own line named by its kind, such as &ldquo;SSS salary loan ₱600.00&rdquo;. A Pag-IBIG loan can also have its
+          application number from Pag-IBIG&apos;s approval, for the STLRF.
         </p>
         <p>
           An employee can have two loans of one kind at once. To change an amount, archive the loan and add a new one from the month it changes. When the
@@ -210,13 +212,16 @@ async function Live() {
           the company doesn&apos;t pay it. The agency bills it again, so check its next billing. A loan never stops a cutoff from being approved.
         </p>
         <p>
-          A leaver&apos;s final pay takes only that month&apos;s payment: the whole month when final pay is on the month&apos;s first cutoff, and none when it&apos;s in a
-          later month than the last day of work. The agency bills the rest to them. The final payslip lists each loan&apos;s months left, so you can tell them.
+          A leaver&apos;s final pay takes that month&apos;s payment: the whole month when final pay is on the month&apos;s first cutoff. In a later month than
+          the last day of work it takes SSS loans only. An <b>SSS loan</b> also takes its whole remaining balance, as far as net pay covers: ₱1,000 a month with 9 months
+          left takes ₱10,000 (PAY-26). The system keeps no balance, so check the figure against SSS&apos;s billing. What final pay can&apos;t take shows as a warning on
+          the payslip: report it to SSS by the last day of the next month. A <b>Pag-IBIG loan</b> takes the month only, and Pag-IBIG bills the rest to them. The final
+          payslip lists its months left, so you can tell them.
         </p>
         <p>
           To remit them, open Payroll › Reports &amp; Exports › Government remittances and the SSS or Pag-IBIG tab. Under Employees, <b>SSS loans</b> or <b>Pag-IBIG loans</b> lists
           each employee&apos;s payments by kind for the month, with what wasn&apos;t taken, and the totals. Its PDF has the same list. Remit what was taken with the
-          month&apos;s contributions.
+          month&apos;s contributions. A leaver&apos;s SSS loan not taken at final pay is their unpaid balance: report it to SSS.
         </p>
       </Section>
 
@@ -225,6 +230,11 @@ async function Live() {
         <p>
           Pick a month to see Part II of the Monthly withholding return (BIR 1601-C), items 14 to 36, from the saved payslips of the cutoffs marked that
           month, in three parts: compensation, tax and penalties. Type each amount into eBIRForms or eFPS from top to bottom. With Payroll Export, <b>Figures (CSV)</b> downloads the same list.
+        </p>
+        <p>
+          Once the month&apos;s second cutoff is approved, the Export menu also has <b>1601-C (official form)</b>: BIR&apos;s own January 2018 form, both
+          pages, with the Employer page&apos;s details in Part I and the same items 14 to 36. The adjustments and penalties print as 0.00, so correct them by
+          hand if there were any. Schedule I and the payment details stay blank. Sign it by hand (PAY-21).
         </p>
         <p>The figures split pay the way the Certificate of Compensation (BIR 2316) does, so the 12 months add up to the year&apos;s 2316s.</p>
         <HelpTable
@@ -264,7 +274,7 @@ async function Live() {
           rows={[
             ["SSS", "The last day of the next month"],
             ["PhilHealth", "The 15th of the next month"],
-            ["Pag-IBIG", "The 15th of the next month"],
+            ["Pag-IBIG", "The 7th of the next month"],
             ["BIR", "The 10th of the next month; December's on January 15"],
           ]}
         />
@@ -277,15 +287,38 @@ async function Live() {
         </p>
         <p>
           With Payroll Export, each agency&apos;s <b>Export</b> menu has its PDF and CSV lists and the month&apos;s <b>upload file</b> (PAY-22). PhilHealth&apos;s is the EPRS upload CSV, with no
-          header row. SSS and Pag-IBIG get a plain CSV: ID number, last, first and middle name, the month, the employee share (with what was paid by
+          header row. SSS and Pag-IBIG get a plain CSV: government ID number, last, first and middle name, the month, the employee share (with what was paid by
           employer), the employer share and, for SSS, EC. Use the SSS file to check the contribution list My.SSS fills in. Each file says
-          &ldquo;Unconfirmed&rdquo; because no upload with it has worked yet. An employee with no ID number for that agency has it blank in the file, so
+          &ldquo;Unconfirmed&rdquo; because no upload with it has worked yet. An employee with no government ID number for that agency has it blank in the file, so
           add it on their page first.
+        </p>
+        <p>
+          In March, June, September and December, once the month&apos;s second cutoff is approved, SSS&apos;s menu also has <b>R-3 (official form)</b>:
+          SSS&apos;s own Contribution Collection List for the quarter, 15 employees a page, with each month&apos;s SS and EC on one row. SS includes the MPF
+          part. An employee who left in the quarter shows their separation date. Download it after you record each month&apos;s remittance to include its
+          reference number, date and amount; a month not yet recorded stays blank. Sign it by hand (PAY-21).
+        </p>
+        <p>
+          Once the month&apos;s second cutoff is approved, PhilHealth&apos;s menu also has <b>RF-1 (official form)</b>: PhilHealth&apos;s own Employer&apos;s
+          Remittance Report, with the month&apos;s figures drawn on it, 10 employees a page. An employee with no PIN gets their name, birth date and sex
+          instead. Download it after you record the remittance to include the receipt number, date and amount; before that, those boxes stay blank. Sign it
+          by hand (PAY-21).
+        </p>
+        <p>
+          Pag-IBIG&apos;s menu has <b>MSRF (official form)</b> at the same point: Pag-IBIG&apos;s own Membership Savings Remittance Form, 12 employees a
+          page. Names are cut to the form&apos;s 20 characters. The total remittance is on the last page. The MP2 account number and membership program stay
+          blank (PAY-21).
+        </p>
+        <p>
+          In a month with Pag-IBIG loan payments, it also has <b>STLRF (official form)</b>: Pag-IBIG&apos;s own Short-Term Loan Remittance Form, with
+          separate pages for multi-purpose and calamity loans, each with its total. It lists only what was taken from pay. A loan&apos;s application
+          number prints when its loan has one; otherwise write it in. Pag-IBIG&apos;s guide asks for the STLRF as an Excel file, so keep the PDF as your copy
+          (PAY-4, PAY-21).
         </p>
         <p>
           <b>Reports &amp; Exports</b> sums it up. Pick a month, and switch between <b>Monthly remittances</b> (SSS, PhilHealth, Pag-IBIG and BIR
           1601-C) and <b>Year-end reports</b> (13th-month pay, BIR 2316, Alphalist and Annex F). Each report has a row with its figures and its next step.
-          Show more opens its checklist. A step ticks itself only when the system sees the work done: the cutoff approved, missing ID numbers added, the
+          Show more opens its checklist. A step ticks itself only when the system sees the work done: the cutoff approved, missing government ID numbers added, the
           file downloaded after approval, the remittance or filing recorded. Clicking a step opens the page where you do it. A late row has a red border.
         </p>
         <p>
@@ -314,7 +347,7 @@ async function Live() {
         </p>
         <p>
           To reprint one employee&apos;s form, click their name on the BIR 2316 tab and use <b>Download this 2316</b>. Their employee page has it
-          too: use <b>Download</b> under Certificate of Compensation (BIR 2316). It shows last
+          too: use <b>Download</b> and the year under Certificate of Compensation (BIR 2316). It shows last
           year&apos;s until the end of February, then this year&apos;s so far. A leaver&apos;s is for the year of their final pay and is dated on its pay day,
           so they get it with their final pay (PAY-26).
         </p>
@@ -350,6 +383,12 @@ async function Live() {
           With Payroll Export, download the <b>DAT file</b> and open it in BIR&apos;s Alphalist Validation Module. It needs the company&apos;s TIN with its branch code
           on the Employer page. If the module rejects the file, type the figures in from the two CSVs, one per schedule (PAY-21).
         </p>
+        <p>
+          Once December 16–31 is approved, the Export menu also has <b>1604-C (official form)</b>: BIR&apos;s own January 2018 return, with the
+          Employer page&apos;s details and each month&apos;s 1601-C tax withheld. A month&apos;s filing date and reference number come from its recorded BIR
+          filing, so a month left blank has none recorded. Item 11 says Yes, with December 16–31&apos;s pay day, when that cutoff&apos;s year-end tax adjustment refunded
+          anyone. Fill in the drawee bank, and sign it by hand (PAY-21).
+        </p>
         <Note>
           Check the file in BIR&apos;s Validation Module before sending it. It follows BIR&apos;s latest published layout (RMC 25-2024), but BIR doesn&apos;t publish the
           separator or the region codes, so the module may ask for changes.
@@ -371,11 +410,18 @@ async function Live() {
           Up to <b>12 days</b> of unused leave paid out a year aren&apos;t taxed: a de minimis benefit.
         </p>
         <p>
+          <b>Retirement pay</b> (RA 7641) is worked out on a Retired employee&apos;s final pay, under Adjustments / others. They qualify when they&apos;re 60 or older
+          on the last day of work and have at least 5 years of service. Past 65, the compulsory age, someone kept on by agreement still qualifies. Part of a year counts as a whole year from 6 months. They get 22.5 days&apos; pay for each
+          year: ₱700 a day for 12 years 7 months is 13 years × 22.5 × ₱700 = ₱204,750. When they don&apos;t qualify it says why. <b>Add</b> puts it on the
+          payslip as &ldquo;Retirement pay&rdquo;. It isn&apos;t taxed, takes no contributions and isn&apos;t part of the ₱90,000. The 2316 shows it under
+          non-taxable salaries and other forms of compensation (PAY-26).
+        </p>
+        <p>
           The company pays no other de minimis benefits. An allowance left unticked Taxable isn&apos;t taxed, with no limit, so the bookkeeper checks it against the
           BIR&apos;s de minimis ceilings.
         </p>
         <Source href="https://www.bir.gov.ph" site="bir.gov.ph">
-          NIRC Sec. 32(B)(7)(e) as amended by TRAIN (RA 10963), BIR Revenue Regulations No. 11-2018, and No. 29-2025 for the 12 days of unused leave.
+          RA 7641 for retirement pay, NIRC Sec. 32(B)(6) for its exemption, NIRC Sec. 32(B)(7)(e) as amended by TRAIN (RA 10963), BIR Revenue Regulations No. 11-2018, and No. 29-2025 for the 12 days of unused leave.
         </Source>
       </Section>
 
@@ -383,10 +429,10 @@ async function Live() {
         <Where>Payroll › Menu › Deductions › Minimum wage</Where>
         <p>
           The minimum wage in force is <b>{minimum ? `${money(minimum.dailyRate)} a day` : "not set"}</b>
-          {minimum ? `, from ${formatDate(minimum.effectiveDate)}` : ""}. Nobody&apos;s daily rate can be below it.
+          {minimum ? `, from ${formatDate(minimum.effectiveDate)}` : ""}. A regular employee&apos;s daily rate can&apos;t be below it. A contractual or project-based employee&apos;s can.
         </p>
         <p>
-          An employee whose daily rate on the cutoff&apos;s last day is at or below it is a <b>minimum wage earner</b>. Their basic, holiday, overtime and night
+          A regular employee whose daily rate on the cutoff&apos;s last day is at or below it is a <b>minimum wage earner</b>. Their basic, holiday, overtime and night
           differential pay aren&apos;t taxed. The payslip says &ldquo;Minimum wage earner: tax exempt&rdquo;.
         </p>
         <p>
@@ -432,8 +478,12 @@ async function Live() {
             company remits it. To recover it, add a deduction adjustment, except in a month with maternity leave. The agency bills it, so the remittance lists count it in the employee share and show it as <b>Covered by employer</b>.
           </li>
           <li>
+            Until the cutoff&apos;s last day passes, its pay is only pay so far. A shortfall then is only a note on the payslip, not a warning. It&apos;s checked again
+            once the last day passes or the cutoff is sent for review.
+          </li>
+          <li>
             <b>Maternity leave.</b> In a month with any maternity leave day, the month-end cutoff takes SSS and Pag-IBIG on at least her usual monthly salary
-            (daily rate × 26), and the payslip says when it uses that. PhilHealth is owed even with no pay, and the company pays its share as usual. Her share comes
+            (daily rate × 313 ÷ 12), and the payslip says when it uses that. PhilHealth is owed even with no pay, and the company pays its share as usual. Her share comes
             out of her pay, the maternity benefit advance and the salary differential on that payslip. The employer covers the rest and never takes it
             back. The first cutoff works as usual.
           </li>
@@ -446,11 +496,12 @@ async function Live() {
             isn&apos;t in the payroll register or the payout list. Someone on maternity leave with no pay or adjustments on the month-end cutoff gets one too.
           </li>
           <li>A new table applies from its own start date. A table an approved cutoff used is locked.</li>
+          <li>The tables that came with the system match the agencies&apos; circulars (checked December 19, 2026). Check for new rates each January.</li>
         </SpecialCases>
         <StillDeciding>
           <li>Contributions after late.</li>
           <li>Each agency&apos;s upload layout. The upload files are unconfirmed until a real upload works.</li>
-          <li>The tables were typed from summaries of the circulars and are still to be checked against the official ones.</li>
+          <li>Whether retirement pay is tax-exempt and which 2316 box it goes in. For now it&apos;s untaxed and in non-taxable salaries.</li>
         </StillDeciding>
       </Section>
     </>

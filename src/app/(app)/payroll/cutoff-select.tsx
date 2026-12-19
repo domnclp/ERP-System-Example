@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, NavArrowDown } from "iconoir-react";
+import { Check, KeyboardArrowDown } from "@material-symbols-svg/react/w300";
 import { Status, type StatusTone } from "@/components/status";
 import { formatMonthYear } from "@/lib/dates";
 
@@ -71,7 +71,7 @@ export function CutoffSelect({ current, options, joined, go }: { current: string
         <span className="sr-only">Choose a cutoff: </span>
         {now?.label}
         {now && now.when !== "past" ? <span className="text-xs font-normal text-slate">{WHEN[now.when]}</span> : null}
-        <NavArrowDown width={14} height={14} aria-hidden="true" className={`text-slate transition-transform ${open ? "rotate-180" : ""}`} />
+        <KeyboardArrowDown width={14} height={14} aria-hidden="true" className={`text-slate transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open ? (
         <ul

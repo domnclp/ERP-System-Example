@@ -5,11 +5,14 @@ import { EmptyState, PageHeader } from "@/components/page-header";
 import { PayslipBody, PayslipNotices } from "@/components/payslip-sheet";
 import { card } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
+import { lastName } from "@/lib/names";
 import { isId } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { cutoffOptions } from "@/lib/cutoffs";
 import { formatPeriod, todayInManila } from "@/lib/dates";
+import { peso } from "@/lib/money";
 import { payslipSheet } from "@/lib/payslip-sheet";
+import { retirementPay } from "@/lib/retirement-pay";
 import { loadCutoffPayroll, loadPayrollSettings } from "../../../../payslips";
 import { Adjustments } from "./adjustments";
 import { LeaveSummary } from "./leave-summary";
@@ -61,14 +64,14 @@ async function PayslipView({ params }: Pick<PageProps<"/payroll/cutoffs/[id]/pay
     // Adjustments paid in this cutoff, and ones made from it into later cutoffs.
     supabase
       .from("adjustments")
-      .select("id, amount, reason, kind, taxable, cutoff_id, corrects_cutoff_id, target:cutoffs!adjustments_cutoff_id_fkey(period_start, period_end), source:cutoffs!adjustments_corrects_cutoff_id_fkey(period_start, period_end)")
+      .select("id, amount, reason, kind, taxable, signed_on, cutoff_id, corrects_cutoff_id, target:cutoffs!adjustments_cutoff_id_fkey(period_start, period_end), source:cutoffs!adjustments_corrects_cutoff_id_fkey(period_start, period_end)")
       .eq("employee_id", employeeId)
       .or(`cutoff_id.eq.${id},corrects_cutoff_id.eq.${id}`)
       .is("archived_at", null)
       .order("created_at"),
     supabase.from("cutoffs").select("id, period_start, period_end").eq("status", "open").is("archived_at", null).order("period_start"),
     loadLeave(employeeId, year),
-    supabase.from("employees").select("first_name, last_name, employee_no, ...job_designations(job_designation:name)").eq("id", employeeId).maybeSingle(),
+    supabase.from("employees").select("first_name, last_name, name_extension, employee_no, ...employee_private(birth_date), hire_date, ...job_designations(job_designation:name)").eq("id", employeeId).maybeSingle(),
     supabase.from("cutoffs").select("id, period_start, period_end").is("archived_at", null).order("period_start"),
   ]);
   const row = payroll?.rows.find((r) => r.employee.id === employeeId);
@@ -83,7 +86,7 @@ async function PayslipView({ params }: Pick<PageProps<"/payroll/cutoffs/[id]/pay
       backLabel={`Cutoff ${period}`}
       cutoffId={c.id}
       employeeId={employeeId}
-      name={`${emp.first_name} ${emp.last_name}`}
+      name={`${emp.first_name} ${lastName(emp)}`}
       status={c.status}
       options={cutoffOptions(allCutoffs ?? [], todayInManila())}
       hasPayslip={Boolean(row)}
@@ -96,13 +99,17 @@ async function PayslipView({ params }: Pick<PageProps<"/payroll/cutoffs/[id]/pay
       <>
         {head}
         <EmptyState title="No payslip in this cutoff">
-          {emp.first_name} {emp.last_name} isn&apos;t on the payroll for {period}. Pick another cutoff.
+          {emp.first_name} {lastName(emp)} isn&apos;t on the payroll for {period}. Pick another cutoff.
         </EmptyState>
       </>
     );
   }
   const { employee: e, payslip: p } = row;
   const sheet = payslipSheet(e, p);
+  const retired =
+    p.finalPay?.reason === "retired"
+      ? retirementPay({ birthDate: emp.birth_date, hireDate: emp.hire_date, lastDay: p.finalPay.separatedOn, dailyRate: p.dailyRate })
+      : null;
 
   return (
     <>
@@ -117,18 +124,26 @@ async function PayslipView({ params }: Pick<PageProps<"/payroll/cutoffs/[id]/pay
       <Adjustments
         employeeId={e.id}
         thisCutoff={{ id: c.id, label: period, open: c.status === "open" }}
+        // A final payroll lists its own deductions too, for their consent forms (PAY-20).
         entries={(adjustmentRows ?? [])
-          .filter((a) => (c.status === "open" ? a.cutoff_id === c.id : a.corrects_cutoff_id === c.id))
+          .filter((a) => (a.cutoff_id === c.id ? c.status === "open" || peso(a.amount).isNegative() : c.status !== "open" && a.corrects_cutoff_id === c.id))
           .map((a) => ({
             id: a.id,
             amount: Number(a.amount).toFixed(2),
-            reason: c.status === "open" ? a.reason : `${a.reason} (in ${a.target ? formatPeriod(a.target.period_start, a.target.period_end) : "a later cutoff"})`,
-            corrects: c.status === "open" && a.source ? formatPeriod(a.source.period_start, a.source.period_end) : null,
+            reason: a.cutoff_id === c.id ? a.reason : `${a.reason} (in ${a.target ? formatPeriod(a.target.period_start, a.target.period_end) : "a later cutoff"})`,
+            corrects: a.cutoff_id === c.id && a.source ? formatPeriod(a.source.period_start, a.source.period_end) : null,
             taxable: a.taxable,
             otherBenefit: a.kind === "other_benefit",
+            signedOn: a.signed_on,
           }))}
         openCutoffs={(openCutoffs ?? []).map((o) => ({ id: o.id, label: formatPeriod(o.period_start, o.period_end) }))}
         canEdit={me.can("payroll", "edit")}
+        retirement={
+          retired &&
+          (retired.qualifies
+            ? { years: retired.years, dailyRate: retired.dailyRate.toFixed(2), amount: retired.amount.toFixed(2), note: retired.note, added: (adjustmentRows ?? []).some((a) => a.cutoff_id === c.id && a.kind === "retirement_pay") }
+            : { reason: retired.reason })
+        }
       />
 
       <LeaveSummary year={year} leave={leave} unusedDays={p.unusedLeaveDays} />

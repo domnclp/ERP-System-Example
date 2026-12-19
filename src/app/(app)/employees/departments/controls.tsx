@@ -2,7 +2,7 @@
 
 import { useActionState, useOptimistic, useState, useTransition } from "react";
 import type { ReactNode } from "react";
-import { Plus } from "iconoir-react";
+import { Add, Archive, Edit } from "@material-symbols-svg/react/w300";
 import { useConfirm } from "@/components/confirm-dialog";
 import { btnRow, btnRowDanger, btnSecondary, cardTd, input } from "@/components/ui";
 import type { CSSProperties } from "react";
@@ -67,7 +67,7 @@ export function DepartmentName({ id, name, canEdit, children }: { id: string; na
       <h2 className="text-xl font-bold text-ink">{name}</h2>
       {children}
       {canEdit ? (
-        <button type="button" autoFocus={editing.refocus} onClick={editing.start} aria-label={`Rename department ${name}`} className={`${btnSecondary} ml-auto`}>Edit</button>
+        <button type="button" autoFocus={editing.refocus} onClick={editing.start} aria-label={`Rename department ${name}`} className={`${btnSecondary} ml-auto`}><Edit width={16} height={16} aria-hidden="true" />Edit</button>
       ) : null}
     </div>
   );
@@ -150,7 +150,7 @@ export function ArchiveButton({ id, name, thing, action: archiveIt }: { id: stri
   }
   return (
     <div>
-      <button type="button" onClick={archive} aria-label={thing === "department" ? undefined : `Archive ${name}`} className={thing === "department" ? btnRowDanger : btnQuietDanger}>{thing === "department" ? "Archive department" : "Archive"}</button>
+      <button type="button" onClick={archive} aria-label={thing === "department" ? undefined : `Archive ${name}`} className={thing === "department" ? btnRowDanger : btnQuietDanger}>{thing === "department" ? <><Archive width={16} height={16} aria-hidden="true" />Archive department</> : "Archive"}</button>
       {dialog}
       {result ? <Message result={result} /> : null}
     </div>
@@ -239,7 +239,7 @@ export function AddDesignationForm({ departmentId }: { departmentId: string }) {
   if (!editing.open) {
     return (
       <button type="button" autoFocus={editing.refocus} onClick={editing.start} className={`${btnSecondary} mt-2`}>
-        <Plus width={16} height={16} aria-hidden="true" />
+        <Add width={16} height={16} aria-hidden="true" />
         Add job designation
       </button>
     );

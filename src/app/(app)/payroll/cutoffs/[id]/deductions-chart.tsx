@@ -1,5 +1,5 @@
 import type { deductionParts } from "@/lib/payslip";
-import { formatPeso, type Money } from "@/lib/money";
+import { formatPeso, sum, type Money } from "@/lib/money";
 import { DeductionsDonut } from "./totals-charts";
 
 type Part = ReturnType<typeof deductionParts>[number];
@@ -19,6 +19,8 @@ const COLOUR: Record<Part["key"], string> = {
 // What the cutoff's deductions are made of, as a donut (deductions-and-totals
 // ticket 10, a donut since interactive-totals-charts ticket 01).
 export function DeductionsChart({ parts, total }: { parts: Part[]; total: Money }) {
+  // Refunds are below ₱0 and aren't drawn; the ring splits what was taken.
+  const taken = sum(parts.map((p) => (p.amount.greaterThan(0) ? p.amount : 0)));
   return (
     <DeductionsDonut
       fill
@@ -29,7 +31,7 @@ export function DeductionsChart({ parts, total }: { parts: Part[]; total: Money 
         colour: COLOUR[p.key],
         amount: formatPeso(p.amount),
         percent: `${p.percent.toFixed(1)}%`,
-        share: total.isZero() ? 0 : p.amount.div(total).toNumber(),
+        share: p.amount.greaterThan(0) ? p.amount.div(taken).toNumber() : 0,
       }))}
     />
   );

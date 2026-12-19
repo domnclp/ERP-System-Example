@@ -1,4 +1,5 @@
 import { getCurrentAdmin } from "@/lib/auth";
+import { fullName } from "@/lib/names";
 import { certificatePlacements } from "@/lib/certificate-form";
 import { isId } from "@/lib/forms";
 import { fillCertificateForms } from "@/lib/pdf/bir-2316";
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
   // loadCertificates sorts by last name, then first name.
   const rows = employee ? report.rows.filter((r) => r.employee.id === employee) : report.rows;
   if (!rows.length) return new Response(employee ? `No approved payslips for this employee in ${year}.` : `No approved payslips in ${year}.`, { status: 404 });
-  const { data: details, error: detailsError } = await selectAll((from, to) => supabase.from("employees").select("id, hire_date, contact_number").order("id").range(from, to));
+  const { data: details, error: detailsError } = await selectAll((from, to) => supabase.from("employees").select("id, hire_date, contact_number, ...employee_private(zip_code, rdo_code)").order("id").range(from, to));
   if (detailsError) return failed();
   const dated = employee
     ? ((finalPays!.paid.get(employee) ?? []).flatMap((f) => (f.period?.payMonth.startsWith(`${year}-`) ? [f.period.payDay] : [])).sort().at(-1) ?? null)
@@ -48,7 +49,7 @@ export async function GET(req: Request) {
         ...r,
         no: e.employee_no,
         // Last, first and middle name, the order BIR lists names in.
-        name: `${e.last_name}, ${e.first_name}${e.middle_name ? ` ${e.middle_name}` : ""}`,
+        name: fullName(e),
         tin: e.tin,
         address: e.home_address,
         birthDate: e.birth_date,
@@ -56,6 +57,8 @@ export async function GET(req: Request) {
       hireDate: more?.hire_date ?? null,
       separatedOn: e.separated_on,
       contactNumber: more?.contact_number ?? null,
+      rdoCode: more?.rdo_code ?? null,
+      zipCode: more?.zip_code ?? null,
       employer: {
         name: employer?.registered_name?.trim() || employer?.business_name?.trim() || null,
         tin: employer?.tin ?? null,

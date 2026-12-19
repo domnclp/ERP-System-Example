@@ -1,16 +1,19 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle, Download, WarningCircle } from "iconoir-react";
+import { CheckCircle, Download, Error as ErrorIcon } from "@material-symbols-svg/react/w300";
 import { BackLink } from "@/components/back-link";
 import { DataTable, type Column, type Row } from "@/components/data-table";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { Menu } from "@/components/menu";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { Status, StatusBadge } from "@/components/status";
 import { card, menuItem, nameLink } from "@/components/ui";
 import { employerKeys } from "@/lib/alphalist";
+import { fullName } from "@/lib/names";
 import { getCurrentAdmin } from "@/lib/auth";
 import { formatDate, todayInManila } from "@/lib/dates";
+import { maskGovId } from "@/lib/gov-ids";
 import { THIRTEENTH_MENU } from "@/lib/exports";
 import { EMPLOYEE_STATUS_PILLS } from "@/lib/labels";
 import { formatPeso, sum } from "@/lib/money";
@@ -117,7 +120,7 @@ async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/year-en
       : report.key === "bir-2316"
         ? certificates(data.certificates, year, canExport)
         : report.key === "alphalist"
-          ? alphalist(await loadAlphalist(year), year, canExport)
+          ? alphalist(await loadAlphalist(year), year, canExport, data.decemberApproved)
           : annexF(data.annex, year, canExport);
 
   return (
@@ -127,7 +130,7 @@ async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/year-en
         sub={`13th-month pay, certificates and BIR's year-end lists for ${year}, from approved payslips.`}
         actions={yearPicker}
       />
-      <nav aria-label="Report" className="mb-6 flex flex-wrap gap-x-1.5 border-b border-hairline">
+      <nav aria-label="Report" className="relative isolate mb-6 flex flex-wrap gap-x-1.5 border-b border-hairline">
         {REPORTS.map((r) => {
           return (
             <Link key={r.key} href={`${PATH}?year=${year}&report=${r.key}`} aria-current={r.key === report.key ? "page" : undefined} className={tab(r.key === report.key)}>
@@ -136,6 +139,7 @@ async function Report({ searchParams }: Pick<PageProps<"/payroll/reports/year-en
             </Link>
           );
         })}
+        <SlidingHighlight bar name="year-end-report" className="bg-navy-800" />
       </nav>
 
       {body.rows ? (
@@ -217,7 +221,7 @@ function thirteenthMonth(t: YearEnd["thirteenth"], year: number, today: string, 
     id: r.employee.id,
     // With Payroll Export the name opens that employee's 13th-month payslip (PAY-8); otherwise the employee page.
     href: canExport ? `/payroll/reports/thirteenth-month/export/payslips-1-a6.pdf?year=${year}&employee=${r.employee.id}&view=1` : `/employees/${r.employee.id}`,
-    name: `${r.employee.last_name}, ${r.employee.first_name}`,
+    name: fullName(r.employee),
     no: r.employee.employee_no,
     inactive: r.employee.status !== "active",
     department: r.employee.departments?.name ?? null,
@@ -226,7 +230,7 @@ function thirteenthMonth(t: YearEnd["thirteenth"], year: number, today: string, 
     cutoffs: r.cutoffs,
     basic: (stage === "earning" ? r.basic : (r.payment?.basic ?? r.basic)).toFixed(2),
     estimate: r.payment?.estimate.toFixed(2) ?? "0.00",
-    estimateNote: r.payment?.days && r.payment.dailyRate ? `${r.payment.days} days × ${formatPeso(r.payment.dailyRate)}` : null,
+    estimateNote: r.payment?.days && r.payment.dailyRate ? `${r.payment.days} ${r.payment.fixed ? "fixed days" : "days"} × ${formatPeso(r.payment.dailyRate)}` : null,
     amount: r.due.toFixed(2),
     earned: r.earned.toFixed(2),
     shortfall: r.shortfall?.toFixed(2) ?? "0.00",
@@ -261,7 +265,7 @@ function thirteenthMonth(t: YearEnd["thirteenth"], year: number, today: string, 
       owed.length && canApprove ? <PayThirteenthMonthButton year={year} count={owed.length} total={total.toFixed(2)} totalLabel={formatPeso(total)} /> : null,
     notice: overdue ? (
       <p role="status" className="mt-3 flex w-fit items-center gap-2 rounded-lg bg-notice-bg px-3 py-2 text-sm text-notice-ink ring-1 ring-notice-line ring-inset">
-        <WarningCircle width={18} height={18} aria-hidden="true" className="shrink-0" />
+        <ErrorIcon width={18} height={18} aria-hidden="true" className="shrink-0" />
         The 13th month was due December 24. Pay it now.
       </p>
     ) : null,
@@ -295,9 +299,10 @@ function certificates({ rows, cutoffs }: YearEnd["certificates"], year: number, 
     // The year's last approved payslip: where the name goes without the peek (under 1280px, or a new tab).
     // The peek's figures are the row's other keys.
     href: `/payroll/cutoffs/${r.latestCutoffId}/payslips/${r.employee.id}`,
-    name: `${r.employee.last_name}, ${r.employee.first_name}`,
+    name: fullName(r.employee),
     no: r.employee.employee_no,
-    tin: r.employee.tin,
+    // REC-3: masked on screen, so search finds it by its last four digits.
+    tin: r.employee.tin && maskGovId(r.employee.tin),
     flag: r.employee.tin ? null : "No TIN yet",
     previous: r.previousTaxable.isZero() && r.previousWithheld.isZero() ? null : "Previous employer",
     status: r.employee.status,
@@ -354,7 +359,8 @@ function certificates({ rows, cutoffs }: YearEnd["certificates"], year: number, 
 }
 
 // The alphalist for the Annual information return (BIR 1604-C, PAY-21), filed by January 31.
-function alphalist({ employerTin, employees }: Awaited<ReturnType<typeof loadAlphalist>>, year: number, canExport: boolean): Body {
+// BIR's own 1604-C joins the Export menu once December 16–31 is approved.
+function alphalist({ employerTin, employees }: Awaited<ReturnType<typeof loadAlphalist>>, year: number, canExport: boolean, decemberApproved: boolean): Body {
   const keys = employerKeys(employerTin);
   const file = (name: string) => `/payroll/reports/alphalist/export/${name}?year=${year}`;
   const columns: Column[] = [
@@ -370,7 +376,7 @@ function alphalist({ employerTin, employees }: Awaited<ReturnType<typeof loadAlp
     id,
     name: `${e.lastName}, ${e.firstName}`,
     no,
-    tin: e.tin,
+    tin: e.tin && maskGovId(e.tin),
     flag: e.tin ? null : "No TIN yet",
     status,
     inactive: status !== "active",
@@ -406,6 +412,11 @@ function alphalist({ employerTin, employees }: Awaited<ReturnType<typeof loadAlp
         ) : null}
         <a href={file("schedule-1.csv")} download className={menuItem}>Schedule 1 (CSV)</a>
         <a href={file("schedule-2.csv")} download className={menuItem}>Schedule 2 (CSV)</a>
+        {decemberApproved ? (
+          <a href={file("bir-1604c.pdf")} download className={menuItem}>
+            1604-C (official form)
+          </a>
+        ) : null}
         <p className="max-w-72 px-2.5 pb-2 text-xs text-slate">
           {keys ? (
             "Check the DAT file in BIR's Validation Module before sending. If it rejects the file, type the figures in from the CSVs."
@@ -452,9 +463,9 @@ function annexF(list: YearEnd["annex"], year: number, canExport: boolean): Body 
   ];
   const person = (e: (typeof list.qualified)[number]["employee"]) => ({
     id: e.id,
-    name: `${e.last_name}, ${e.first_name}`,
+    name: fullName(e),
     no: e.employee_no,
-    tin: e.tin,
+    tin: e.tin && maskGovId(e.tin),
     status: e.status,
     inactive: e.status !== "active",
     colour: e.departments?.colour ?? null,

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { MAX_CUTOFF_DAYS, MAX_PAY_DELAY_DAYS, checkCutoff, payDaysOff, type CutoffHalf } from "@/lib/cutoffs";
 import { formatPeriod } from "@/lib/dates";
-import { type FormResult, explainDbError, typedValues } from "@/lib/forms";
+import { type FormResult, explainDbError, isId, typedValues } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { loadHolidays, loadRestDays } from "./data";
 
@@ -98,6 +98,7 @@ export async function createCutoff(_prev: FormResult, formData: FormData): Promi
 // An Open cutoff's dates, changed with the same rules as creating one (PAY-3).
 // Past Open the database refuses (cutoff_dates_fixed_after_open).
 export async function updateCutoffDates(id: string, _prev: FormResult, formData: FormData): Promise<FormResult> {
+  if (!isId(id)) return { error: "Refresh the page and try again.", at: Date.now() };
   const read = await readCutoffDates(formData, id);
   if (read.refused) return read.refused;
   const { typed, supabase, dates } = read;
@@ -118,6 +119,7 @@ export async function updateCutoffDates(id: string, _prev: FormResult, formData:
 // The database refuses a cutoff past Open, or one with live adjustments or
 // cash advances (cutoff_status_rules), in words shown as they are.
 export async function archiveCutoff(id: string): Promise<FormResult> {
+  if (!isId(id)) return { error: "Refresh the page and try again.", at: Date.now() };
   const supabase = await createClient();
 
   const { error } = await supabase.from("cutoffs").update({ archived_at: new Date().toISOString() }).eq("id", id);
@@ -132,6 +134,7 @@ export async function archiveCutoff(id: string): Promise<FormResult> {
 // has its dates or its month and mark (cutoffs_no_overlap, cutoffs_one_half_per_month),
 // or if its pay day is now more than 16 days from a neighbour's (cutoffs_pay_interval, PAY-18).
 export async function restoreCutoff(id: string): Promise<FormResult> {
+  if (!isId(id)) return { error: "Refresh the page and try again.", at: Date.now() };
   const supabase = await createClient();
 
   const { data, error } = await supabase.from("cutoffs").update({ archived_at: null }).eq("id", id).select("id");
@@ -254,6 +257,7 @@ export async function addHoliday(_prev: FormResult, formData: FormData): Promise
 }
 
 export async function archiveHoliday(id: string): Promise<FormResult> {
+  if (!isId(id)) return { error: "Refresh the page and try again.", at: Date.now() };
   const supabase = await createClient();
   const { error } = await supabase.from("holidays").update({ archived_at: new Date().toISOString() }).eq("id", id);
   if (error) return { error: explain(error, "remove holidays"), at: Date.now() };

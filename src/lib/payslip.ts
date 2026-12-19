@@ -1,19 +1,20 @@
 import Decimal from "decimal.js";
 import { dayResult, fieldRegular, isLeave, LEAVE_KINDS, paidMinutes, LEAVE_LINES, type AttendanceEntry, type LeaveDays, type WorkDay } from "./attendance";
 import { addDays, type cutoffDays } from "./cutoffs";
+import { formatLongDate, shiftMonth } from "./dates";
 import { AGENCIES, contributionFor, fullMonthShare, tableOn, type Agency, type ContributionTable } from "./contributions";
 import { dayRates, guideDayOf, holidayStatuses, PREMIUM, type GuideDay } from "./holiday-pay";
 import { GOVERNMENT_LOAN_KINDS, type GovernmentLoanKind } from "./government-loans";
 import { formatPeso, peso, percentsOf, sum, type Money } from "./money";
 import { EMPLOYMENT_TYPE_LABEL, type EmploymentType, type SeparationReason } from "./labels";
-import { rateOn, type RateRow } from "./rates";
+import { rateOn, type PayBasis, type RateRow } from "./rates";
 import { withholdingFor, withholdingOn, type WithholdingTable } from "./withholding";
 import { thirteenthMonth, yearTaxablePay } from "./yearly";
 
 // The payslip for one employee and one cutoff (PAY-12). Pure: no database.
 //
 //   Gross   = each paid day at that day's daily rate: days worked, half days
-//             (x 0.5), annual leave days, and paid holidays; plus overtime pay,
+//             (x 0.5), service incentive leave days, and paid holidays; plus overtime pay,
 //             night differential, unused leave paid out and, at final pay,
 //             the 13th month
 //   Hourly  = the daily rate on the cutoff's last day / work-day hours, to the centavo
@@ -28,12 +29,12 @@ import { thirteenthMonth, yearTaxablePay } from "./yearly";
 //             first 8 hours x hourly rate x each calendar date's day rate x
 //             the night differential percent (D11)
 //   Bale    = bale days x the daily rate on the cutoff's last day
-//   SSS, PhilHealth, Pag-IBIG = the employee's share from each agency's
+//   SSS, PhilHealth, Pag-IBIG = a regular's share from each agency's
 //             contribution table, split across the month's two cutoffs (see
 //             splitContributions). SSS and Pag-IBIG are on the pay plus the
-//             adjustments ticked Taxable. The employer's share and EC are kept
+//             adjustments ticked Taxable, less late and undertime. The employer's share and EC are kept
 //             too, off the payslip. In a month with maternity leave the base is
-//             at least the usual monthly salary (daily rate x 26), and maternity
+//             at least the usual monthly salary (daily rate × 313 ÷ 12), and maternity
 //             pay can be taken from (PAY-27).
 //   Late/UT = minutes x that day's hourly rate / 60 x the day's late rate
 //             (PAY-13): 100% on an ordinary day, more on a premium day
@@ -44,7 +45,7 @@ import { thirteenthMonth, yearTaxablePay } from "./yearly";
 //             benefits stay out: the year-end adjustment taxes their part
 //             over ₱90,000 (PAY-23)
 //   Tax     = BIR withholding on taxable pay from the semi-monthly table, every
-//             cutoff (PAY-14), for every employee; none for a minimum wage
+//             cutoff (PAY-14), for regulars only; none for a minimum wage
 //             earner
 //   Government loans = each active loan's part of its monthly amount, last,
 //             up to what net pay can still cover (PAY-4, see takeLoans)
@@ -61,9 +62,15 @@ import { thirteenthMonth, yearTaxablePay } from "./yearly";
 // Sundays included, turns into Holiday by itself once its date has passed, with
 // nothing entered: one day at that day's rate, the same as marking it Holiday.
 // Someone who works it is paid the day too (200%, plus DOLE's rest-day premium
-// on a Sunday). A special non-working day is no work, no pay. Absent or annual
-// leave entered on a holiday stays unpaid. Nothing is paid before the hire
+// on a Sunday). A special non-working day is no work, no pay. Absent or
+// service incentive leave entered on a holiday stays unpaid. Nothing is paid before the hire
 // date, or after a separated employee's last day of work.
+//
+// Fixed pay (PAY-28): a regular paid a set number of days, `fixedDays`, at the
+// daily rate on the period start, whatever they attend. Its one earnings part
+// replaces days worked, half days, leave, holidays, premium, overtime and night
+// differential, and no late or undertime is taken. It's basic pay (PAY-8) and
+// pay for contributions and tax. Everything after gross works as on daily pay.
 
 export type CutoffDay = ReturnType<typeof cutoffDays>["days"][number];
 
@@ -94,7 +101,7 @@ export type PayslipInput = {
     | { none: string };
   baleDays: Decimal.Value;
   withholdingTables: WithholdingTable[];
-  /** A label only: every employee is covered (Super Admin, 2026-11-21). */
+  /** Contractual and project-based pay has no contributions or withholding tax, and may be below the minimum wage (owner, 2026-12-16). */
   employmentType: EmploymentType;
   /**
    * Signed amounts: positive is paid, negative is deducted. A wage differential
@@ -104,10 +111,11 @@ export type PayslipInput = {
    * PAY-14). Other benefits and the 13th-month shortfall count toward neither.
    * `maternityPay` marks the maternity benefit advance and the salary
    * differential: a maternity month's contributions can come out of them.
+   * The differential also counts in basic pay, for the 13th month (PAY-8).
    */
-  adjustments?: { amount: Decimal.Value; reason: string; kind?: AdjustmentKind; taxable?: boolean; maternityPay?: boolean }[];
+  adjustments?: { amount: Decimal.Value; reason: string; kind?: AdjustmentKind; taxable?: boolean; maternityPay?: "advance" | "differential" }[];
   /**
-   * The minimum wage in force on the period end: anyone below it blocks
+   * The minimum wage in force on the period end: a regular below it blocks
    * approval, and one at or below it is a minimum wage earner (PAY-14).
    */
   minimumWage?: Decimal.Value | null;
@@ -128,12 +136,12 @@ export type PayslipInput = {
   holidaysBefore: string;
   /** The days just before the period, with their kinds, for the holiday look-back; their entries are in `entries`. */
   daysBefore?: CutoffDay[];
-  /** Unused annual leave paid out on this cutoff: December's second cutoff and final pay only (PAY-9). */
+  /** Unused service incentive leave paid out on this cutoff: December's second cutoff and final pay only (PAY-9). */
   unusedLeaveDays?: number;
   /** No holiday pay before this date: they weren't employed yet. */
   hireDate?: string | null;
   /**
-   * The year-end tax adjustment (PAY-23): given to everyone on December's
+   * The year-end tax adjustment (PAY-23): given to a regular on December's
    * second cutoff or their final pay. The year so far is summed from the pay
    * year's saved payslips before this cutoff; waitsFor names an earlier cutoff
    * that isn't approved yet.
@@ -158,7 +166,8 @@ export type PayslipInput = {
   /**
    * The government loans active in the pay month (PAY-4). The month end reads
    * what the first cutoff took for each from `contributions.first.took.loans`.
-   * `monthsLeft` counts the months after the pay month, for final pay's note (PAY-26).
+   * `monthsLeft` counts the months after the pay month: final pay takes them
+   * for an SSS loan and notes them for a Pag-IBIG loan (PAY-26).
    */
   governmentLoans?: { id: string; kind: GovernmentLoanKind; monthly: Decimal.Value; monthsLeft?: number }[];
   /**
@@ -167,6 +176,8 @@ export type PayslipInput = {
    * the 13th-month payment.
    */
   thirteenthMonth?: { basicPay: Decimal.Value; paid: Decimal.Value } | null;
+  /** On fixed pay (PAY-28): the days paid at the daily rate on the period start. Null or omitted on daily pay. */
+  fixedDays?: number | null;
   settings: PayslipSettings;
 };
 
@@ -176,10 +187,10 @@ export type FinalPay = { reason: SeparationReason; separatedOn: string };
 // PAY-26: a reminder on the final pay of someone laid off or retired.
 const SEPARATION_PAY_NOTICE: Partial<Record<SeparationReason, string>> = {
   laid_off: "Laid off: separation pay may be due. Enter it as an adjustment.",
-  retired: "Retired: retirement pay may be due. Enter it as an adjustment.",
+  retired: "Retired: work out retirement pay below.",
 };
 
-export type EarningKind = "fullDays" | "halfDays" | "paidLeave" | "holidays" | "premium" | "overtime" | "nightDifferential" | "regularNightDifferential" | "unusedLeave" | "thirteenthMonth";
+export type EarningKind = "fullDays" | "halfDays" | "paidLeave" | "holidays" | "premium" | "overtime" | "nightDifferential" | "regularNightDifferential" | "unusedLeave" | "thirteenthMonth" | "fixedDays";
 
 // PAY-20: no employee is ever paid a negative amount.
 export const NET_BELOW_ZERO = "Net pay is below zero. Lower a deduction or the bale, or move part of it to a later cutoff.";
@@ -191,14 +202,20 @@ export const NON_TAXABLE_UNUSED_LEAVE_DAYS = 12;
 const BENEFITS_CAP = 90000;
 
 // PhilHealth is on the monthly basic salary, the fixed rate (Circular 2018-0001):
-// for daily-paid staff the daily rate × 26 days, the company's month (PAY-4,
-// Super Admin, 2026-11-10). Absences, premium and overtime don't change it.
-export const PHILHEALTH_DAYS_A_MONTH = 26;
+// for daily-paid staff on a six-day week the daily rate × 313 ÷ 12 (PAY-4,
+// owner, 2026-12-14). Absences, premium and overtime don't change it. The
+// maternity usual salary, the 2316, the alphalist and the certificate of
+// employment use the same month.
+export const WORK_DAYS_A_YEAR = 313;
+export const monthlySalary = (dailyRate: Decimal.Value) => peso(new Decimal(dailyRate).times(WORK_DAYS_A_YEAR).dividedBy(12));
+// Payslips saved before 2026-12-14 used the daily rate × 26: their working says so.
+export const salaryWorking = (dailyRate: Money | null, base: Money) => (dailyRate && !dailyRate.isZero() && base.equals(dailyRate.times(26)) ? "26 days" : `${WORK_DAYS_A_YEAR} ÷ 12`);
 
 // An other benefit (a bonus or the like) is never taxed on its cutoff: it counts toward the year's ₱90,000 (PAY-23).
 // A basic correction is unpaid days worked (added) or overpaid days (deducted): it counts in basic pay (PAY-8).
 // A 13th-month shortfall is added by the cutoff run on January's first cutoff (PAY-8), like a wage differential.
-export type AdjustmentKind = "other" | "wage_differential" | "other_benefit" | "basic_correction" | "thirteenth_month_shortfall";
+// Retirement pay (RA 7641) is never taxed and is in none of these: only net pay and non-taxable pay (PAY-26).
+export type AdjustmentKind = "other" | "wage_differential" | "other_benefit" | "basic_correction" | "thirteenth_month_shortfall" | "retirement_pay";
 type Adjustment = { amount: Money; reason: string; kind: AdjustmentKind; taxable: boolean };
 
 /** What a month's first cutoff saved for one employee: the month end takes the rest. */
@@ -223,9 +240,13 @@ type Shares = Record<Agency, Money>;
 // Adjustments ticked Taxable, signed. Basic corrections and wage differentials are already part of the pay.
 const taxableAdjustments = (adjustments: Adjustment[]) => sum(adjustments.filter((a) => a.taxable && a.kind === "other").map((a) => a.amount));
 
-/** What the month end needs from the first cutoff's payslip (PAY-4). */
-export const tookOf = (p: Payslip): FirstTook => ({
-  gross: p.contributionBase ?? p.gross,
+/**
+ * What the month end needs from the first cutoff's payslip (PAY-4). One saved
+ * before v20 (2026-12-14) kept late and undertime in its base: `lateInBase`
+ * takes them off, so the month's base is on pay less late (open question A4).
+ */
+export const tookOf = (p: Payslip, lateInBase = false): FirstTook => ({
+  gross: (p.contributionBase ?? p.gross).minus(lateInBase ? p.lateUndertime : 0),
   adjusted: taxableAdjustments(p.adjustments),
   sss: p.sss,
   pagibig: p.pagibig,
@@ -233,7 +254,7 @@ export const tookOf = (p: Payslip): FirstTook => ({
   loans: Object.fromEntries(p.governmentLoans.map((l) => [l.id, { kind: l.kind, amount: l.amount.toFixed(2) }])),
 });
 
-// Each day-paid leave kind's days: leaveDays (annual leave), sickLeaveDays, ...
+// Each day-paid leave kind's days: leaveDays (service incentive leave), sickLeaveDays, ...
 export type Payslip = Record<LeaveDays, number> & {
   dailyRate: Money | null;
   /** The daily rate on the cutoff's last day / work-day hours; prices overtime. */
@@ -252,7 +273,7 @@ export type Payslip = Record<LeaveDays, number> & {
   rateChanged: boolean;
   daysWorked: number;
   halfDays: number;
-  /** Unused annual leave paid out (December's second cutoff and final pay only); its pay is earnings.unusedLeave. */
+  /** Unused service incentive leave paid out (December's second cutoff and final pay only); its pay is earnings.unusedLeave. */
   unusedLeaveDays: number;
   /** Other benefit adjustments plus unused leave pay past 12 days: taxed only in the year's ₱90,000 (PAY-23); 0 before v17. */
   otherBenefits: Money;
@@ -273,11 +294,13 @@ export type Payslip = Record<LeaveDays, number> & {
   employmentType: EmploymentType;
   /** Saved before v12 for a contractual or part-time employee, who then paid no contributions or tax. */
   notCovered: boolean;
+  /** Saved before v21, when maternity leave allocation days paid ₱0 (PAY-27). */
+  unpaidAllocation?: boolean;
   /** Which of the month's cutoffs this is, for contributions; null when none apply or saved before the split (v1 to v5). */
   contributionHalf: "first" | "month_end" | null;
   /** The pay the shares were looked up on: this cutoff's own on the first, the month's at month end. */
   contributionBase: Money | null;
-  /** Month end: the monthly basic salary PhilHealth was looked up on (daily rate × 26); null before v9. */
+  /** Month end: the monthly basic salary PhilHealth was looked up on (daily rate × 313 ÷ 12, × 26 before 2026-12-14); null before v9. */
   philhealthBase: Money | null;
   /** The employee shares that pay gives (what the month owes, at month end). */
   owes: Shares | null;
@@ -322,6 +345,10 @@ export type Payslip = Record<LeaveDays, number> & {
   finalPay: FinalPay | null;
   /** Each government loan this cutoff took, in deductions (PAY-4); none before v19. */
   governmentLoans: GovernmentLoanLine[];
+  /** Fixed pay or daily pay (PAY-28); daily before v24. */
+  payBasis: PayBasis;
+  /** On fixed pay, the days paid; their pay is earnings.fixedDays. 0 on daily pay. */
+  fixedDays: number;
 };
 
 /**
@@ -337,6 +364,11 @@ export const contributionsOnly = (p: Payslip) =>
 export const paidOnly = <T extends { payslip: Payslip }>(docs: T[]) => docs.filter((d) => !contributionsOnly(d.payslip));
 
 export function computePayslip(input: PayslipInput): Payslip {
+  // On fixed pay attendance and overtime aren't read (PAY-28).
+  const fixedDays = input.fixedDays ?? null;
+  const days = fixedDays === null ? input.days : [];
+  const entries = fixedDays === null ? input.entries : [];
+  const overtime = fixedDays === null ? input.overtime : [];
   const warnings: string[] = [];
   const blockers: string[] = [];
   const noRate = new Set<string>();
@@ -346,7 +378,7 @@ export function computePayslip(input: PayslipInput): Payslip {
     return r?.dailyRate ?? new Decimal(0);
   };
 
-  const byDate = new Map(input.entries.map((e) => [e.date, e]));
+  const byDate = new Map(entries.map((e) => [e.date, e]));
   // Paid units and short minutes, added up per daily rate; the units also per earnings part.
   const units = new Map<string, Decimal>();
   const holidayUnits = new Map<string, Decimal>();
@@ -355,6 +387,8 @@ export function computePayslip(input: PayslipInput): Payslip {
   const dayUnits = { fullDays: new Map<string, Decimal>(), halfDays: new Map<string, Decimal>(), paidLeave: new Map<string, Decimal>() };
   // Late and undertime minutes x the day's late share, per daily rate (PAY-13).
   const shortMinutes = new Map<string, Decimal>();
+  // The same minutes at 100%, taken out of basic pay (PAY-8).
+  const shortPlain = new Map<string, Decimal>();
   const kinds = new Map<string, GuideDay>([...input.days, ...(input.dayAfter ? [input.dayAfter] : [])].map((d) => [d.date, guideDayOf(d)]));
   const kindOf = (date: string) => kinds.get(date) ?? "ordinary";
   const nightByDate = new Map<string, number>();
@@ -369,14 +403,14 @@ export function computePayslip(input: PayslipInput): Payslip {
   const workHours = new Decimal(paidMinutes(input.work)).dividedBy(60);
   let daysWorked = 0;
   let halfDays = 0;
-  // Each leave kind's days (leaveDays is annual leave), ₱0 kinds included.
+  // Each leave kind's days (leaveDays is service incentive leave), ₱0 kinds included.
   const leaveDays = Object.fromEntries(LEAVE_LINES.map((k) => [k.days, 0])) as Record<LeaveDays, number>;
   let lateMinutes = 0;
   let undertimeMinutes = 0;
   const holidays: { date: string; name: string }[] = [];
 
-  const holidayOf = holidayStatuses({ days: input.days, daysBefore: input.daysBefore, entries: byDate, hireDate: input.hireDate ?? null, separatedOn: input.separatedOn, paidBefore: input.holidaysBefore, maternity: input.maternity });
-  for (const day of input.days) {
+  const holidayOf = holidayStatuses({ days, daysBefore: input.daysBefore, entries: byDate, hireDate: input.hireDate ?? null, separatedOn: input.separatedOn, paidBefore: input.holidaysBefore, maternity: input.maternity });
+  for (const day of days) {
     const entry = byDate.get(day.date);
     if (entry) {
       const r = dayResult(entry, input.work);
@@ -391,7 +425,10 @@ export function computePayslip(input: PayslipInput): Payslip {
       lateMinutes += r.lateMinutes;
       undertimeMinutes += r.undertimeMinutes;
       const short = r.lateMinutes + r.undertimeMinutes;
-      if (short) addTo(shortMinutes, rate, new Decimal(short).times(dayRates(kindOf(day.date)).late).toNumber());
+      if (short) {
+        addTo(shortMinutes, rate, new Decimal(short).times(dayRates(kindOf(day.date)).late).toNumber());
+        addTo(shortPlain, rate, short);
+      }
       if (r.nightMinutes) nightByDate.set(day.date, r.nightMinutes);
     }
     const field = entry ? fieldRegular(entry, input.work) : null;
@@ -439,21 +476,30 @@ export function computePayslip(input: PayslipInput): Payslip {
       addTo(holidayUnits, rate, 1);
     }
   }
+  // Fixed days at the rate on the period start (PAY-28). A rate starts on a
+  // cutoff's first day (PAY-2), so one rate covers them.
+  const fixedUnits = new Map<string, Decimal>();
+  if (fixedDays !== null && fixedDays > 0) {
+    const rate = rateFor(input.days[0]?.date ?? input.periodEnd);
+    addUnits(rate, fixedDays);
+    addTo(fixedUnits, rate, fixedDays);
+  }
 
   const dailyRate = rateOn(input.periodEnd, input.rates)?.dailyRate ?? null;
   const ratesUsed = new Set(
-    input.days.filter((d) => byDate.has(d.date)).map((d) => rateOn(d.date, input.rates)?.dailyRate.toString() ?? "none"),
+    days.filter((d) => byDate.has(d.date)).map((d) => rateOn(d.date, input.rates)?.dailyRate.toString() ?? "none"),
   );
   if (noRate.size) {
     blockers.push(`No daily rate applies on ${[...noRate].sort().join(", ")}; those days are paid ₱0. Set a rate first.`);
   }
-  if (input.minimumWage != null && dailyRate?.lessThan(input.minimumWage)) {
+  const regular = input.employmentType === "regular";
+  if (regular && input.minimumWage != null && dailyRate?.lessThan(input.minimumWage)) {
     blockers.push(`Their ${formatPeso(dailyRate)} daily rate is below the ${formatPeso(peso(input.minimumWage))} minimum wage. Raise it first.`);
   }
 
   const hourlyRate = dailyRate && workHours.greaterThan(0) ? peso(dailyRate.dividedBy(workHours)) : null;
   // Overtime and its night hours at the kind of each date's overtime rate (PAY-11).
-  const approvedOvertimeMinutes = input.overtime.reduce((t, o) => t + o.minutes, 0);
+  const approvedOvertimeMinutes = overtime.reduce((t, o) => t + o.minutes, 0);
   const byRate = new Map<string, number>();
   let otUnits = new Decimal(0);
   let nightUnits = new Decimal(0);
@@ -463,7 +509,7 @@ export function computePayslip(input: PayslipInput): Payslip {
     nightMinutes += night;
     nightUnits = nightUnits.plus(share.times(night));
   };
-  for (const o of input.overtime) {
+  for (const o of overtime) {
     const share = dayRates(kindOf(o.date)).overtime;
     byRate.set(share.toString(), (byRate.get(share.toString()) ?? 0) + o.minutes);
     otUnits = otUnits.plus(share.times(o.minutes));
@@ -477,7 +523,7 @@ export function computePayslip(input: PayslipInput): Payslip {
   const nightDifferential = hourlyRate ? peso(hourlyRate.times(nightUnits).dividedBy(60).times(nightPercent).dividedBy(100)) : peso(0);
   const regularNightDifferential = hourlyRate ? peso(hourlyRate.times(regularNightUnits).dividedBy(60).times(nightPercent).dividedBy(100)) : peso(0);
   if (approvedOvertimeMinutes && !hourlyRate) warnings.push("Approved overtime can't be priced: no daily rate on the cutoff's last day.");
-  // Unused annual leave, at the daily rate on the period end (PAY-9). Part of
+  // Unused service incentive leave, at the daily rate on the period end (PAY-9). Part of
   // gross, but not of basic pay or the pay contributions are based on. Up to 12
   // days of it aren't taxed; the rest counts toward the year's ₱90,000 (PAY-23).
   const unusedLeaveDays = input.unusedLeaveDays ?? 0;
@@ -497,10 +543,17 @@ export function computePayslip(input: PayslipInput): Payslip {
     kind: a.kind ?? "other",
     taxable: inBasic(a.kind) || (!benefit(a.kind) && Boolean(a.taxable)),
   }));
+  // Each daily rate's hourly rate to the centavo, as overtime uses, then x minutes / 60.
+  const priceMinutes = (m: Map<string, Decimal>) =>
+    workHours.greaterThan(0) ? sum([...m].map(([rate, n]) => peso(peso(new Decimal(rate).dividedBy(workHours)).times(n).dividedBy(60)))) : peso(0);
   // Basic pay prices the non-holiday units the same way as gross, so they differ by holiday and premium pay.
+  // It's pay earned, so late and undertime come out at 100% on every kind of day (PAY-8, from v22).
+  // The maternity salary differential is basic salary for the 13th month (PAY-8, DOLE handbook), still untaxed.
+  const daysBasic = sum([...units].map(([rate, n]) => peso(new Decimal(rate).times(n.minus(holidayUnits.get(rate) ?? 0).minus(premiumUnits.get(rate) ?? 0)))));
   const basicPay = sum([
-    ...[...units].map(([rate, n]) => peso(new Decimal(rate).times(n.minus(holidayUnits.get(rate) ?? 0).minus(premiumUnits.get(rate) ?? 0)))),
+    Decimal.max(daysBasic.minus(priceMinutes(shortPlain)), 0),
     ...adjustments.filter((a) => inBasic(a.kind)).map((a) => a.amount),
+    ...(input.adjustments ?? []).filter((a) => a.maternityPay === "differential").map((a) => peso(a.amount)),
   ]);
   // The 13th month at final pay (PAY-8): the year's basic pay with this
   // payslip's ÷ 12, less what an earlier final pay paid. Part of gross, but not
@@ -523,15 +576,13 @@ export function computePayslip(input: PayslipInput): Payslip {
     regularNightDifferential,
     unusedLeave: unusedLeavePay,
     thirteenthMonth: thirteenthMonthPay,
+    fixedDays: priced(fixedUnits),
   };
   const baleDays = new Decimal(input.baleDays);
   const bale = peso((dailyRate ?? new Decimal(0)).times(baleDays));
   if (baleDays.greaterThan(0) && !dailyRate) warnings.push("The cash advance can't be priced: no daily rate on the cutoff's last day.");
 
-  // Each daily rate's hourly rate to the centavo, as overtime uses, then x minutes / 60.
-  const late = workHours.greaterThan(0)
-    ? sum([...shortMinutes].map(([rate, m]) => peso(peso(new Decimal(rate).dividedBy(workHours)).times(m).dividedBy(60))))
-    : peso(0);
+  const late = priceMinutes(shortMinutes);
   const adjustmentTotal = sum(adjustments.map((a) => a.amount));
   const otherBenefits = sum([leavePastDeMinimis, ...adjustments.filter((a) => benefit(a.kind)).map((a) => a.amount)]);
   if (otherBenefits.greaterThan(BENEFITS_CAP)) warnings.push("Other benefits on this payslip pass ₱90,000. The part over it is taxed in the year-end tax adjustment.");
@@ -541,7 +592,6 @@ export function computePayslip(input: PayslipInput): Payslip {
     warnings.push("Paid after final pay, so no year-end tax adjustment taxes this other benefit. Ask the bookkeeper about its tax.");
   // The cutoff's pay: gross plus wage differentials and basic corrections.
   const pay = sum([gross.minus(unusedLeavePay).minus(thirteenthMonthPay), ...adjustments.filter((a) => inBasic(a.kind)).map((a) => a.amount)]);
-  const philhealthBase = dailyRate ? peso(dailyRate.times(PHILHEALTH_DAYS_A_MONTH)) : null;
   const taxedAdjustments = taxableAdjustments(adjustments);
   // At month end of a month with any maternity leave day: the maternity pay on this payslip. Otherwise null (PAY-4).
   const c = input.contributions;
@@ -549,8 +599,12 @@ export function computePayslip(input: PayslipInput): Payslip {
     "half" in c && c.half === "month_end" && input.maternity?.some((m) => m.start.slice(0, 7) <= c.on.slice(0, 7) && c.on.slice(0, 7) <= m.end.slice(0, 7))
       ? sum((input.adjustments ?? []).filter((a) => a.maternityPay).map((a) => peso(a.amount)))
       : null;
-  const split = splitContributions(c, pay, taxedAdjustments, late, warnings, philhealthBase, maternityPay);
   const zero = peso(0);
+  const none = shares(() => 0);
+  // Contractual and project-based: no contributions or tax (PAY-4, PAY-14; owner, 2026-12-16).
+  const split = regular
+    ? splitContributions(c, pay, taxedAdjustments, late, warnings, dailyRate, maternityPay, running(input))
+    : { half: null, base: null, philhealthBase: null, owes: null, firstTook: null, notTaken: null, takenOn: null, waitsFor: null, notes: [], taken: none, employer: { ...none, ec: zero } };
   const sss = split?.taken.sss ?? zero;
   const philhealth = split?.taken.philhealth ?? zero;
   const pagibig = split?.taken.pagibig ?? zero;
@@ -558,9 +612,9 @@ export function computePayslip(input: PayslipInput): Payslip {
   let withholdingTax = peso(0);
   // At or below the minimum wage, basic, holiday, overtime and night
   // differential pay are exempt (PAY-14, RA 9504).
-  const minimumWageEarner = input.minimumWage != null && dailyRate != null && dailyRate.lessThanOrEqualTo(input.minimumWage);
+  const minimumWageEarner = regular && input.minimumWage != null && dailyRate != null && dailyRate.lessThanOrEqualTo(input.minimumWage);
   // Tax is on pay less contributions, so it waits with them (PAY-14).
-  if (!split.waitsFor) {
+  if (regular && !split.waitsFor) {
     taxablePay = minimumWageEarner
       ? // RR 11-2018 2.78.1(B)(13): only pay outside the exemption is taxed, with nothing off it.
         peso(Decimal.max(taxedAdjustments, 0))
@@ -584,7 +638,8 @@ export function computePayslip(input: PayslipInput): Payslip {
         { taxablePay: before.taxablePay, basicPay: 0 },
       ], ye.payment ?? null);
       yearEnd = { taxable, due: withholdingFor(table, taxable), withheld: peso(new Decimal(ye.withheld).plus(before.withheld)), previousWithheld: peso(before.withheld) };
-      withholdingTax = peso(yearEnd.due.minus(yearEnd.withheld));
+      // A non-regular's is only ever a refund: their pay is never taxed (owner, 2026-12-16).
+      withholdingTax = peso(regular ? yearEnd.due.minus(yearEnd.withheld) : Decimal.min(yearEnd.due.minus(yearEnd.withheld), 0));
     } else warnings.push("No annual tax table covers this cutoff, so the year-end tax adjustment wasn't made. Add one under Deductions.");
   }
   const beforeLoans = sum([bale, sss, philhealth, pagibig, withholdingTax, late]);
@@ -593,8 +648,16 @@ export function computePayslip(input: PayslipInput): Payslip {
   const net = peso(gross.minus(deductions).plus(adjustmentTotal));
   if (net.isNegative()) blockers.push(NET_BELOW_ZERO);
   const finalPay = input.finalPay ?? null;
-  // Final pay takes that month's loan payment only; the agency bills the rest (PAY-26, open question A6).
-  const loansLeft = finalPay ? (input.governmentLoans ?? []).filter((l) => (l.monthsLeft ?? 0) > 0) : [];
+  // Final pay takes an SSS loan's whole balance as far as net pay covers, and
+  // the employer reports the rest to SSS by the end of the next month (SSS
+  // Circular 2025-004, open question A6). Pag-IBIG bills its own rest (PAY-26).
+  // A warning: reporting is the admin's job; the PDF's loan line shows what wasn't taken.
+  const sssLeft = finalPay ? sum(governmentLoans.filter((l) => wholeBalance(l.kind)).map((l) => l.notTaken)) : peso(0);
+  const loansLeft = finalPay
+    ? (input.governmentLoans ?? []).filter((l) => (l.monthsLeft ?? 0) > 0 && !(wholeBalance(l.kind) && governmentLoans.some((g) => g.id === l.id)))
+    : [];
+  if (sssLeft.greaterThan(0))
+    warnings.push(`Final pay couldn't take ${formatPeso(sssLeft)} of the SSS loan balance. Report the rest to SSS by ${formatLongDate(addDays(`${shiftMonth(finalPay!.separatedOn.slice(0, 7), 2)}-01`, -1))}.`);
   const notes: string[] = [...split.notes];
   if (loansLeft.length)
     notes.push(`The agency bills the rest of each government loan to them: ${loansLeft.map((l) => `${GOVERNMENT_LOAN_KINDS[l.kind].label}, ${l.monthsLeft} month${l.monthsLeft === 1 ? "" : "s"} left`).join("; ")}.`);
@@ -619,7 +682,7 @@ export function computePayslip(input: PayslipInput): Payslip {
     otherBenefits,
     holidays,
     premiumDays,
-    paidDays: LEAVE_LINES.filter((k) => k.paid).reduce((n, k) => n.plus(leaveDays[k.days]), new Decimal(daysWorked).plus(new Decimal(halfDays).times(0.5))).plus(holidays.length),
+    paidDays: LEAVE_LINES.filter((k) => k.paid).reduce((n, k) => n.plus(leaveDays[k.days]), new Decimal(daysWorked).plus(new Decimal(halfDays).times(0.5))).plus(holidays.length).plus(fixedDays ?? 0),
     gross,
     earnings,
     basicPay,
@@ -629,7 +692,7 @@ export function computePayslip(input: PayslipInput): Payslip {
     philhealth,
     pagibig,
     employmentType: input.employmentType,
-    notCovered: false,
+    notCovered: !regular,
     contributionHalf: split?.half ?? null,
     contributionBase: split?.base ?? null,
     philhealthBase: split.philhealthBase,
@@ -657,6 +720,8 @@ export function computePayslip(input: PayslipInput): Payslip {
     warnings,
     finalPay,
     governmentLoans,
+    payBasis: fixedDays === null ? "daily" : "fixed",
+    fixedDays: fixedDays ?? 0,
   };
 }
 
@@ -665,11 +730,23 @@ export function computePayslip(input: PayslipInput): Payslip {
 // month end takes the rest, all of it when the first cutoff took none. They
 // come last and take only what net pay still covers, in order. A first-cutoff
 // shortfall moves to the month end by itself; a month-end one is not taken and
-// dropped. Never an approval blocker. They wait with contributions.
+// dropped. Never an approval blocker. They wait with contributions. Final pay
+// adds an SSS loan's months left, and its shortfall is reported to SSS instead.
+const wholeBalance = (kind: GovernmentLoanKind) => GOVERNMENT_LOAN_KINDS[kind].agency === "sss";
+
+// An Open cutoff up to its last day (holidaysBefore is today only while Open):
+// its pay is only so far, so a month-end shortfall is a note, not a warning or not taken (PAY-4).
+const running = (input: PayslipInput) => input.holidaysBefore <= input.periodEnd;
+const SO_FAR = "It's checked again once the cutoff ends or is sent for review.";
+
 function takeLoans(input: PayslipInput, room: Money, notes: string[], warnings: string[]): GovernmentLoanLine[] {
   const c = input.contributions;
-  if (!("half" in c) || !input.governmentLoans?.length) return [];
-  const took = c.half === "month_end" ? c.first?.took?.loans : undefined;
+  // Final pay in a later month than the last day of work has no contributions
+  // but still takes SSS loans' whole balance, from the pay month (open question A6).
+  const later = "none" in c && !!input.finalPay;
+  if ((!("half" in c) && !later) || !input.governmentLoans?.length) return [];
+  const half = "half" in c ? c.half : "month_end";
+  const took = "half" in c && c.half === "month_end" ? c.first?.took?.loans : undefined;
   // What the first cutoff took of loans archived since, by kind. A new loan of
   // that kind this month replaces them, so it takes its monthly amount less
   // that, which counts once: each new loan draws on what's left, in order, up to
@@ -685,16 +762,21 @@ function takeLoans(input: PayslipInput, room: Money, notes: string[], warnings: 
     return peso(used);
   };
   let left = Decimal.max(room, 0);
-  const lines = input.governmentLoans.map((l) => {
+  const lines = input.governmentLoans.filter((l) => !later || wholeBalance(l.kind)).map((l) => {
     const monthly = peso(l.monthly);
-    const due = c.half === "first" ? monthly.dividedBy(2).toDecimalPlaces(2, Decimal.ROUND_DOWN) : peso(monthly.minus(tookFor(l, monthly)));
+    const balance = input.finalPay && wholeBalance(l.kind) ? monthly.times(l.monthsLeft ?? 0) : 0;
+    const due = half === "first" ? monthly.dividedBy(2).toDecimalPlaces(2, Decimal.ROUND_DOWN) : peso(monthly.minus(tookFor(l, monthly)).plus(balance));
     const amount = peso(Decimal.min(due, left));
     left = left.minus(amount);
     const short = peso(due.minus(amount));
-    if (c.half === "first" && short.greaterThan(0)) notes.push(`${formatPeso(short)} of the ${GOVERNMENT_LOAN_KINDS[l.kind].label} couldn't be taken, so it comes off the second cutoff.`);
-    return { id: l.id, kind: l.kind, amount, notTaken: c.half === "first" ? peso(0) : short };
+    if (half === "first" && short.greaterThan(0)) notes.push(`${formatPeso(short)} of the ${GOVERNMENT_LOAN_KINDS[l.kind].label} couldn't be taken, so it comes off the second cutoff.`);
+    return { id: l.id, kind: l.kind, amount, notTaken: half === "first" ? peso(0) : short };
   });
-  const notTaken = sum(lines.map((l) => l.notTaken));
+  const notTaken = sum(lines.filter((l) => !(input.finalPay && wholeBalance(l.kind))).map((l) => l.notTaken));
+  if (running(input)) {
+    if (notTaken.greaterThan(0)) notes.push(`Pay so far doesn't cover ${formatPeso(notTaken)} of government loans yet. ${SO_FAR}`);
+    return lines.map((l) => ({ ...l, notTaken: peso(0) }));
+  }
   if (notTaken.greaterThan(0)) warnings.push(`${formatPeso(notTaken)} of government loans couldn't be taken without net pay going below ₱0. It isn't carried to a later cutoff: the agency bills it again.`);
   return lines;
 }
@@ -711,15 +793,16 @@ const shares = (f: (a: Agency) => Decimal.Value): Shares => ({ sss: peso(f("sss"
 //     Pag-IBIG on the month's base (both cutoffs), what the month owes less what
 //     the first cutoff took. A Pag-IBIG share under ₱200 gives the difference
 //     back. The employer's shares and EC are the whole month's.
-// The SSS and Pag-IBIG base is the pay plus adjustments ticked Taxable.
+// The SSS and Pag-IBIG base is the pay plus adjustments ticked Taxable, less
+// late and undertime (RA 11199 Sec. 8(f), open question A4, owner 2026-12-14).
 // Contributions come before cash advances and tax, and never take more than
 // gross less late: what doesn't fit on the first cutoff moves to the month end
 // by itself; what doesn't fit at month end is reported as not taken.
 // A maternity month (`maternityPay` not null; DOLE DA 01 s. 2019, PhilHealth
 // FAQ on PC 2020-0005): at month end SSS and Pag-IBIG are on the higher of the
-// month's base and the usual monthly salary (daily rate x 26), PhilHealth is
+// month's base and the usual monthly salary (daily rate × 313 ÷ 12), PhilHealth is
 // owed even with no pay, and maternity pay adds room.
-function splitContributions(c: PayslipInput["contributions"], pay: Money, adjusted: Money, late: Money, warnings: string[], philhealthBase: Money | null, maternityPay: Money | null) {
+function splitContributions(c: PayslipInput["contributions"], pay: Money, adjusted: Money, late: Money, warnings: string[], dailyRate: Money | null, maternityPay: Money | null, soFar: boolean) {
   const zero = peso(0);
   const none = shares(() => 0);
   if ("waitsFor" in c) {
@@ -742,10 +825,11 @@ function splitContributions(c: PayslipInput["contributions"], pay: Money, adjust
   let employer = { ...none, ec: zero };
   let base: Money;
   let onSalary: Money | null = null;
+  const philhealthBase = dailyRate && monthlySalary(dailyRate);
 
   if (c.half === "first") {
     // Saved as it is, below ₱0 too, so a deduction still lowers the month's base.
-    base = pay.plus(adjusted);
+    base = pay.plus(adjusted).minus(late);
     if (!base.greaterThan(0)) {
       owes = none;
       notes.push(`No pay this cutoff. Pag-IBIG and SSS come off the second cutoff${c.takenOn ? ` (${c.takenOn})` : ""}.`);
@@ -759,10 +843,10 @@ function splitContributions(c: PayslipInput["contributions"], pay: Money, adjust
     const took = c.first?.took;
     const tookShares = took ? shares((a) => (a === "philhealth" ? 0 : took[a])) : none;
     firstTook = tookShares;
-    base = peso(Decimal.max(pay.plus(adjusted).plus(took?.gross ?? 0), 0));
+    base = peso(Decimal.max(pay.plus(adjusted).minus(late).plus(took?.gross ?? 0), 0));
     if (maternityPay !== null && philhealthBase?.greaterThan(base)) {
       base = philhealthBase;
-      notes.push(`Contributions are on her usual monthly salary, ${formatPeso(base)} (${formatPeso(base.dividedBy(PHILHEALTH_DAYS_A_MONTH))} × ${PHILHEALTH_DAYS_A_MONTH} days), because of maternity leave.`);
+      notes.push(`Contributions are on her usual monthly salary, ${formatPeso(base)} (${formatPeso(dailyRate!)} × ${WORK_DAYS_A_YEAR} ÷ 12), because of maternity leave.`);
     }
     // PhilHealth is owed when the month has pay, whatever its adjustments, or maternity leave, on the monthly basic salary.
     const monthPay = peso(pay.plus(took?.gross ?? 0).minus(took?.adjusted ?? 0));
@@ -793,6 +877,7 @@ function splitContributions(c: PayslipInput["contributions"], pay: Money, adjust
   let notTaken: Shares | null = null;
   if (shortTotal.greaterThan(0)) {
     if (c.half === "first") notes.push("Pay this cutoff was too small for all of its Pag-IBIG and SSS, so the rest comes off the second cutoff.");
+    else if (soFar) notes.push(`Pay so far doesn't cover ${formatPeso(shortTotal)} of contributions yet. ${SO_FAR}`);
     else {
       notTaken = short;
       warnings.push(`${formatPeso(shortTotal)} of contributions couldn't be taken without net pay going below ₱0. ${notTakenAdvice(maternityPay !== null)}`);
@@ -823,10 +908,11 @@ export const regularNightWorking = (p: Payslip) => `${hoursOf(p.regularNightMinu
 export const taxDetail = (p: Payslip, money: (v: Decimal) => string) =>
   // A minimum wage earner with no taxable pay all year still sees why they owe nothing.
   p.yearEnd && !(p.minimumWageEarner && p.yearEnd.taxable.isZero())
-    ? `Tax on ${money(p.yearEnd.taxable)} for the year: ${money(p.yearEnd.due)}, less ${money(p.yearEnd.withheld)} withheld${p.yearEnd.previousWithheld.isZero() ? "" : ` (${money(p.yearEnd.previousWithheld)} by the previous employer)`}`
+    ? `Tax on ${money(p.yearEnd.taxable)} for the year: ${money(p.yearEnd.due)}, less ${money(p.yearEnd.withheld)} withheld${p.yearEnd.previousWithheld.isZero() ? "" : ` (${money(p.yearEnd.previousWithheld)} by the previous employer)`}${p.notCovered ? `; none taken from ${EMPLOYMENT_TYPE_LABEL[p.employmentType].toLowerCase()} pay` : ""}`
   : p.minimumWageEarner ? (p.taxablePay?.isZero() === false ? `Minimum wage earner, on ${money(p.taxablePay)} taxable pay` : "Minimum wage earner: tax exempt")
   : p.taxablePay ? `on ${money(p.taxablePay)} taxable pay`
   : p.contributionsWaitFor ? `Waits for ${p.contributionsWaitFor}`
+  : p.notCovered ? `None for ${EMPLOYMENT_TYPE_LABEL[p.employmentType].toLowerCase()}`
   : "not withheld";
 
 /**
@@ -847,7 +933,7 @@ export function contributionLine(p: Payslip, agency: Agency, money: (v: Decimal)
   }
   // PhilHealth is on the monthly basic salary, never split with the first cutoff.
   if (agency === "philhealth" && p.contributionHalf === "month_end" && p.philhealthBase) {
-    return { detail: `On ${money(p.philhealthBase)} basic salary (${money(p.dailyRate ?? p.philhealthBase.dividedBy(PHILHEALTH_DAYS_A_MONTH))} × ${PHILHEALTH_DAYS_A_MONTH} days)${notTaken}`, elsewhere: false };
+    return { detail: `On ${money(p.philhealthBase)} basic salary${p.dailyRate ? ` (${money(p.dailyRate)} × ${salaryWorking(p.dailyRate, p.philhealthBase)})` : ""}${notTaken}`, elsewhere: false };
   }
   if (p.contributionHalf === "month_end" && p.owes && p.firstTook && !p.firstTook[agency].isZero()) {
     return { detail: `Month owes ${money(p.owes[agency])}, first cutoff took ${money(p.firstTook[agency])}${notTaken}`, elsewhere: false };
@@ -864,11 +950,14 @@ const SECOND_CUTOFF = "Deducted on the second cutoff's pay";
 // so nothing is lost to floating point. `fromSaved` rebuilds the same object.
 export type SavedPayslip = ReturnType<typeof toSaved>;
 
+// Whether a leave line is priced: from v21 maternity leave allocation days are paid (PAY-27).
+export const leavePaid = (p: Pick<Payslip, "unpaidAllocation">, k: (typeof LEAVE_LINES)[number]) => k.paid && !(p.unpaidAllocation && k.days === "allocationDays");
+
 const leaveDaysOf = (p: Partial<Record<LeaveDays, number>>) => Object.fromEntries(LEAVE_LINES.map((k) => [k.days, p[k.days] ?? 0])) as Record<LeaveDays, number>;
 
 export function toSaved(p: Payslip) {
   return {
-    v: 19,
+    v: 24,
     dailyRate: p.dailyRate?.toFixed(2) ?? null,
     hourlyRate: p.hourlyRate?.toFixed(2) ?? null,
     overtimeByRate: p.overtimeByRate.map((o) => ({ percent: o.percent.toString(), minutes: o.minutes })),
@@ -930,6 +1019,8 @@ export function toSaved(p: Payslip) {
     warnings: p.warnings,
     finalPay: p.finalPay,
     governmentLoans: p.governmentLoans.map((l) => ({ id: l.id, kind: l.kind, amount: l.amount.toFixed(2), notTaken: l.notTaken.toFixed(2) })),
+    payBasis: p.payBasis,
+    fixedDays: p.fixedDays,
   };
 }
 
@@ -962,10 +1053,10 @@ export function fromSaved(saved: SavedPayslip): Payslip {
     paidDays: d(s.paidDays),
     gross: d(s.gross),
     // Payslips saved before earnings parts (v1 to v4) count as not split.
-    // v5 and v6 had no premium part; before v8 the leave part was annual leave only;
-    // before v15 there was no 13th month part; before v16 no regular-hours night part.
+    // v5 and v6 had no premium part; before v8 the leave part was service incentive leave only;
+    // before v15 there was no 13th month part; before v16 no regular-hours night part; before v24 no fixed days.
     earnings: s.earnings
-      ? ({ premium: d("0"), nightDifferential: d("0"), regularNightDifferential: d("0"), unusedLeave: d("0"), thirteenthMonth: d("0"), ...Object.fromEntries(Object.entries(s.earnings).map(([k, v]) => [k === "annualLeave" ? "paidLeave" : k, d(v)])) } as Record<EarningKind, Money>)
+      ? ({ premium: d("0"), nightDifferential: d("0"), regularNightDifferential: d("0"), unusedLeave: d("0"), thirteenthMonth: d("0"), fixedDays: d("0"), ...Object.fromEntries(Object.entries(s.earnings).map(([k, v]) => [k === "annualLeave" ? "paidLeave" : k, d(v)])) } as Record<EarningKind, Money>)
       : null,
     premiumDays: s.premiumDays ?? 0,
     // A kind added after a payslip was saved has 0 days (sick leave before v8).
@@ -983,8 +1074,9 @@ export function fromSaved(saved: SavedPayslip): Payslip {
     // Payslips saved before employment types (v1 to v5) were all regular; part_time
     // was renamed project_based (v12).
     employmentType: employmentType(s.employmentType),
-    // Before v12 only regulars paid contributions and tax.
-    notCovered: (s.v ?? 1) < 12 && (s.employmentType ?? "regular") !== "regular",
+    // Only regulars paid contributions and tax before v12 and from v23 (2026-12-16).
+    notCovered: (s.employmentType ?? "regular") !== "regular" && ((s.v ?? 1) < 12 || (s.v ?? 1) >= 23),
+    unpaidAllocation: (s.v ?? 1) < 21,
     // Before the split (v1 to v5) the month end took everything; v1 has no base or employer shares.
     contributionHalf: s.contributionHalf ?? null,
     contributionBase: s.contributionBase ? d(s.contributionBase) : null,
@@ -1022,6 +1114,9 @@ export function fromSaved(saved: SavedPayslip): Payslip {
     finalPay: s.finalPay ?? null,
     // Before v19 no payslip took government loans.
     governmentLoans: (s.governmentLoans ?? []).map((l) => ({ id: l.id, kind: l.kind, amount: d(l.amount), notTaken: d(l.notTaken) })),
+    // Before v24 everyone was on daily pay (PAY-28).
+    payBasis: s.payBasis ?? "daily",
+    fixedDays: s.fixedDays ?? 0,
   };
 }
 
@@ -1061,7 +1156,8 @@ export function deductionParts(payslips: (Pick<Payslip, (typeof DEDUCTION_PARTS)
     ...DEDUCTION_PARTS.map(([key, label]) => ({ key, label, amount: sum(payslips.map((p) => p[key])) })),
     { key: "governmentLoans" as const, label: "Government loans", amount: sum(payslips.flatMap((p) => p.governmentLoans.map((l) => l.amount))) },
   ];
-  const percents = percentsOf(parts.map((p) => p.amount));
+  // A refund (a second cutoff's Pag-IBIG, a year-end tax refund) is below ₱0: shares are of what was taken.
+  const percents = percentsOf(parts.map((p) => Decimal.max(p.amount, 0)));
   return parts.map((p, i) => ({ ...p, percent: percents[i]! }));
 }
 

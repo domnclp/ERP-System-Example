@@ -48,7 +48,7 @@ A private tool built for one company's Philippine payroll: semi-monthly cutoffs 
 ## Evidence on Hand
 
 - Only fake seed data (`supabase/seed.sql`, 10 test employees). There are no real figures, screenshots of real payroll, or testimonials, and none should be made up.
-- A past Excel payroll sample, with names removed, is expected from the user to check calculations against. It isn't in the repository yet.
+- The calculations haven't been checked against a past Excel payroll. The Super Admin dropped that check on 2026-12-19 (PAY-15).
 
 ## Product Principles
 

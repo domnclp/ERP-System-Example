@@ -25,11 +25,11 @@ An afternoon time out after midnight, ticked on the sheet, up to 07:00. It's rea
 _Avoid_: overnight, next-day shift
 
 **Short break**:
-One of the two paid 15-minute breaks, one in each session (10:00 and 15:00). Nobody punches for it. Late or undertime that covers a short break leaves it out.
+One of the two 15-minute breaks, one in each session (10:00 and 15:00). Nobody punches for it. It isn't part of the 8 paid hours, so late or undertime that covers a short break leaves it out.
 _Avoid_: coffee break, snack break
 
 **Attendance day**:
-One employee's attendance on one date: present (the whole day), half day (one session, morning or afternoon), absent, annual leave, sick leave, or holiday, with a time in and out for each session worked. On the sheet it's picked by hand; the times measure late, undertime and overtime. Entered by hand, imported, or (later) sent by the terminal.
+One employee's attendance on one date: present (the whole day), half day (one session, morning or afternoon), absent, service incentive leave, sick leave, or holiday, with a time in and out for each session worked. On the sheet it's picked by hand; the times measure late, undertime and overtime. Entered by hand, imported, or (later) sent by the terminal.
 _Avoid_: DTR row, log
 
 **Not worked**:
@@ -56,12 +56,24 @@ Time left before a session's end time. Both sessions' time adds up to one undert
 _Avoid_: UT, early out
 
 **Request**:
-One item for one employee in a cutoff that waits for a decision: a bale, overtime, undertime, late, a half day, an absence, annual leave, sick leave, or work on a rest day or holiday. It is **Waiting** until someone with Payroll Approve decides it, and changing what was decided makes it Waiting again. A cutoff can't be sent for review while any of its requests is still Waiting.
+One item for one employee in a cutoff that waits for a decision: a bale, overtime, undertime, late, a half day, an absence, service incentive leave, sick leave, or rest day or holiday work. It is **Waiting** until someone with Payroll Approve decides it, and changing what was decided makes it Waiting again. A cutoff can't be sent for review while any of its requests is still Waiting.
 _Avoid_: approval item, exception, pending entry
+
+**Rest day or holiday work**:
+A Present or Half day entered on a rest day or a holiday off work. It's a request: approving it keeps the day and earns the premium; rejecting it restores the rest day, or Holiday on a regular holiday.
+_Avoid_: day off work, day-off work
 
 **Attendance override**:
 An admin correcting or excusing an attendance result, such as a missed punch or a late arrival beyond the grace period. Excusing late, or allowing undertime without deduction, needs Payroll Approve and a reason.
 _Avoid_: manual edit, adjustment
+
+**Time record**:
+One employee's attendance days for one cutoff, with the times in and out, printed on one page with a place to sign at the bottom.
+_Avoid_: time card (that is the Comix card), DTR, timesheet
+
+**Time records sheet**:
+Everyone's hours for one cutoff on one printed table, by department, with a space for each employee to sign their own row. It replaces the signed Comix time cards.
+_Avoid_: timesheet, attendance sheet (that is an employee's sheet on screen)
 
 ## Maintenance
 

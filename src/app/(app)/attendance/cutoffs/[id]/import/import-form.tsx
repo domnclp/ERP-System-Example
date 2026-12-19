@@ -166,7 +166,7 @@ export function ImportForm({ cutoffId, period, fieldStaff }: { cutoffId: string;
                   <td className={`${td} tabular-nums`}>{r.employeeNo || "—"}</td>
                   <td className={`${td} tabular-nums`}>{r.date || "—"}</td>
                   {TIMES.map(([key]) => <td key={key} className={`${td} tabular-nums`}>{r[key] || "—"}</td>)}
-                  <td className={`${td} ${r.problem ? "text-danger" : "text-slate"}`}>{r.problem ?? ([r.field && "Field day", r.nextDay && "Next day"].filter(Boolean).join(", ") || "OK")}</td>
+                  <td className={`${td} ${r.problem ? "text-danger" : "text-slate"}`}>{r.problem ?? ([r.field && "Flexible schedule", r.nextDay && "Next day"].filter(Boolean).join(", ") || "OK")}</td>
                 </tr>
               ))}
             </tbody>

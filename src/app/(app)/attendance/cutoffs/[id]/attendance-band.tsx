@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Check } from "iconoir-react";
+import { ArrowOutward, Check } from "@material-symbols-svg/react/w300";
 import { useLookFilter } from "@/components/flagged-table";
 import { nameLink } from "@/components/ui";
 import { DeductionsDonut, useActivePart, type ChartPart } from "@/app/(app)/payroll/cutoffs/[id]/totals-charts";
@@ -74,7 +74,7 @@ function DayDonut({ d }: { d: BandData["day"] }) {
   if (d.kind !== "work")
     return (
       <p className="text-sm text-slate">
-        <span className="font-semibold text-ink">{d.offLabel}.</span> {d.dayOffWork ? `${plural(d.dayOffWork, "person")} worked, as day-off work.` : "No one worked."}
+        <span className="font-semibold text-ink">{d.offLabel}.</span> {d.dayOffWork ? `${plural(d.dayOffWork, "person")} worked, as rest day or holiday work.` : "No one worked."}
       </p>
     );
   const parts = [
@@ -219,7 +219,7 @@ function ShowThem({ count }: { count: number }) {
   return (
     <button type="button" onClick={() => setAsked(!asked)} className={`mt-2 inline-flex min-h-8 cursor-pointer items-center gap-1 ${nameLink}`}>
       {asked ? "Show everyone" : `Show all ${count} in the table`}
-      {asked ? null : <ArrowUpRight width={14} height={14} aria-hidden="true" />}
+      {asked ? null : <ArrowOutward width={14} height={14} aria-hidden="true" />}
     </button>
   );
 }

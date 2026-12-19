@@ -1,10 +1,10 @@
 // A full year of FAKE payroll for testing the reports: 100 employees with every
-// detail filled in, every half-month cutoff from January to Dec 1–15, attendance with overtime, late,
+// detail filled in, every half-month cutoff from January to Dec 16–31, attendance with overtime, late,
 // undertime, leave, holiday and rest-day work, cash advances and adjustments.
-// Dec 1–15 is Open with plain present days, so it has no requests waiting.
-// Every cutoff before it (Jan 1 to Nov 30) is approved and locked with payslips the app itself computes
+// Dec 16–31 is Open with plain present days, so it has no requests waiting.
+// Every cutoff before it (Jan 1 to Dec 15) is approved and locked with payslips the app itself computes
 // (loadCutoffPayroll and toSaved, as approveCutoff does), so the reports read
-// real saved payslips. Every one of those months is remitted and filed. Local Supabase only; every name and number is made up
+// real saved payslips. January to November are remitted and filed. Local Supabase only; every name and number is made up
 // (SYS-9). Run it right after a reset:
 //
 //   npm run db:reset
@@ -37,11 +37,11 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => db }));
 
 const YEAR_START = "2026-01-01";
-const OPEN_START = "2026-12-01";
+const OPEN_START = "2026-12-16";
 // Filled up to yesterday, so no day of the open cutoff is empty and waiting as an absence (ATT-6).
-// shortcut: stops at Dec 15; move the open cutoff when the default data should be in a later one.
+// shortcut: stops at Dec 31; move the open cutoff when the default data should be in a later one.
 const YESTERDAY = addDays(todayInManila(), -1);
-const LAST_ENTERED = YESTERDAY < "2026-12-15" ? YESTERDAY : "2026-12-15";
+const LAST_ENTERED = YESTERDAY < "2026-12-31" ? YESTERDAY : "2026-12-31";
 const COUNT = 100;
 
 const ok = <T>(what: string, r: { data: T; error: { message: string } | null }) => {
@@ -204,11 +204,12 @@ test("fills 2026 with fake payroll", async () => {
   for (const p of PEOPLE) {
     const row = {
       first_name: p.first, middle_name: p.middle, last_name: p.last, department_id: dept(p.dept), job_designation_id: designation(p).id,
-      hire_date: p.hire, status: p.status ?? "active", employment_type: p.type, ...idsFor(p),
+      hire_date: p.hire, status: p.status ?? "active", employment_type: p.type,
       separated_on: p.status === "separated" ? p.lastDay ?? null : null, separation_reason: p.status === "separated" ? ("resigned" as const) : null,
     };
     if (SEEDED.has(p.n)) ok(`update ${p.first}`, await db.from("employees").update(row).eq("id", emp(p.n)));
     else ok(`add ${p.first}`, await db.from("employees").insert({ id: emp(p.n), ...row }));
+    ok(`add IDs for ${p.first}`, await db.from("employee_private").upsert({ employee_id: emp(p.n), ...idsFor(p) }));
   }
   // Birthday, address, contact number, sex and civil status for everyone.
   const STREETS = ["Sumulong Highway", "M. L. Quezon Street", "Ortigas Avenue Extension", "Marcos Highway", "Olalia Road", "Circumferential Road"];
@@ -218,10 +219,13 @@ test("fills 2026 with fake payroll", async () => {
     const hireYear = Number(p.hire.slice(0, 4));
     const born = Math.min(1968 + (roll(`born${p.n}`) % 36), hireYear - 19);
     const mm = String(1 + (roll(`bm${p.n}`) % 12)).padStart(2, "0"), dd = String(1 + (roll(`bd${p.n}`) % 28)).padStart(2, "0");
-    ok(`add details for ${p.first}`, await db.from("employees").update({
-      birth_date: `${born}-${mm}-${dd}`, contact_number: `+63 9${digits(`ph${p.n}`, 2)} ${digits(`pH${p.n}`, 3)} ${digits(`Ph${p.n}`, 4)}`,
-      home_address: `${1 + (roll(`hn${p.n}`) % 300)} ${STREETS[roll(`st${p.n}`) % 6]}, Brgy. ${BARANGAYS[roll(`bg${p.n}`) % 7]}, Sample City`,
+    ok(`add contact number for ${p.first}`, await db.from("employees").update({
+      contact_number: `+63 9${digits(`ph${p.n}`, 2)} ${digits(`pH${p.n}`, 3)} ${digits(`Ph${p.n}`, 4)}`,
     }).eq("id", emp(p.n)));
+    ok(`add details for ${p.first}`, await db.from("employee_private").upsert({
+      employee_id: emp(p.n), birth_date: `${born}-${mm}-${dd}`,
+      home_address: `${1 + (roll(`hn${p.n}`) % 300)} ${STREETS[roll(`st${p.n}`) % 6]}, Brgy. ${BARANGAYS[roll(`bg${p.n}`) % 7]}, Sample City`, zip_code: "1000",
+    }));
     const sex = sexOf(p), r = roll(`civil${p.n}`);
     const solo = sex === "female" && r < 60;
     ok(`add personal details for ${p.first}`, await db.from("employee_personal_details").upsert({
@@ -240,12 +244,12 @@ test("fills 2026 with fake payroll", async () => {
   const restDays = ok("read settings", await db.from("payroll_settings").select("rest_days").single()).rest_days;
   const working = (d: string) => !restDays.includes(dayOfWeek(d)) && !holidays.has(d);
 
-  // Cutoffs: every half-month from January to Dec 1–15, the last one.
+  // Cutoffs: every half-month from January to Dec 16–31, the last one.
   const periods: { start: string; end: string }[] = [];
   for (let m = 1; m <= 12; m++) {
     const mm = String(m).padStart(2, "0");
     periods.push({ start: `2026-${mm}-01`, end: `2026-${mm}-15` });
-    if (m < 12) periods.push({ start: `2026-${mm}-16`, end: lastOfMonth(m) });
+    periods.push({ start: `2026-${mm}-16`, end: lastOfMonth(m) });
   }
   const cutoffs: Pick<Database["public"]["Tables"]["cutoffs"]["Row"], "id" | "period_start" | "period_end" | "pay_month" | "half" | "status">[] = [];
   // Paid 5 days after the period end, on the working day before when that's a
@@ -332,7 +336,7 @@ test("fills 2026 with fake payroll", async () => {
     ok("lock", await db.from("cutoffs").update({ status: "locked" }).eq("id", c.id));
   }
 
-  // Every locked month is remitted and filed (PAY-21), paid on the 8th of the
+  // Every month with both cutoffs locked is remitted and filed (PAY-21), paid on the 8th of the
   // next month, before every due date, and never after today.
   const AGENCIES = ["sss", "philhealth", "pagibig", "bir"] as const;
   const paidMonths = cutoffs.slice(0, -1).filter((c) => c.half === "month_end").map((c) => c.pay_month);
@@ -341,11 +345,11 @@ test("fills 2026 with fake payroll", async () => {
     return { agency, month, paid_on: eighth < todayInManila() ? eighth : todayInManila(), reference_no: `${agency.toUpperCase()}-${month.slice(0, 7)}-${digits(agency + month, 6)}` };
   }))));
 
-  // What the reports will read: remittances every month, ₱0 tax for minimum
+  // What the reports will read: contributions every month, ₱0 tax for minimum
   // wage earners, and tax for the higher earners.
   const year = await loadSavedPayslips(YEAR_START, "2026-12-31");
   const months = new Set(year.filter((r) => r.payslip.sss.greaterThan(0)).map((r) => cutoffs.find((c) => c.id === r.cutoffId)!.pay_month));
-  expect(months.size).toBe(11);
+  expect(months.size).toBe(12); // December from its first cutoff (PAY-4)
   const waiting = ok("count waiting requests", await db.rpc("waiting_requests", { p_cutoff_id: cutoffs.at(-1)!.id }));
   expect(waiting).toEqual([]);
   const mwe = year.filter((r) => r.payslip.minimumWageEarner);

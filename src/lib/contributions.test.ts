@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contributionBasis, contributionFor, loanRemittanceFigures, monthChecks, remittanceFigures, tableOn, type ContributionTable } from "./contributions";
+import { contributionBasis, contributionFor, loanPayments, loanRemittanceFigures, monthChecks, remittanceFigures, remitsFor, tableOn, type ContributionTable } from "./contributions";
 
 // The shapes the migration seeds, cut down to the rows these tests reach.
 const SSS: ContributionTable = {
@@ -79,6 +79,14 @@ describe("tableOn", () => {
   });
 });
 
+describe("remitsFor (PAY-4)", () => {
+  it("lists a covered month, and a non-regular only with a loan", () => {
+    expect(remitsFor([{ notCovered: true, governmentLoans: [] }, { notCovered: false, governmentLoans: [] }])).toBe(true);
+    expect(remitsFor([{ notCovered: true, governmentLoans: [] }])).toBe(false);
+    expect(remitsFor([{ notCovered: true, governmentLoans: [{}] }])).toBe(true);
+  });
+});
+
 describe("remittanceFigures", () => {
   it("adds both shares and SSS EC per agency, to the centavo", () => {
     const r = remittanceFigures([
@@ -136,6 +144,27 @@ describe("loanRemittanceFigures (PAY-4, PAY-21)", () => {
   });
 });
 
+describe("loanPayments (PAY-4, PAY-21)", () => {
+  const line = (id: string, kind: "sss_salary" | "pagibig_calamity" | "pagibig_multi_purpose", amount: string, notTaken = "0.00") => ({ id, kind, amount, notTaken });
+  const show = (r: ReturnType<typeof loanPayments>) => r.map((l) => [l.id, l.kind, l.taken.toFixed(2), l.notTaken.toFixed(2)]);
+
+  it("adds each loan's payments across the month's payslips, two loans of one kind apart, in the kinds' order", () => {
+    expect(show(loanPayments([
+      { governmentLoans: [line("b", "pagibig_multi_purpose", "450.00"), line("c", "pagibig_multi_purpose", "300.00"), line("a", "sss_salary", "600.00")] },
+      { governmentLoans: [line("a", "sss_salary", "600.00"), line("b", "pagibig_multi_purpose", "450.00", "50.00"), line("c", "pagibig_multi_purpose", "300.00"), line("d", "pagibig_calamity", "250.00")] },
+    ]))).toEqual([
+      ["a", "sss_salary", "1200.00", "0.00"],
+      ["b", "pagibig_multi_purpose", "900.00", "50.00"],
+      ["c", "pagibig_multi_purpose", "600.00", "0.00"],
+      ["d", "pagibig_calamity", "250.00", "0.00"],
+    ]);
+  });
+
+  it("has nothing for a month with no government loans", () => {
+    expect(loanPayments([{ governmentLoans: [] }])).toEqual([]);
+  });
+});
+
 describe("monthChecks", () => {
   const cut = (id: string, half: "first" | "month_end", status = "approved", pay_month = "2027-02-01") => ({ id, period_start: "", period_end: "", status, pay_month, half });
 
@@ -159,11 +188,11 @@ describe("monthChecks", () => {
 describe("contributionBasis", () => {
   const money = (v: { toFixed: (n: number) => string }) => `₱${v.toFixed(2)}`;
   it("names the bracket for a fixed share", () => {
-    expect(contributionBasis(SSS, 24800, money)).toBe("₱24800.00 month pay, bracket ₱24750.00–₱25249.99");
-    expect(contributionBasis(SSS, 40000, money)).toBe("₱40000.00 month pay, bracket ₱34750.00 and up");
+    expect(contributionBasis(SSS, 24800, money)).toBe("₱24800.00 base, bracket ₱24750.00–₱25249.99");
+    expect(contributionBasis(SSS, 40000, money)).toBe("₱40000.00 base, bracket ₱34750.00 and up");
   });
   it("shows the percent for a percent share", () => {
-    expect(contributionBasis(PHILHEALTH, 25000, money)).toBe("2.5% × ₱25000.00 month pay");
+    expect(contributionBasis(PHILHEALTH, 25000, money)).toBe("2.5% × ₱25000.00 base");
   });
   it("is null when no row covers the pay", () => {
     expect(contributionBasis({ ...SSS, rows: [] }, 25000, money)).toBeNull();

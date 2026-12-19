@@ -1,13 +1,14 @@
-import { CheckCircle } from "iconoir-react";
+import { CheckCircle } from "@material-symbols-svg/react/w300";
 import type { DueStatus } from "@/lib/due-dates";
 
 // The report tabs and figures band shared by Government remittances and
 // Year-end reports (design/reports.md).
 
 // A report tab, as the inventory category tabs: ink 600 over a navy underline when picked.
+// The underline is the row's SlidingHighlight.
 export const tab = (on: boolean) =>
   `-mb-px inline-flex h-11 items-center gap-2 border-b-2 px-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${
-    on ? "border-navy-800 font-semibold text-ink" : "border-transparent font-medium text-slate hover:border-hairline hover:text-ink"
+    on ? "border-transparent font-semibold text-ink" : "border-transparent font-medium text-slate hover:border-hairline hover:text-ink"
   }`;
 
 const DOT: Partial<Record<DueStatus, [string, string]>> = {

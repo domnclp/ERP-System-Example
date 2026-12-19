@@ -6,6 +6,7 @@ import { DepartmentTag } from "@/components/department-tag";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { card, cardTd, cardTh, nameLink } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
+import { lastName } from "@/lib/names";
 import { selectAll } from "@/lib/select-all";
 import { createClient } from "@/lib/supabase/server";
 import { loadDepartments } from "../data";
@@ -42,7 +43,7 @@ async function Departments({ searchParams }: Pick<PageProps<"/employees/departme
   const [departments, staff, { data: designations }, { data: archivedDepartments }, chosen] = await Promise.all([
     loadDepartments(),
     selectAll((from, to) =>
-      supabase.from("employees").select("department_id, job_designation_id, first_name, last_name, status, archived_at").order("last_name").order("first_name").order("id").range(from, to),
+      supabase.from("employees").select("department_id, job_designation_id, first_name, last_name, name_extension, status, archived_at").order("last_name").order("first_name").order("id").range(from, to),
     ),
     supabase.from("job_designations").select("id, name, department_id, archived_at, field_staff").order("name"),
     supabase.from("departments").select("id, name, colour").not("archived_at", "is", null).order("name"),
@@ -58,7 +59,7 @@ async function Departments({ searchParams }: Pick<PageProps<"/employees/departme
     used.add(s.department_id);
     if (s.archived_at || s.status === "separated") continue;
     headcount.set(s.department_id, (headcount.get(s.department_id) ?? 0) + 1);
-    if (s.job_designation_id) holders.set(s.job_designation_id, [...(holders.get(s.job_designation_id) ?? []), { name: `${s.first_name} ${s.last_name}`, initials: `${s.first_name[0] ?? ""}${s.last_name[0] ?? ""}` }]);
+    if (s.job_designation_id) holders.set(s.job_designation_id, [...(holders.get(s.job_designation_id) ?? []), { name: `${s.first_name} ${lastName(s)}`, initials: `${s.first_name[0] ?? ""}${s.last_name[0] ?? ""}` }]);
   }
   // Without the full employee list, offer no Delete.
   const unused = (id: string) => canArchive && !staff.error && !used.has(id);

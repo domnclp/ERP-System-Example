@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Calendar, NavArrowLeft, NavArrowRight } from "iconoir-react";
+import { CalendarMonth, ChevronLeft, ChevronRight } from "@material-symbols-svg/react/w300";
 import { addDays, toDate, toIso } from "@/lib/cutoffs";
 import { MONTHS, formatFieldDate, formatLongDate, formatMonthYear } from "@/lib/dates";
 
@@ -131,7 +131,7 @@ export function DatePicker(props: {
         className={`flex h-12 w-full items-center justify-between gap-2 rounded-md border bg-surface px-3 text-left text-sm tabular-nums hover:border-line-strong focus-visible:border-link focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${props.invalid ? "border-danger" : open ? "border-link" : "border-line"} ${value ? "text-ink" : "text-placeholder"}`}
       >
         <span className="truncate">{value ? formatFieldDate(value) : "Choose a day"}</span>
-        <Calendar width={18} height={18} aria-hidden="true" className="shrink-0 text-slate" />
+        <CalendarMonth width={18} height={18} aria-hidden="true" className="shrink-0 text-slate" />
       </button>
       <input type="hidden" name={props.name} value={value} />
 
@@ -141,7 +141,7 @@ export function DatePicker(props: {
         >
           <div className="mb-2 flex items-center justify-between">
             <button type="button" onClick={() => setFocus(shiftMonth(focus, -1))} aria-label="Previous month" className="inline-flex size-10 items-center justify-center rounded-md text-slate hover:bg-copy-2 hover:text-ink">
-              <NavArrowLeft width={18} height={18} aria-hidden="true" />
+              <ChevronLeft width={18} height={18} aria-hidden="true" />
             </button>
             {props.pickYear ? (
               <p className="flex items-center gap-1 text-sm font-medium text-ink">
@@ -161,7 +161,7 @@ export function DatePicker(props: {
               <p aria-live="polite" className="text-sm font-medium text-ink">{formatMonthYear(focus)}</p>
             )}
             <button type="button" onClick={() => setFocus(shiftMonth(focus, 1))} aria-label="Next month" className="inline-flex size-10 items-center justify-center rounded-md text-slate hover:bg-copy-2 hover:text-ink">
-              <NavArrowRight width={18} height={18} aria-hidden="true" />
+              <ChevronRight width={18} height={18} aria-hidden="true" />
             </button>
           </div>
           <div ref={grid} role="grid" aria-label={formatMonthYear(focus)}>

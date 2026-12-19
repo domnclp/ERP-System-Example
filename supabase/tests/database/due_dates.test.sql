@@ -24,8 +24,8 @@ update public.admin_accounts set archived_at = null where email in ('admin-test@
 
 select results_eq(
   $$ select agency::text, day, december_day from public.due_date_rules order by due_date_rules.agency $$,
-  $$ values ('sss', null::smallint, null::smallint), ('philhealth', 15::smallint, null), ('pagibig', 15::smallint, null), ('bir', 10::smallint, 15::smallint) $$,
-  'the rules start as SSS on the last day, PhilHealth and Pag-IBIG on the 15th, BIR on the 10th and December''s on January 15');
+  $$ values ('sss', null::smallint, null::smallint), ('philhealth', 15::smallint, null), ('pagibig', 7::smallint, null), ('bir', 10::smallint, 15::smallint) $$,
+  'the rules start as SSS on the last day, PhilHealth on the 15th, Pag-IBIG on the 7th (Circular 499), BIR on the 10th and December''s on January 15');
 
 set local role anon;
 select throws_ok($$ select * from public.due_date_rules $$, '42501', null, 'signed-out visitors cannot read the rules');

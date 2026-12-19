@@ -59,7 +59,7 @@ select lives_ok($$ select pg_temp.decide_time('late', 'waived', 'Road closure', 
   'late on a half day can be excused');
 select throws_ok(
   $$ update public.attendance_days set status = 'rest_day' where work_date = '2031-02-03' $$,
-  '42501', 'Reject the day-off work request to restore a rest day.', 'only a decision can set Rest day');
+  '42501', 'Reject the rest day or holiday work request to restore a rest day.', 'only a decision can set Rest day');
 select throws_ok($$ select pg_temp.decide_time('late', 'waived', '  ') $$,
   '23514', 'Give a reason of up to 300 characters.', 'excusing late needs a reason');
 select lives_ok($$ select pg_temp.decide_time('late', 'waived', 'Road closure') $$, 'late can be excused');
@@ -100,8 +100,11 @@ select throws_ok(
 update public.attendance_days set status = 'half_day', afternoon_in = null, afternoon_out = null where work_date = '2031-02-06';
 select pg_temp.decide_day('2031-02-06', 'approved');
 update public.cutoffs set status = 'in_review' where id = '00000000-0000-4000-e000-000000000251';
+-- Only the server saves payslips (security week ticket 09).
+reset role;
 insert into public.payslips (cutoff_id, employee_id, lines, gross, net) values
   ('00000000-0000-4000-e000-000000000251', '00000000-0000-4000-d000-000000000008', '{"v":1}', 1000, 900);
+set local role authenticated;
 insert into public.holidays (holiday_date, name, kind) values ('2031-02-06', 'New holiday', 'special_non_working');
 select is((select waiting from public.waiting_requests('00000000-0000-4000-e000-000000000251')), 1,
   'an earlier half day decision does not approve work on a new holiday');
@@ -112,7 +115,7 @@ update public.cutoffs set status = 'open', status_note = 'Process new holiday wo
 where id = '00000000-0000-4000-e000-000000000251';
 select lives_ok($$ select pg_temp.decide_day('2031-02-06', 'approved') $$, 'the new kind of work can be approved');
 select is((select count(*) from public.waiting_requests('00000000-0000-4000-e000-000000000251')), 0::bigint,
-  'the cutoff can proceed with the new day-off work approval');
+  'the cutoff can proceed with the new rest day or holiday work approval');
 
 select * from finish();
 rollback;

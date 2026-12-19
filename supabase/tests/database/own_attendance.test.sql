@@ -138,17 +138,15 @@ select lives_ok(
   'but still types them');
 reset role;
 
--- Only the Super Admin links an account to an employee, even with Users Edit (ACC-3).
+-- Only the Super Admin links an account to an employee (ACC-3). Users offers View only (ACC-5).
 select set_config('request.jwt.claims', '', true);
-insert into public.role_permissions (role_id, module, action) values
-  ('00000000-0000-4000-a000-000000000003', 'users', 'view'), ('00000000-0000-4000-a000-000000000003', 'users', 'edit');
+insert into public.role_permissions (role_id, module, action) values ('00000000-0000-4000-a000-000000000003', 'users', 'view');
 select pg_temp.act_as('admin-test@example.test', 'aal2');
-select throws_ok(
-  $$ update public.admin_accounts set employee_id = null where email = 'assistant@example.test' $$,
-  '42501', 'Only the Super Admin can change an account''s employee record.',
-  'Users Edit cannot unlink an account from its employee');
+update public.admin_accounts set employee_id = null where email = 'assistant@example.test';
 reset role;
 select set_config('request.jwt.claims', '', true);
+select isnt((select employee_id from public.admin_accounts where email = 'assistant@example.test'), null,
+  'Users View cannot unlink an account from its employee');
 select pg_temp.act_as('super-admin-test@example.test', 'aal2');
 select lives_ok(
   $$ update public.admin_accounts set employee_id = null where email = 'assistant@example.test' $$,

@@ -9,7 +9,7 @@ Read this index first, then only the file you need. In a topic file, search for 
 - [System and access](requirements/system-access.md): SYS-* and ACC-*.
 - [Records](requirements/records.md): REC-*.
 - [Payroll, part 1](requirements/payroll-1.md): PAY-1 to PAY-12.
-- [Payroll, part 2](requirements/payroll-2.md): PAY-13 to PAY-27.
+- [Payroll, part 2](requirements/payroll-2.md): PAY-13 to PAY-28.
 - [Attendance](requirements/attendance.md): ATT-*.
 - [Inventory](requirements/inventory.md): INV-*.
 - [Maintenance](requirements/maintenance.md): MAINT-*.

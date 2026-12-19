@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RolesPage() {
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <Suspense
         fallback={
           <>
@@ -41,20 +41,25 @@ async function Roles() {
   }
 
   const supabase = await createClient();
-  const [{ data: roles }, { data: archived }, { data: accounts }] = await Promise.all([
+  const [{ data: roles }, { data: accounts }] = await Promise.all([
     supabase
       .from("roles")
-      .select("id, name, is_super_admin, role_permissions(module, action)")
-      .is("archived_at", null)
+      .select("id, name, is_super_admin, archived_at, role_permissions(module, action)")
       .order("is_super_admin", { ascending: false })
       .order("name"),
-    supabase.from("roles").select("id, name").not("archived_at", "is", null).order("name"),
-    supabase.from("admin_accounts").select("role_id, display_name, archived_at").order("display_name"),
+    supabase.from("admin_accounts").select("user_id, role_id, display_name, archived_at").order("display_name"),
   ]);
   const holders = (roleId: string) =>
-    (accounts ?? []).filter((a) => a.role_id === roleId && !a.archived_at).map((a) => a.display_name);
+    (accounts ?? []).filter((a) => a.role_id === roleId && !a.archived_at).map((a) => ({ id: a.user_id, name: a.display_name }));
   // Archived accounts still hold their role, so it can't be deleted (REC-1).
   const held = new Set((accounts ?? []).map((a) => a.role_id));
+  const toRole = (r: NonNullable<typeof roles>[number]) => ({
+    id: r.id,
+    name: r.name,
+    admins: holders(r.id),
+    // Only the modules the grid shows count toward "N permissions".
+    permissions: r.role_permissions.filter((p) => MODULES.some((m) => m.key === p.module)).map((p) => `${p.module}.${p.action}`),
+  });
   const superRole = (roles ?? []).find((r) => r.is_super_admin);
   const others = (roles ?? []).filter((r) => !r.is_super_admin);
 
@@ -70,14 +75,9 @@ async function Roles() {
         editable={me.isSuperAdmin}
         modules={MODULES}
         actions={ACTIONS}
-        superRole={superRole ? { name: superRole.name, admins: holders(superRole.id) } : null}
-        roles={others.map((r) => ({
-          id: r.id,
-          name: r.name,
-          admins: holders(r.id),
-          permissions: r.role_permissions.map((p) => `${p.module}.${p.action}`),
-        }))}
-        archived={(archived ?? []).map((r) => ({ ...r, deletable: !held.has(r.id) }))}
+        superRole={superRole ? toRole(superRole) : null}
+        roles={others.filter((r) => !r.archived_at).map(toRole)}
+        archived={others.filter((r) => r.archived_at).map((r) => ({ ...toRole(r), deletable: !held.has(r.id) }))}
       />
     </>
   );

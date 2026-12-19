@@ -2,7 +2,7 @@ import Decimal from "decimal.js";
 import { toCsv } from "./csv";
 import type { EmploymentType, SeparationReason } from "./labels";
 import { sum } from "./money";
-import { PHILHEALTH_DAYS_A_MONTH } from "./payslip";
+import { WORK_DAYS_A_YEAR } from "./payslip";
 import { certificateLines, type CertificatePage } from "./pdf/reports";
 
 // The year's alphalist for the Annual information return (BIR 1604-C, PAY-21),
@@ -61,7 +61,6 @@ const digits = (tin: string | null) => (tin ?? "").replace(/\D/g, "");
 const NATIONALITY = "FILIPINO";
 // shortcut: the region code's format (TEXT 4, "9999") isn't explained by BIR, so it's left blank; fill it once the module shows what it wants.
 const REGION = "";
-const DAYS_A_YEAR = PHILHEALTH_DAYS_A_MONTH * 12; // the company's 26-day month (PAY-4)
 
 const STATUS: Record<EmploymentType, string> = { regular: "R", contractual: "CP", project_based: "CP" };
 const reason = (r: SeparationReason | null) => (r === null ? "NA" : r === "retired" ? "R" : r === "deceased" ? "D" : "T");
@@ -151,8 +150,8 @@ const SCHEDULE_2: Field[] = [
   amount("PRES_NONTAX_GROSS_COMP_INCOME", (e) => lines(e).grossComp),
   amount("PRES_NONTAX_BASIC_SMW_DAY", (e) => e.statutoryMinimumWage?.perDay ?? zero),
   amount("PRES_NONTAX_BASIC_SMW_MONTH", (e) => e.statutoryMinimumWage?.perMonth ?? zero),
-  amount("PRES_NONTAX_BASIC_SMW_YEAR", (e) => (e.statutoryMinimumWage?.perMonth ?? zero).times(12)),
-  { name: "FACTOR_USED", value: () => String(DAYS_A_YEAR) },
+  amount("PRES_NONTAX_BASIC_SMW_YEAR", (e) => (e.statutoryMinimumWage?.perDay ?? zero).times(WORK_DAYS_A_YEAR)),
+  { name: "FACTOR_USED", value: () => String(WORK_DAYS_A_YEAR) },
   amount("PRES_NONTAX_HOLIDAY_PAY", (e) => e.exempt.holiday),
   amount("PRES_NONTAX_OVERTIME_PAY", (e) => e.exempt.overtime),
   amount("PRES_NONTAX_NIGHT_DIFF", (e) => e.exempt.nightDifferential),

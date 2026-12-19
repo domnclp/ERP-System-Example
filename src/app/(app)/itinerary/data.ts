@@ -21,7 +21,7 @@ export async function loadItinerary(id: string) {
   const [head, route, stops] = await Promise.all([
     db.rpc("itinerary_list").eq("id", id).maybeSingle(),
     db.from("itineraries").select("start_place_id, end_place_id, finish_at_last_stop").eq("id", id).maybeSingle(),
-    db.from("itinerary_stops").select("position, stop_time, purpose, contact_person, contact_number, instructions, place_id")
+    db.from("itinerary_stops").select("position, stop_time, purpose, contact_person, contact_number, instructions, place_id, address")
       .eq("itinerary_id", id).order("position"),
   ]);
   if (head.error) throw head.error;

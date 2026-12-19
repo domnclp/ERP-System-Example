@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "iconoir-react";
+import { ArrowOutward } from "@material-symbols-svg/react/w300";
 import { card } from "@/components/ui";
 import type Decimal from "decimal.js";
 import { waitingTotals, type monthEndValues } from "@/lib/inventory";
@@ -67,7 +67,7 @@ export function InventoryBand({ items, months, waiting, averages }: {
             title="Waiting counts"
             action={waiting.length ? (
               <Link href="/inventory/waiting-counts" className="inline-flex items-center gap-1 text-sm text-link hover:underline">
-                Review <ArrowUpRight width={14} height={14} aria-hidden="true" />
+                Review <ArrowOutward width={14} height={14} aria-hidden="true" />
               </Link>
             ) : null}
           >

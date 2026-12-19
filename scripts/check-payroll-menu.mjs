@@ -159,6 +159,11 @@ await peek.waitFor({ state: "hidden", timeout: 2_000 }).catch(() => {});
 check(!payslipParam() && new URL(page.url()).pathname === "/payroll" && !(await peek.isVisible()), "Back closes the peek and stays on the cutoff");
 
 await openPeek();
+await page.mouse.click(200, 450); // The dimmed page, left of the peek.
+await peek.waitFor({ state: "hidden", timeout: 2_000 }).catch(() => {});
+check(!payslipParam() && !(await peek.isVisible()), "A click outside the peek closes it");
+
+await openPeek();
 // "[" to the previous cutoff, or "]" when this is the first one.
 const key = (await page.getByRole("button", { name: "Previous cutoff" }).isEnabled())
   ? "["
@@ -166,7 +171,7 @@ const key = (await page.getByRole("button", { name: "Previous cutoff" }).isEnabl
     ? "]"
     : null;
 if (key) {
-  await page.locator("h1").click(); // Away from the peek's buttons, so the key reaches the page.
+  await page.evaluate(() => document.activeElement?.blur()); // Away from the peek's buttons, so the key reaches the page.
   await page.keyboard.press(key);
   await page.waitForURL("**/payroll/cutoffs/**", { timeout: 10_000 }).catch(() => {});
   // The register streams in after the page loads.

@@ -2,10 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { NavArrowLeft, NavArrowRight, Truck } from "iconoir-react";
+import { ChevronLeft, ChevronRight, LocalShipping } from "@material-symbols-svg/react/w300";
 import { BackLink } from "@/components/back-link";
 import { DataTable, type Column } from "@/components/data-table";
 import { EmptyState, PageHeader } from "@/components/page-header";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { btnPrimary, card, countChip } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
 import { formatDate, formatMonthYear, formatStampDate, pickMonth, shiftMonth, todayInManila } from "@/lib/dates";
@@ -26,7 +27,7 @@ type Props = PageProps<"/inventory/receipts">;
 const step = "inline-grid size-10 place-items-center text-slate hover:bg-copy-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-link";
 const segment = (on: boolean) =>
   `inline-flex h-8 items-center gap-1.5 rounded-[5px] px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${
-    on ? "bg-navy-800 text-on-navy" : "text-slate hover:text-ink"
+    on ? "text-on-navy" : "text-slate hover:text-ink"
   }`;
 
 const SUPPLIER_COLUMNS: Column[] = [
@@ -64,11 +65,12 @@ async function Receipts({ searchParams }: Pick<Props, "searchParams">) {
   // The Suppliers tab's Active and Archived sit on this row, so switching tabs doesn't move the list.
   const tabs = (extra?: React.ReactNode) => (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <nav aria-label="Receipts or suppliers" className="inline-flex items-center rounded-md border border-hairline bg-surface p-0.5">
+      <nav aria-label="Receipts or suppliers" className="relative isolate inline-flex items-center rounded-md border border-hairline bg-surface p-0.5">
         <Link href="/inventory/receipts" aria-current={onSuppliers ? undefined : "page"} className={segment(!onSuppliers)}>Receipts</Link>
         <Link href="/inventory/receipts?tab=suppliers" aria-current={onSuppliers ? "page" : undefined} className={segment(onSuppliers)}>
           Suppliers <span className={countChip(active, onSuppliers)}>{active}</span>
         </Link>
+        <SlidingHighlight name="receipts-tab" className="rounded-[5px] bg-navy-800" />
       </nav>
       {extra}
     </div>
@@ -91,12 +93,13 @@ async function Receipts({ searchParams }: Pick<Props, "searchParams">) {
       <>
         <PageHeader title="Receipts" sub={sub} actions={<div className="flex h-11 items-center">{receiveItems}</div>} />
         {tabs(
-          <nav aria-label="Supplier list" className="inline-flex items-center rounded-md border border-hairline bg-surface p-0.5">
+          <nav aria-label="Supplier list" className="relative isolate inline-flex items-center rounded-md border border-hairline bg-surface p-0.5">
             {counts.map(([label, href, on]) => (
               <Link key={label} href={href} aria-current={on ? "page" : undefined} className={segment(on)}>
                 {label} <span className={countChip(label === "Active" ? active : suppliers.length - active, on)}>{label === "Active" ? active : suppliers.length - active}</span>
               </Link>
             ))}
+            <SlidingHighlight name="supplier-list" className="rounded-[5px] bg-navy-800" />
           </nav>,
         )}
         {rows.length ? (
@@ -151,12 +154,12 @@ async function Receipts({ searchParams }: Pick<Props, "searchParams">) {
           {supplier ? null : (
             <div className="inline-flex h-11 items-center rounded-md border border-copy-edge bg-surface">
               <Link href={monthHref(prev)} className={`${step} rounded-l-md`} aria-label={`Previous month, ${formatMonthYear(`${prev}-01`)}`}>
-                <NavArrowLeft width={16} height={16} aria-hidden="true" />
+                <ChevronLeft width={16} height={16} aria-hidden="true" />
               </Link>
               {/* Wide enough for "September 2026", so the stepper keeps its width. */}
               <span className="w-34 px-1.5 text-center text-sm font-medium text-ink tabular-nums">{monthName}</span>
               <Link href={monthHref(next)} className={`${step} rounded-r-md`} aria-label={`Next month, ${formatMonthYear(`${next}-01`)}`}>
-                <NavArrowRight width={16} height={16} aria-hidden="true" />
+                <ChevronRight width={16} height={16} aria-hidden="true" />
               </Link>
             </div>
           )}
@@ -167,7 +170,7 @@ async function Receipts({ searchParams }: Pick<Props, "searchParams">) {
       {supplier ? (
         <section aria-labelledby="supplier" className={`${card} mb-4 p-5`}>
           <div className="flex flex-wrap items-start gap-3">
-            <Truck width={20} height={20} aria-hidden="true" className="mt-1 text-slate" />
+            <LocalShipping width={20} height={20} aria-hidden="true" className="mt-1 text-slate" />
             <div className="mr-auto min-w-0">
               <h2 id="supplier" className="text-lg font-semibold text-ink">{supplier.name}</h2>
               <p className="text-sm text-slate">

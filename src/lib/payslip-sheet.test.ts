@@ -53,6 +53,8 @@ function payslip(over: Partial<Payslip> = {}): Payslip {
     contributionsWaitFor: null,
     maternityMonth: false,
     governmentLoans: [],
+    payBasis: "daily",
+    fixedDays: 0,
     notes: [],
     employer: { sss: zero, philhealth: zero, pagibig: zero, ec: zero },
     lateMinutes: 20,
@@ -74,7 +76,7 @@ function payslip(over: Partial<Payslip> = {}): Payslip {
   };
 }
 
-const employee = { employee_no: "E-001", first_name: "Juan", last_name: "Dela Cruz", job_designation: "Truck Driver", departments: { name: "Logistics" } };
+const employee = { employee_no: "E-001", first_name: "Juan", last_name: "Dela Cruz", name_extension: null, job_designation: "Truck Driver", departments: { name: "Logistics" } };
 const line = <T extends { label: string }>(lines: T[], label: string) => lines.find((l) => l.label === label);
 
 describe("payslipSheet", () => {
@@ -106,8 +108,21 @@ describe("payslipSheet", () => {
     expect(line(payslipSheet(employee, payslip({ paternityLeaveDays: 2 })).earnings, "Paternity leave")).toMatchObject({ detail: "2 × ₱650.00", amount: "₱1,300.00" });
     expect(line(payslipSheet(employee, payslip({ specialLeaveDays: 1 })).earnings, "Special leave for women")).toMatchObject({ detail: "1 × ₱650.00", amount: "₱650.00" });
     expect(line(payslipSheet(employee, payslip({ confidentialLeaveDays: 1 })).earnings, "Confidential leave")).toMatchObject({ detail: "1 × ₱650.00", amount: "₱650.00" });
-    expect(line(payslipSheet(employee, payslip({ allocationDays: 2 })).earnings, "Maternity leave allocation")).toMatchObject({ detail: "2 days", amount: "₱0.00" });
+    expect(line(payslipSheet(employee, payslip({ allocationDays: 2 })).earnings, "Maternity leave allocation")).toMatchObject({ detail: "2 × ₱650.00", amount: "₱1,300.00" });
+    expect(line(payslipSheet(employee, payslip({ allocationDays: 2, unpaidAllocation: true })).earnings, "Maternity leave allocation")).toMatchObject({ detail: "2 days", amount: "₱0.00" });
+    expect(line(payslipSheet(employee, payslip({ maternityLeaveDays: 2 })).earnings, "Maternity leave")).toMatchObject({ detail: "2 days", amount: "₱0.00" });
     expect(line(payslipSheet(employee, payslip()).earnings, "Sick leave")).toBeDefined();
+  });
+
+  it("shows one Fixed days line in place of the attendance lines on fixed pay (PAY-28)", () => {
+    const fixed = payslip({
+      payBasis: "fixed", fixedDays: 13, daysWorked: 0, halfDays: 0, holidays: [], lateMinutes: 0, paidDays: d(13), gross: d(8450),
+      earnings: { fullDays: zero, halfDays: zero, paidLeave: zero, holidays: zero, premium: zero, overtime: zero, nightDifferential: zero, regularNightDifferential: zero, unusedLeave: zero, thirteenthMonth: zero, fixedDays: d(8450) },
+    });
+    expect(payslipSheet(employee, fixed).earnings).toEqual([
+      { label: "Fixed days", detail: "13 × ₱650.00", amount: "₱8,450.00" },
+      { label: "Gross pay", detail: "13 paid days", amount: "₱8,450.00", strong: true },
+    ]);
   });
 
   it("leaves per-line amounts out when the rate changed in the cutoff", () => {
@@ -140,6 +155,11 @@ describe("payslipSheet", () => {
   it("shows an other benefit as its own line with its reason (PAY-23)", () => {
     const bonus = { amount: d(20000), reason: "Christmas bonus 2027", kind: "other_benefit" as const, taxable: false };
     expect(payslipSheet(employee, payslip({ adjustments: [bonus], adjustmentTotal: d(20000) })).adjustments[0]).toEqual({ label: "Other benefit", detail: "Christmas bonus 2027", amount: "₱20,000.00" });
+  });
+
+  it("labels retirement pay (PAY-26)", () => {
+    const pay = { amount: d(204750), reason: "Retirement pay (RA 7641): 13 years × 22.5 days × ₱700.00", kind: "retirement_pay" as const, taxable: false };
+    expect(payslipSheet(employee, payslip({ adjustments: [pay], adjustmentTotal: d(204750) })).adjustments[0].label).toBe("Retirement pay");
   });
 
   it("always shows adjustments / others, with a line saying there are none", () => {

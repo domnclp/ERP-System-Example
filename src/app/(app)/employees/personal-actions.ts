@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { type FormResult, explainDbError, typedValues } from "@/lib/forms";
+import { type FormResult, explainDbError, isId, typedValues } from "@/lib/forms";
 import { formatPeso, peso } from "@/lib/money";
 import { loadMaternityPay } from "./data";
 
@@ -42,6 +42,7 @@ const MaternityPayInput = z.object({
 const explain = (error: { code?: string; message: string }, what: string) => explainDbError(error, what);
 
 export async function addDelivery(employeeId: string, _prev: FormResult, formData: FormData): Promise<FormResult> {
+  if (!isId(employeeId)) return { error: "Refresh the page and try again.", at: Date.now() };
   const typed = typedValues(formData, ["deliveredOn", "note"]);
   const parsed = DeliveryInput.safeParse(typed);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values: typed, at: Date.now() };
@@ -55,6 +56,7 @@ export async function addDelivery(employeeId: string, _prev: FormResult, formDat
 }
 
 export async function setDeliveryArchived(employeeId: string, id: string, archived: boolean): Promise<FormResult> {
+  if (!isId(employeeId) || !isId(id) || typeof archived !== "boolean") return { error: "Refresh the page and try again.", at: Date.now() };
   const supabase = await createClient();
   const { error } = await supabase.from("deliveries").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id);
   if (error) return { error: explain(error, archived ? "archive deliveries" : "restore deliveries"), at: Date.now() };
@@ -66,6 +68,7 @@ export async function setDeliveryArchived(employeeId: string, id: string, archiv
 // Extra Confidential leave days a protection order gives for one year (PAY-27).
 // Its reference is the only note kept (RA 9262 Sec. 44).
 export async function addConfidentialExtension(employeeId: string, year: number, _prev: FormResult, formData: FormData): Promise<FormResult> {
+  if (!isId(employeeId) || !Number.isInteger(year) || year < 2020 || year > 2100) return { error: "Refresh the page and try again.", at: Date.now() };
   const typed = typedValues(formData, ["extraDays", "orderRef"]);
   const parsed = ExtensionInput.safeParse(typed);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values: typed, at: Date.now() };
@@ -81,6 +84,7 @@ export async function addConfidentialExtension(employeeId: string, year: number,
 }
 
 export async function setConfidentialExtensionArchived(employeeId: string, id: string, archived: boolean): Promise<FormResult> {
+  if (!isId(employeeId) || !isId(id) || typeof archived !== "boolean") return { error: "Refresh the page and try again.", at: Date.now() };
   const supabase = await createClient();
   const { error } = await supabase.from("confidential_leave_extensions").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id);
   if (error) return { error: explain(error, archived ? "archive leave days" : "restore leave days"), at: Date.now() };
@@ -91,6 +95,7 @@ export async function setConfidentialExtensionArchived(employeeId: string, id: s
 
 // Records a maternity leave period. The database writes its days (PAY-27).
 export async function addMaternityLeave(employeeId: string, _prev: FormResult, formData: FormData): Promise<FormResult> {
+  if (!isId(employeeId)) return { error: "Refresh the page and try again.", at: Date.now() };
   const typed = typedValues(formData, ["startsOn", "days", "filedOn"]);
   const parsed = MaternityInput.safeParse(typed);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values: typed, at: Date.now() };
@@ -111,6 +116,7 @@ export async function addMaternityLeave(employeeId: string, _prev: FormResult, f
 
 // Archives a wrong period; the database archives its days too.
 export async function archiveMaternityLeave(employeeId: string, id: string): Promise<FormResult> {
+  if (!isId(employeeId) || !isId(id)) return { error: "Refresh the page and try again.", at: Date.now() };
   const supabase = await createClient();
   const { error } = await supabase.from("maternity_leave_periods").update({ archived_at: new Date().toISOString() }).eq("id", id);
   if (error) return { error: explain(error, "archive maternity leave"), at: Date.now() };
@@ -126,6 +132,7 @@ export async function archiveMaternityLeave(employeeId: string, id: string): Pro
 // advance and the salary differential, worked out here from her rates and the
 // holidays. The database records them on the period, which then can't change.
 export async function addMaternityPay(employeeId: string, periodId: string, _prev: FormResult, formData: FormData): Promise<FormResult> {
+  if (!isId(employeeId) || !isId(periodId)) return { error: "Refresh the page and try again.", at: Date.now() };
   const typed = typedValues(formData, ["benefit", "cutoffId"]);
   const parsed = MaternityPayInput.safeParse(typed);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values: typed, at: Date.now() };

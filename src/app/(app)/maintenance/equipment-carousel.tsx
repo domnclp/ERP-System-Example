@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MediaImagePlus, NavArrowLeft, NavArrowRight } from "iconoir-react";
+import { AddPhotoAlternate, ChevronLeft, ChevronRight } from "@material-symbols-svg/react/w300";
 import { MetaLine } from "@/components/meta-line";
 import { btnOutline, btnSecondary } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
@@ -48,8 +48,8 @@ export function EquipmentCarousel({ rows, selected, today, select, editPhoto }: 
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-ink">Equipment</h2>
         <div className="flex items-center gap-2">
-          <button type="button" aria-label="Previous equipment card" disabled={edges.start} className={btnOutline} onClick={() => advance(-1)}><NavArrowLeft {...iconProps} /></button>
-          <button type="button" aria-label="Next equipment card" disabled={edges.end} className={btnOutline} onClick={() => advance(1)}><NavArrowRight {...iconProps} /></button>
+          <button type="button" aria-label="Previous equipment card" disabled={edges.start} className={btnOutline} onClick={() => advance(-1)}><ChevronLeft {...iconProps} /></button>
+          <button type="button" aria-label="Next equipment card" disabled={edges.end} className={btnOutline} onClick={() => advance(1)}><ChevronRight {...iconProps} /></button>
         </div>
       </div>
       <ul ref={track} aria-label="Equipment cards" onScroll={measure} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-3">
@@ -69,8 +69,8 @@ export function EquipmentCarousel({ rows, selected, today, select, editPhoto }: 
                   <div><dt className="text-xs text-slate">Next maintenance</dt><dd className="mt-0.5 text-sm font-medium">{row.due ? formatDate(row.due) : "Not scheduled"}</dd></div>
                 </dl>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-1">
-                  <button type="button" aria-label={`Open details for ${row.name}`} aria-current={selected === row.id ? "true" : undefined} className={btnOutline} onClick={(event) => select(row, event.currentTarget)}>Open details <NavArrowRight {...iconProps} /></button>
-                  {row.archived || !editPhoto ? null : <button type="button" aria-label={`Edit photo for ${row.name}`} className={btnSecondary} onClick={() => editPhoto(row)}><MediaImagePlus {...iconProps} /> {row.photoPath ? "Change photo" : "Add photo"}</button>}
+                  <button type="button" aria-label={`Open details for ${row.name}`} aria-current={selected === row.id ? "true" : undefined} className={btnOutline} onClick={(event) => select(row, event.currentTarget)}>Open details <ChevronRight {...iconProps} /></button>
+                  {row.archived || !editPhoto ? null : <button type="button" aria-label={`Edit photo for ${row.name}`} className={btnSecondary} onClick={() => editPhoto(row)}><AddPhotoAlternate {...iconProps} /> {row.photoPath ? "Change photo" : "Add photo"}</button>}
                 </div>
               </div>
             </li>
@@ -107,7 +107,7 @@ export function EquipmentPhoto({ name, path, file, className }: { name: string; 
         <img ref={image} src={path ? maintenanceFileUrl(path) : undefined} alt={`Photo of ${name}`} loading="lazy" className="absolute inset-0 size-full object-cover" />
       ) : (
         <span className="flex flex-col items-center gap-2 text-sm">
-          <MediaImagePlus width={28} height={28} strokeWidth={1.5} aria-hidden="true" /> No photo
+          <AddPhotoAlternate width={28} height={28} aria-hidden="true" /> No photo
         </span>
       )}
     </div>

@@ -3,10 +3,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Archive, Calendar, ClipboardCheck, DataTransferBoth, MoreHoriz, Truck } from "iconoir-react";
+import { Archive, AssignmentTurnedIn, CalendarMonth, LocalShipping, MoreHoriz, SyncAlt } from "@material-symbols-svg/react/w300";
 import { DataTable, type Column } from "@/components/data-table";
 import { Menu } from "@/components/menu";
 import { EmptyState } from "@/components/page-header";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { countChip, menuItem } from "@/components/ui";
 import { itemStatus, needsUnitCost } from "@/lib/inventory";
 import { categoryColour } from "@/lib/labels";
@@ -45,11 +46,11 @@ export function InventoryMenu({ count }: { count: boolean }) {
   return (
     <Menu label="Menu" icon={<MoreHoriz width={16} height={16} aria-hidden="true" />}>
       <Link href="/inventory/movements" className={menuItem}>
-        <DataTransferBoth width={16} height={16} aria-hidden="true" className="text-slate" />
+        <SyncAlt width={16} height={16} aria-hidden="true" className="text-slate" />
         Movements
       </Link>
       <Link href="/inventory/receipts" className={menuItem}>
-        <Truck width={16} height={16} aria-hidden="true" className="text-slate" />
+        <LocalShipping width={16} height={16} aria-hidden="true" className="text-slate" />
         Receipts
       </Link>
       <Link href="/inventory/archived" className={menuItem}>
@@ -57,14 +58,14 @@ export function InventoryMenu({ count }: { count: boolean }) {
         Archived items
       </Link>
       <Link href="/inventory/year-end" className={menuItem}>
-        <Calendar width={16} height={16} aria-hidden="true" className="text-slate" />
+        <CalendarMonth width={16} height={16} aria-hidden="true" className="text-slate" />
         Year-end
       </Link>
       {count ? (
         <>
           <hr className="my-1 border-rule" />
           <Link href="/inventory/count" className={menuItem}>
-            <ClipboardCheck width={16} height={16} aria-hidden="true" className="text-slate" />
+            <AssignmentTurnedIn width={16} height={16} aria-hidden="true" className="text-slate" />
             Count
           </Link>
         </>
@@ -176,7 +177,7 @@ export function ItemTable({
     <div className="space-y-4">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div role="group" aria-label="Stockroom" className="inline-flex items-center rounded-md border border-hairline bg-surface p-0.5">
+          <div role="group" aria-label="Stockroom" className="relative isolate inline-flex items-center rounded-md border border-hairline bg-surface p-0.5">
             {STOCKROOMS.map((sr) => {
               const on = stockroom === sr;
               return (
@@ -186,7 +187,7 @@ export function ItemTable({
                   aria-pressed={on}
                   onClick={() => pickStockroom(sr)}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-[5px] px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${
-                    on ? "bg-navy-800 text-on-navy" : "text-slate hover:text-ink"
+                    on ? "text-on-navy" : "text-slate hover:text-ink"
                   }`}
                 >
                   {sr}
@@ -194,11 +195,12 @@ export function ItemTable({
                 </button>
               );
             })}
+            <SlidingHighlight className="rounded-[5px] bg-navy-800" />
           </div>
           {actions ? <div className="flex w-full justify-end gap-2 sm:ml-auto sm:w-auto">{actions}</div> : null}
         </div>
 
-        <div role="tablist" aria-label="Categories" className="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-hairline">
+        <div role="tablist" aria-label="Categories" className="relative isolate flex flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-hairline">
           <button
             ref={(el) => {
               tabs.current[0] = el;
@@ -213,7 +215,7 @@ export function ItemTable({
             onKeyDown={(e) => onKeyDown(0, e)}
             className={`-mb-px inline-flex items-center border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${
               isAllCategories
-                ? "border-navy-800 font-semibold text-ink"
+                ? "border-transparent font-semibold text-ink"
                 : "border-transparent font-medium text-slate hover:border-hairline hover:text-ink"
             }`}
           >
@@ -239,7 +241,7 @@ export function ItemTable({
                 onKeyDown={(e) => onKeyDown(tabIndex, e)}
                 className={`-mb-px inline-flex items-center border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${
                   on
-                    ? "border-navy-800 font-semibold text-ink"
+                    ? "border-transparent font-semibold text-ink"
                     : "border-transparent font-medium text-slate hover:border-hairline hover:text-ink"
                 }`}
               >
@@ -247,6 +249,7 @@ export function ItemTable({
               </button>
             );
           })}
+          <SlidingHighlight bar className="bg-navy-800" />
         </div>
       </div>
 

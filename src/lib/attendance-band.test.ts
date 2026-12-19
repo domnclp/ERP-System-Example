@@ -45,7 +45,7 @@ describe("dayAttendance", () => {
     expect(dayAttendance(day, people, [trip], work, "2026-11-02")).toMatchObject({ onTime: 1, late: 0 });
   });
 
-  it("counts a passed day's gaps as absences (ATT-6), and day-off work", () => {
+  it("counts a passed day's gaps as absences (ATT-6), and rest day or holiday work", () => {
     expect(dayAttendance(calendar[1]!, people, [], work, "2026-11-12")).toMatchObject({ absent: 3, noEntry: 0, passed: true });
     expect(dayAttendance(calendar[1]!, people, [], work, calendar[1]!.date)).toMatchObject({ absent: 0, noEntry: 3, passed: false });
     expect(dayAttendance(calendar[0]!, people, [entry("a", "2026-11-01", "present", "08:00")], work, "2026-11-12")).toMatchObject({ dayOffWork: 1, noEntry: 0 });

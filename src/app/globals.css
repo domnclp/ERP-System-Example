@@ -51,6 +51,7 @@
   --rail-hover: #dfe3eb;
   --rail-card: rgb(255 255 255 / 0.55);
   --rail-pill: rgb(139 38 53 / 0.15);
+  --rail-pill-hover: rgb(139 38 53 / 0.07); /* a lighter pill, so a click goes red to red */
   --rail-pill-line: rgb(139 38 53 / 0.32);
   --rail-pill-ink: var(--brand-navy);
   --rail-pill-icon: #8b2635;
@@ -195,6 +196,7 @@
   --rail-hover: rgb(255 255 255 / 0.08);
   --rail-card: rgb(255 255 255 / 0.04);
   --rail-pill: rgb(166 58 79 / 0.45);
+  --rail-pill-hover: rgb(166 58 79 / 0.2);
   --rail-pill-line: rgb(166 58 79 / 0.6);
   --rail-pill-ink: #ffffff;
   --rail-pill-icon: #ffffff;
@@ -340,7 +342,7 @@
 html {
   font-size: 110%;
 }
-/* Iconoir icons are sized in px, so they grow with the text here. */
+/* Icons are sized in px, so they grow with the text here. */
 svg[width="12"][height="12"] { width: 0.75rem; height: 0.75rem; }
 svg[width="14"][height="14"] { width: 0.875rem; height: 0.875rem; }
 svg[width="15"][height="15"] { width: 0.9375rem; height: 0.9375rem; }
@@ -396,10 +398,27 @@ body {
 }
 .rail-texture > * { position: relative; z-index: 1; }
 .rail-texture nav a { border-radius: 0.625rem; }
-.rail-texture nav a[aria-current="page"] { background: var(--rail-pill); box-shadow: inset 0 0 0 1px var(--rail-pill-line); color: var(--rail-pill-ink); }
+.rail-texture nav > [data-highlight] { background: var(--rail-pill); box-shadow: inset 0 0 0 1px var(--rail-pill-line); }
+.rail-texture nav a:not([aria-current="page"]):hover { background: var(--rail-pill-hover); }
+.rail-texture nav a[aria-current="page"] { color: var(--rail-pill-ink); }
 .rail-texture nav a[aria-current="page"] svg { color: var(--rail-pill-icon); }
 .rail-me [role="radiogroup"] { border-radius: 0.625rem; }
-.rail-me [role="radio"][aria-checked="true"] { background: var(--navy-800); color: var(--on-navy); box-shadow: none; }
+.rail-me [role="radio"][aria-checked="true"] { color: var(--on-navy); }
+/* A switch's options fade their text, weight and icon with the same timing as
+   the sliding highlight (design/components.md › Switches and tabs). */
+:has(> [data-highlight]) > :not([data-highlight]) {
+  transition-property: color, background-color, border-color, font-weight;
+  transition-duration: 300ms;
+  transition-timing-function: var(--ease-slide);
+}
+:has(> [data-highlight]) > :not([data-highlight]) svg {
+  transition: color 300ms var(--ease-slide);
+}
+@media (prefers-reduced-motion: reduce) {
+  :has(> [data-highlight]) > :not([data-highlight]),
+  :has(> [data-highlight]) > :not([data-highlight]) svg { transition: none; }
+}
+.rail-me [role="radiogroup"] > [data-highlight] { background: var(--navy-800); box-shadow: none; }
 
 /* The signed-in app's ground (design/shell.md › Shell): fixed, so the glow stays
    put while the page scrolls. Isolated, so the grain sits over the ground and
@@ -559,6 +578,8 @@ html {
 @theme {
   --animate-peek-in: peek-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-peek-out: peek-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  /* Fast start, long soft landing: the sliding switch highlight. */
+  --ease-slide: cubic-bezier(0.2, 0, 0, 1);
   --animate-peek-fade: peek-fade 120ms ease-out;
   --animate-dim-in: dim-in 220ms ease-out;
   --animate-dim-out: dim-out 160ms ease-in forwards;
@@ -590,5 +611,22 @@ html {
     from {
       opacity: 0.35;
     }
+  }
+}
+
+/* Press (design/components.md › Buttons): every button, and links styled as
+   buttons (.press), shrinks to 96% while held and springs back on release.
+   Unlayered so scale joins each button's own colour transition, which keeps
+   its duration and easing. With reduced motion nothing here applies. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, .press) {
+    --press-d: var(--tw-duration, var(--default-transition-duration));
+    --press-e: var(--tw-ease, var(--default-transition-timing-function));
+    transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+    transition-duration: var(--press-d), var(--press-d), var(--press-d), var(--press-d), var(--press-d), 300ms;
+    transition-timing-function: var(--press-e), var(--press-e), var(--press-e), var(--press-e), var(--press-e), cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  :is(button, .press):not(:disabled):active {
+    scale: 0.96;
   }
 }

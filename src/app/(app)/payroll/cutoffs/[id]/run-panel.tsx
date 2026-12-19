@@ -16,7 +16,7 @@ const WHAT = {
 // What finishing each step means, and what a later step needs. Kept short;
 // in a narrow card a line may wrap (Super Admin, 2026-11-22).
 export const DONE = { open: "Sent for review", in_review: "Approved", approved: "Locked", locked: "" } as const;
-const NEEDS = { open: "", in_review: "Needs Payroll Edit", approved: "Needs Payroll Approve", locked: "Needs Payroll Approve" } as const;
+const NEEDS = { open: "", in_review: "Needs Payroll Edit or Approve", approved: "Needs Payroll Approve", locked: "Needs Payroll Approve" } as const;
 
 // The cutoff's run events, newest first, with each actor's name. The workflow
 // and Workflow approval history (Payroll settings) share this read.

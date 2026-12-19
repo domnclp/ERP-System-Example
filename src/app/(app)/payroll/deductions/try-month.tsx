@@ -2,17 +2,18 @@
 
 import { useId, useState } from "react";
 import Decimal from "decimal.js";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { input } from "@/components/ui";
 import { AGENCIES, contributionFor, tableOn, type ContributionTable } from "@/lib/contributions";
 import { dayExtras, PAY_GUIDE, percentOf, type GuideDay } from "@/lib/holiday-pay";
 import { formatPeso, peso, sum, type Money } from "@/lib/money";
-import { PHILHEALTH_DAYS_A_MONTH } from "@/lib/payslip";
+import { monthlySalary } from "@/lib/payslip";
 import { withholdingFor, type WithholdingTable } from "@/lib/withholding";
 
 // The Deductions rail (prototype B, 2026-11-11): one daily rate shared by two
 // tabs. Monthly deduction is what a full month takes, from the tables in force
 // today (PAY-4, PAY-14): SSS and Pag-IBIG on the month's pay, PhilHealth on
-// the rate × 26, and tax as if both cutoffs paid the same. Overtime pay is one
+// the rate × 313 ÷ 12, and tax as if both cutoffs paid the same. Overtime pay is one
 // day's overtime, night differential, late and undertime at DOLE's rates for
 // the kind of day (PAY-11, PAY-13), priced as payslips price them. A guide
 // only: nothing here is saved.
@@ -42,7 +43,7 @@ export function ComputeRail({
     <section aria-labelledby={`${id}-title`} className="text-sm">
       <h2 id={`${id}-title`} className="mb-3 text-base font-bold text-ink">Compute pay</h2>
       <div className="rounded-lg border border-hairline bg-card p-4">
-        <div role="tablist" aria-label="Compute" className="grid grid-cols-2 rounded-md border border-line bg-surface p-0.5">
+        <div role="tablist" aria-label="Compute" className="relative isolate grid grid-cols-2 rounded-md border border-line bg-surface p-0.5">
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -52,11 +53,12 @@ export function ComputeRail({
               aria-selected={tab === t.key}
               aria-controls={`${id}-panel`}
               onClick={() => setTab(t.key)}
-              className={`h-9 rounded px-3 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-link ${tab === t.key ? "bg-navy-800 text-white" : "text-ink hover:bg-copy-2"}`}
+              className={`h-9 rounded px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-link ${tab === t.key ? "text-white" : "text-ink hover:bg-copy-2"}`}
             >
               {t.label}
             </button>
           ))}
+          <SlidingHighlight className="rounded bg-navy-800" />
         </div>
         <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`} className="mt-4">
           <p className="text-xs text-slate">
@@ -90,7 +92,7 @@ function Field({ id, label, value, set, bad }: { id: string; label: string; valu
 // amount at 30px, pay-net green since it's pay the employee receives.
 function Headline({ label, value, note }: { label: string; value: Money; note?: string }) {
   return (
-    <dl className="border-y border-hairline py-3">
+    <dl className="border-y border-line py-3">
       <dt className="text-sm text-slate">{label}</dt>
       <dd className="mt-0.5 text-[1.875rem] leading-tight font-semibold tracking-tight text-pay-net tabular-nums">{formatPeso(value)}</dd>
       {note ? <dd className="mt-0.5 text-xs text-slate">{note}</dd> : null}
@@ -100,7 +102,7 @@ function Headline({ label, value, note }: { label: string; value: Money; note?: 
 
 function Line({ label, sub, value, minus }: { label: string; sub?: string; value: Money; minus?: boolean }) {
   return (
-    <p className="flex items-baseline justify-between gap-3 border-b border-rule py-1.5 tabular-nums last:border-0">
+    <p className="flex items-baseline justify-between gap-3 border-b border-hairline py-1.5 tabular-nums last:border-0">
       <span className="text-ink">
         {label}
         {sub ? <span className="block text-xs text-slate">{sub}</span> : null}
@@ -111,13 +113,13 @@ function Line({ label, sub, value, minus }: { label: string; sub?: string; value
 }
 
 function Month({ id, rate, today, tables, tax }: { id: string; rate: string | null; today: string; tables: ContributionTable[]; tax: WithholdingTable | null }) {
-  const [days, setDays] = useState(String(PHILHEALTH_DAYS_A_MONTH));
+  const [days, setDays] = useState("26");
   const daysOk = /^\d{1,2}(\.5)?$/.test(days.trim()) && Number(days) <= 31;
   const figures = (() => {
     if (!rate || !daysOk) return null;
     const daily = peso(rate);
     const pay = peso(daily.times(days.trim()));
-    const basic = peso(daily.times(PHILHEALTH_DAYS_A_MONTH));
+    const basic = monthlySalary(daily);
     const rows = AGENCIES.map(({ key, label }) => {
       const table = tableOn(today, key, tables);
       const found = table && contributionFor(table, key === "philhealth" ? basic : pay);
@@ -141,10 +143,10 @@ function Month({ id, rate, today, tables, tax }: { id: string; rate: string | nu
             <span className="text-slate">Month&apos;s pay</span>
             <span className="font-semibold text-ink">{formatPeso(figures.pay)}</span>
           </p>
-          <table className="mt-2 w-full border-y border-hairline text-xs tabular-nums">
+          <table className="mt-2 w-full border-y border-line text-xs tabular-nums">
             <caption className="sr-only">What the month takes, employee and employer</caption>
             <thead>
-              <tr className="border-b border-hairline text-slate">
+              <tr className="border-b border-line text-slate">
                 <th scope="col" className="py-1.5 text-left font-medium">From pay</th>
                 <th scope="col" className="py-1.5 pl-3 text-right font-medium">Employee</th>
                 <th scope="col" className="py-1.5 pl-3 text-right font-medium">Employer</th>
@@ -152,7 +154,7 @@ function Month({ id, rate, today, tables, tax }: { id: string; rate: string | nu
             </thead>
             <tbody>
               {figures.rows.map((r) => (
-                <tr key={r.key} className="border-b border-rule">
+                <tr key={r.key} className="border-b border-hairline">
                   <th scope="row" className="py-1.5 text-left font-normal text-ink">
                     {r.label}
                     {r.key === "philhealth" ? <span className="block text-slate">On {formatPeso(figures.basic)} basic salary</span> : null}
@@ -182,7 +184,7 @@ function Month({ id, rate, today, tables, tax }: { id: string; rate: string | nu
           <li>The first cutoff deducts Pag-IBIG and half of SSS.</li>
           <li>The second deducts PhilHealth and the rest of SSS.</li>
           <li>Each cutoff is taxed on its own pay. This splits the month evenly, so a real payslip can differ by a few pesos.</li>
-          <li>Anyone at or below the minimum wage pays no tax.</li>
+          <li>A regular at or below the minimum wage pays no tax. Contractual and project-based pay has no contributions or tax.</li>
         </ul>
       </details>
     </>

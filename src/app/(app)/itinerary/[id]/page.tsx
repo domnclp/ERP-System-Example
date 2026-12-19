@@ -7,6 +7,7 @@ import { Status } from "@/components/status";
 import { GoogleMaps, GoogleMapsNote, PlaceView } from "@/components/google-place";
 import { RouteMap } from "@/components/route-map";
 import { btnOutline, card } from "@/components/ui";
+import { Download } from "@material-symbols-svg/react/w300";
 import { getCurrentAdmin } from "@/lib/auth";
 import { formatClock, formatLongDate, todayInManila } from "@/lib/dates";
 import { isId } from "@/lib/forms";
@@ -57,8 +58,8 @@ async function ItineraryDetail({ params }: Pick<Props, "params">) {
     <>
       {admin.can("itinerary", "export") ? (
         <>
-          <a href={`/itinerary/${id}/pdf?paper=a4`} download className={btnOutline}>Download A4</a>
-          <a href={`/itinerary/${id}/pdf?paper=a6`} download className={btnOutline}>Download A6</a>
+          <a href={`/itinerary/${id}/pdf?paper=a4`} download className={btnOutline}><Download width={16} height={16} aria-hidden="true" />Download A4</a>
+          <a href={`/itinerary/${id}/pdf?paper=a6`} download className={btnOutline}><Download width={16} height={16} aria-hidden="true" />Download A6</a>
         </>
       ) : null}
       {admin.can("itinerary", "delete") ? <ArchiveItineraryButton id={id} label={names} archived={archived} /> : null}
@@ -110,10 +111,11 @@ async function ItineraryDetail({ params }: Pick<Props, "params">) {
             stops: itinerary.stopList.map((s) => ({
               time: s.stop_time?.slice(0, 5) ?? "",
               purpose: s.purpose,
-              contactPerson: s.contact_person,
-              contactNumber: formatMobile(s.contact_number),
+              contactPerson: s.contact_person ?? "",
+              contactNumber: formatMobile(s.contact_number ?? ""),
               instructions: s.instructions ?? "",
               place: s.place_id ?? "",
+              address: s.address ?? "",
             })),
           }}
         />
@@ -162,7 +164,8 @@ async function ItineraryDetail({ params }: Pick<Props, "params">) {
                 <dl className="grid gap-5 sm:grid-cols-[10rem_1fr]">
                   <Fact term="Time">{s.stop_time ? formatClock(s.stop_time) : "Not set"}</Fact>
                   <Fact term="Purpose">{s.purpose}</Fact>
-                  <Fact term="Contact">{s.contact_person}, {formatMobile(s.contact_number)}</Fact>
+                  {s.address ? <Fact term="Address">{s.address}</Fact> : null}
+                  <Fact term="Contact">{[s.contact_person, s.contact_number && formatMobile(s.contact_number)].filter(Boolean).join(", ") || "Not set"}</Fact>
                   {s.instructions ? <Fact term="Instructions">{s.instructions}</Fact> : null}
                 </dl>
                 {s.place_id ? <PlaceView placeId={s.place_id} /> : null}

@@ -2,7 +2,7 @@
 -- tickets 01 and 02): access, the allowance rule and the balance checks.
 -- Run with:  npx supabase test db   (needs local data from `npm run db:reset`)
 begin;
-select plan(17);
+select plan(18);
 
 create function pg_temp.act_as(p_email text, p_aal text) returns void
 language plpgsql as $$
@@ -72,10 +72,13 @@ select throws_ok(
   '23514', 'No sick leave is left for 2031.', 'sick leave past the balance is refused');
 select lives_ok(
   $$ insert into public.attendance_days (employee_id, work_date, status) values ('00000000-0000-4000-d000-000000000901', '2031-11-18', 'leave') $$,
-  'annual leave is its own balance');
+  'service incentive leave is its own balance');
+select throws_ok(
+  $$ insert into public.attendance_days (employee_id, work_date, status) values ('00000000-0000-4000-d000-000000000901', '2031-11-20', 'leave') $$,
+  '23514', 'No service incentive leave is left for 2031.', 'the refusal names service incentive leave (PAY-9)');
 select lives_ok(
   $$ insert into public.attendance_days (employee_id, work_date, status) values ('00000000-0000-4000-d000-000000000902', '2031-11-17', 'leave') $$,
-  'a contractual employee uses annual leave');
+  'a contractual employee uses service incentive leave');
 select throws_ok(
   $$ insert into public.attendance_days (employee_id, work_date, status) values ('00000000-0000-4000-d000-000000000009', '2031-11-16', 'leave') $$,
   '23514', 'Nov 16 is a rest day, not a working day. Leave is only for working days.', 'no leave on a rest day');

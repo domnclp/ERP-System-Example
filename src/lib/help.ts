@@ -52,7 +52,7 @@ export const HELP: HelpChapter[] = [
         sections: [
           { id: "split", heading: "Which cutoff takes what", words: ["first cutoff", "month-end", "contributions", "split", "true-up"] },
           { id: "sss", heading: "SSS", words: ["social security", "msc", "monthly salary credit", "ec", "true-up"] },
-          { id: "philhealth", heading: "PhilHealth", words: ["premium", "monthly basic salary", "26 days"] },
+          { id: "philhealth", heading: "PhilHealth", words: ["premium", "monthly basic salary", "313"] },
           { id: "pagibig", heading: "Pag-IBIG", words: ["hdmf", "₱200", "given back"] },
           { id: "tax", heading: "Withholding tax", words: ["bir", "taxable pay", "taxable", "income tax", "semi-monthly"] },
           { id: "loans", heading: "Government loans", words: ["sss salary loan", "calamity loan", "pag-ibig multi-purpose loan", "loan", "amortization", "not taken"] },
@@ -61,7 +61,7 @@ export const HELP: HelpChapter[] = [
           { id: "certificate", heading: "Certificate of Compensation (BIR 2316)", words: ["2316", "bir form", "certificate", "signer", "tin", "worksheet", "leaver"] },
           { id: "annex-f", heading: "Substituted filing and Annex F", words: ["annex f", "substituted filing", "notary", "income tax return", "itr", "2316", "previous employer"] },
           { id: "alphalist", heading: "Alphalist (BIR 1604-C)", words: ["alphalist", "1604-c", "1604c", "dat file", "validation module", "schedule 1", "schedule 2", "annual information return"] },
-          { id: "other-benefits", heading: "Bonuses and other benefits", words: ["other benefit", "bonus", "christmas bonus", "₱90,000", "de minimis", "unused leave", "12 days", "allowance"] },
+          { id: "other-benefits", heading: "Bonuses and other benefits", words: ["other benefit", "bonus", "christmas bonus", "₱90,000", "de minimis", "unused leave", "12 days", "allowance", "retirement pay", "retired", "ra 7641"] },
           { id: "minimum-wage", heading: "Minimum wage earners", words: ["mwe", "tax exempt", "₱645", "wage order", "exempt"] },
           { id: "example", heading: "A month at ₱645 a day", words: ["worked example", "example", "sample"] },
           { id: "special-cases", heading: "Special cases and open questions", words: ["contributions not taken", "no pay", "waits for", "net pay below zero"] },
@@ -79,6 +79,20 @@ export const HELP: HelpChapter[] = [
           { id: "add", heading: "Add a holiday", words: ["holiday calendar", "proclamation", "eid", "new holiday"] },
           { id: "example", heading: "Examples at ₱645 a day", words: ["worked example", "example"] },
           { id: "special-cases", heading: "Special cases and open questions", words: ["absent before holiday", "absent the working day before", "lookback", "two holidays in a row", "not paid"] },
+        ],
+      },
+      {
+        slug: "questions-for-the-accountant",
+        title: "Questions for the accountant",
+        summary: "Every payroll question still waiting on the company's accountant, why it matters, and what the system does until it's answered.",
+        sections: [
+          { id: "before-you-call", heading: "Before you call", words: ["accountant", "bookkeeper", "open question", "go-live", "to confirm"] },
+          { id: "contributions", heading: "SSS, PhilHealth and Pag-IBIG", words: ["contribution table", "ec", "sss base", "taxable adjustment", "maternity", "late", "undertime", "leaver"] },
+          { id: "tax", heading: "Withholding tax and the 13th month", words: ["minimum wage earner", "mwe", "exempt", "bracket", "13th month", "shortfall", "january", "retirement pay", "ra 7641"] },
+          { id: "certificate", heading: "Certificate of Compensation (BIR 2316)", words: ["2316", "bir 2316", "minimum wage box", "rest-day premium", "part of the year"] },
+          { id: "maternity", heading: "Maternity leave", words: ["salary differential", "maternity benefit advance", "allocation", "father", "caregiver", "ra 11210"] },
+          { id: "bir", heading: "BIR returns", words: ["efps", "ebirforms", "1601-c", "monthly withholding return", "due date", "eopt", "surcharge"] },
+          { id: "agencies", heading: "Agency uploads", words: ["upload", "sample file", "e-ccl", "r3", "eprs", "esrs", "pay-22", "remittance"] },
         ],
       },
     ],
@@ -164,7 +178,7 @@ export const HELP: HelpChapter[] = [
         summary: "Plan a day's errands: pick the people and the vehicle, add the stops, and see the warnings before you save.",
         sections: [
           { id: "make", heading: "Make an itinerary", words: ["new itinerary", "date", "people", "employee", "vehicle", "departure time", "etd", "save itinerary", "itin-2"] },
-          { id: "stops", heading: "Add the stops", words: ["stop", "purpose", "contact person", "contact number", "instructions", "time", "add stop", "remove stop", "10 stops", "itin-3", "itin-4"] },
+          { id: "stops", heading: "Add the stops", words: ["stop", "purpose", "address", "contact person", "contact number", "instructions", "time", "add stop", "remove stop", "10 stops", "itin-3", "itin-4"] },
           { id: "warnings", heading: "Read the warnings", words: ["clash", "two itineraries", "same day", "out of service", "double booked", "itin-7"] },
           { id: "change", heading: "Change, archive or restore it", words: ["edit", "read-only", "end of the date", "archive", "restore", "show archived", "list", "filter", "itin-5", "itin-6"] },
           { id: "special-cases", heading: "Special cases", words: ["past date", "separated", "no vehicle", "landline", "11th stop", "delete", "itin-2", "itin-3", "itin-4"] },
@@ -189,8 +203,41 @@ export const HELP: HelpChapter[] = [
         summary: "Download the itinerary as a PDF in A4 or A6 for the driver to carry.",
         sections: [
           { id: "download", heading: "Download the PDF", words: ["pdf", "a4", "a6", "download", "print", "export", "itin-10"] },
-          { id: "sheet", heading: "What is on the sheet", words: ["status", "prepared by", "received by", "tin", "note", "instructions", "contact", "itin-10"] },
+          { id: "sheet", heading: "What is on the sheet", words: ["status", "prepared by", "received by", "tin", "note", "address", "instructions", "contact", "itin-10"] },
           { id: "special-cases", heading: "Special cases", words: ["second page", "10 stops", "places not printed", "archived", "after the date", "itin-10"] },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "employees",
+    title: "Employees",
+    module: "employees",
+    pages: [
+      {
+        slug: "certificate-of-employment",
+        title: "Certificate of employment",
+        summary: "Print a certificate of employment for an employee or a leaver, with or without monthly pay, and mark it as released.",
+        sections: [
+          { id: "print", heading: "Print a certificate", words: ["coe", "certificate of employment", "proof of employment", "monthly pay", "leaver", "archived", "rec-8"] },
+          { id: "what-it-says", heading: "What it says", words: ["letterhead", "ms", "mr", "honorific", "hire date", "last day of work", "signature", "proprietress", "reason for leaving"] },
+          { id: "release", heading: "Number and release", words: ["certificate number", "mark as released", "released", "reprint", "record"] },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "audit-log",
+    title: "Audit log",
+    module: "audit",
+    pages: [
+      {
+        slug: "read-the-log",
+        title: "Read the audit log",
+        summary: "See who changed what and when, with the value before and after.",
+        sections: [
+          { id: "read", heading: "Find a change", words: ["audit log", "who changed", "history", "daily rate", "dates", "admin", "record", "rec-4"] },
+          { id: "what-is-logged", heading: "What is logged", words: ["delete", "5 years", "government id", "download", "payslip", "trail", "rec-3"] },
         ],
       },
     ],

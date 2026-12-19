@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, Lock } from "iconoir-react";
+import { Download, Lock } from "@material-symbols-svg/react/w300";
 import { BackLink } from "@/components/back-link";
 import { Menu } from "@/components/menu";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { Status } from "@/components/status";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { card } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
 import { AGENCIES } from "@/lib/contributions";
@@ -33,7 +34,7 @@ const ID_NO = { sss: "sss_no", philhealth: "philhealth_no", pagibig: "pagibig_no
 const isApproved = (status: string) => status === "approved" || status === "locked";
 // Least done first: the status line names the cutoff that is behind.
 const ORDER = ["open", "in_review", "approved", "locked"];
-const pill = (on: boolean) => `inline-flex h-8 items-center rounded px-3 text-sm font-medium whitespace-nowrap ${on ? "bg-navy-800 text-on-navy" : "text-ink hover:bg-copy-2"}`;
+const pill = (on: boolean) => `inline-flex h-8 items-center rounded px-3 text-sm font-medium whitespace-nowrap transition-colors ${on ? "text-on-navy" : "text-ink hover:bg-copy-2"}`;
 const column = "mx-auto w-full max-w-[68rem] min-w-0";
 // From 1024px the rows stretch to fill the window, less the main area's padding and a little room.
 const fill = `${column} flex flex-col lg:min-h-[calc(100dvh-5rem)]`;
@@ -148,13 +149,14 @@ async function Reports({ searchParams }: Pick<PageProps<"/payroll/reports">, "se
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Reports" className="inline-flex rounded-md border border-line bg-surface p-0.5">
+        <nav aria-label="Reports" className="relative isolate inline-flex rounded-md border border-line bg-surface p-0.5">
           <Link href={`/payroll/reports?month=${picked}`} aria-current={yearEnd ? undefined : "page"} className={pill(!yearEnd)}>
             Monthly remittances
           </Link>
           <Link href={`/payroll/reports?month=${picked}&view=year`} aria-current={yearEnd ? "page" : undefined} className={pill(yearEnd)}>
             Year-end reports
           </Link>
+          <SlidingHighlight name="reports-view" className="rounded bg-navy-800" />
         </nav>
         <div className="flex flex-wrap items-center gap-3">
           {behind ? (

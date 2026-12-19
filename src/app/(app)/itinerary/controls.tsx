@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Archive, Car, Search, Undo, Xmark } from "iconoir-react";
+import { Archive, Close, DirectionsCar, Download, Search, Undo } from "@material-symbols-svg/react/w300";
 import { ChoiceSelect } from "@/components/choice-select";
 import { useConfirm } from "@/components/confirm-dialog";
 import { DateRangePicker } from "@/components/date-range-picker";
 import { EmptyState, PageHeader } from "@/components/page-header";
-import { btnOutline, btnRowDanger, card } from "@/components/ui";
+import { SlidingHighlight } from "@/components/sliding-highlight";
+import { btnOutline, btnRowDanger, card, rowIcon } from "@/components/ui";
 import { formatClock, formatDateWithWeekday, formatWeekday } from "@/lib/dates";
 import { agendaDays, dayHeading, inListFilters, type ListFilters } from "@/lib/itinerary";
 import { setItineraryArchived } from "./actions";
@@ -59,7 +60,7 @@ const PAGE = 50;
 // ITIN-5. The Itinerary list as a day agenda, with Upcoming or Past and its filters: a date range, an employee,
 // a search and Archived (beside New itinerary). All but the search start from the address and are written back to it
 // (?past=1, ?from=, ?to=, ?employee=, ?archived=1).
-export function ItineraryList({ items, today, actions }: { items: ListItem[]; today: string; actions: React.ReactNode }) {
+export function ItineraryList({ items, today, canExport, actions }: { items: ListItem[]; today: string; canExport: boolean; actions: React.ReactNode }) {
   const params = useSearchParams();
   const [filters, setFilters] = useState<ListFilters>(() => ({
     from: ISO.test(params.get("from") ?? "") ? params.get("from")! : "",
@@ -112,13 +113,14 @@ export function ItineraryList({ items, today, actions }: { items: ListItem[]; to
       } />
       <div className="mb-6 flex flex-wrap items-center gap-2">
         {ranged ? null : (
-          <div role="group" aria-label="Show" className="mr-1 flex gap-1">
+          <div role="group" aria-label="Show" className="relative isolate mr-1 flex gap-1">
             {([[false, "Upcoming"], [true, "Past"]] as const).map(([past, label]) => (
               <button key={label} type="button" onClick={() => set({ past })} aria-pressed={filters.past === past}
-                className={`inline-flex h-8 items-center rounded-md px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${filters.past === past ? "bg-navy-800 font-medium text-on-navy" : "text-slate hover:bg-copy-2 hover:text-ink"}`}>
+                className={`inline-flex h-8 items-center rounded-md px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${filters.past === past ? "font-medium text-on-navy" : "text-slate hover:bg-copy-2 hover:text-ink"}`}>
                 {label}
               </button>
             ))}
+            <SlidingHighlight className="rounded-md bg-navy-800" />
           </div>
         )}
         <div className="w-52">
@@ -138,7 +140,7 @@ export function ItineraryList({ items, today, actions }: { items: ListItem[]; to
               <button type="button" aria-label="Clear the search"
                 onClick={(e) => { setQuery(""); setLimit(PAGE); (e.currentTarget.previousElementSibling as HTMLInputElement).focus(); }}
                 className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center rounded text-slate hover:bg-copy-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-link">
-                <Xmark width={14} height={14} aria-hidden="true" />
+                <Close width={14} height={14} aria-hidden="true" />
               </button>
             ) : null}
           </label>
@@ -154,7 +156,7 @@ export function ItineraryList({ items, today, actions }: { items: ListItem[]; to
                 <p className="text-sm text-slate">{formatWeekday(date)}{date.slice(0, 4) === today.slice(0, 4) ? "" : `, ${date.slice(0, 4)}`}</p>
               </div>
               <ol className="grid gap-3 border-l-2 border-hairline pl-6">
-                {group.map((i) => <AgendaCard key={i.id} item={i} today={date === today} />)}
+                {group.map((i) => <AgendaCard key={i.id} item={i} today={date === today} canExport={canExport} />)}
               </ol>
             </section>
           ))}
@@ -177,32 +179,41 @@ export function ItineraryList({ items, today, actions }: { items: ListItem[]; to
 }
 
 // ITIN-5. One itinerary on the day agenda: Departure time, the people with their initials, the vehicle and a dot per stop.
-function AgendaCard({ item: i, today }: { item: ListItem; today: boolean }) {
+// With Itinerary Export, the A4 PDF (ITIN-10) downloads from a button beside the link.
+function AgendaCard({ item: i, today, canExport }: { item: ListItem; today: boolean; canExport: boolean }) {
   return (
     <li className="relative">
       <span aria-hidden="true" className={`absolute top-5 -left-[1.95rem] size-3 rounded-full ring-4 ring-mist ${today ? "bg-link" : "bg-line-strong"}`} />
-      <Link href={`/itinerary/${i.id}`} className={`${card} grid grid-cols-[5.5rem_1fr_auto] items-center gap-4 p-4 hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-link`}>
-        <span className="font-display text-lg font-extrabold text-heading tabular-nums">
-          {i.departure ? formatClock(i.departure) : <span className="font-sans text-sm font-medium text-slate">No time</span>}
-        </span>
-        <span className="grid min-w-0 gap-1.5">
-          <span className="flex min-w-0 items-center gap-2">
-            <span aria-hidden="true" className="flex -space-x-2 max-sm:hidden">
-              {i.people.slice(0, 3).map((name, n) => <Initials key={i.employeeIds[n]} name={name} />)}
+      <div className={`${card} flex items-center hover:border-line-strong hover:bg-surface`}>
+        <Link href={`/itinerary/${i.id}`} className="grid min-w-0 flex-1 grid-cols-[5.5rem_1fr_auto] items-center gap-4 rounded-[inherit] p-4 focus-visible:outline-2 focus-visible:outline-link">
+          <span className="font-display text-lg font-extrabold text-heading tabular-nums">
+            {i.departure ? formatClock(i.departure) : <span className="font-sans text-sm font-medium text-slate">No time</span>}
+          </span>
+          <span className="grid min-w-0 gap-1.5">
+            <span className="flex min-w-0 items-center gap-2">
+              <span aria-hidden="true" className="flex -space-x-2 max-sm:hidden">
+                {i.people.slice(0, 3).map((name, n) => <Initials key={i.employeeIds[n]} name={name} />)}
+              </span>
+              <span className="min-w-0 truncate text-sm font-medium text-ink">{i.people.join(", ")}</span>
             </span>
-            <span className="min-w-0 truncate text-sm font-medium text-ink">{i.people.join(", ")}</span>
+            <span className="inline-flex items-center gap-1.5 text-sm text-slate">
+              <DirectionsCar width={16} height={16} aria-hidden="true" />{i.vehicle ?? "No vehicle"}
+            </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 text-sm text-slate">
-            <Car width={16} height={16} aria-hidden="true" />{i.vehicle ?? "No vehicle"}
+          <span className="grid justify-items-end gap-1">
+            <span aria-hidden="true" className="flex gap-1 max-sm:hidden">
+              {Array.from({ length: i.stops }, (_, k) => <span key={k} className="size-2 rounded-full bg-link" />)}
+            </span>
+            <span className="text-xs text-slate">{i.stops} {i.stops === 1 ? "stop" : "stops"}</span>
           </span>
-        </span>
-        <span className="grid justify-items-end gap-1">
-          <span aria-hidden="true" className="flex gap-1 max-sm:hidden">
-            {Array.from({ length: i.stops }, (_, k) => <span key={k} className="size-2 rounded-full bg-link" />)}
-          </span>
-          <span className="text-xs text-slate">{i.stops} {i.stops === 1 ? "stop" : "stops"}</span>
-        </span>
-      </Link>
+        </Link>
+        {canExport ? (
+          <a href={`/itinerary/${i.id}/pdf?paper=a4`} download title="Download A4"
+            aria-label={`Download the itinerary of ${i.people.join(", ")}, ${formatDateWithWeekday(i.date)}, as an A4 PDF`} className={`${rowIcon} mr-3 shrink-0`}>
+            <Download width={16} height={16} aria-hidden="true" />
+          </a>
+        ) : null}
+      </div>
     </li>
   );
 }

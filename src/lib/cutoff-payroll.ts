@@ -8,9 +8,10 @@ import { lookbackDays } from "./holiday-pay";
 import { computePayslip, cutoffTotals, deductionParts, type AdjustmentKind, type FirstTook, type Payslip, type PayslipInput } from "./payslip";
 import type { EmploymentType, SeparationReason } from "./labels";
 import { expectedInCutoff, hiredBy, keptBale } from "./cutoff-membership";
+import { fixedDayCount } from "./fixed-days";
 import { formatDayMonth } from "./dates";
 import { formatPeso, peso } from "./money";
-import { minimumOn, rateOn, type RateRow } from "./rates";
+import { minimumOn, payBasisOn, rateOn, type PayBasisRow, type RateRow } from "./rates";
 import type { WithholdingTable } from "./withholding";
 import { thirteenthMonth } from "./yearly";
 
@@ -22,6 +23,7 @@ export type PayrollEmployee = {
   id: string;
   first_name: string;
   last_name: string;
+  name_extension: string | null;
   status: string;
   employment_type: EmploymentType;
   hire_date: string | null;
@@ -37,7 +39,7 @@ export type PayrollSnapshot<E extends PayrollEmployee> = {
   /** Holidays before this date are paid with nothing entered: today while the cutoff is open, all of them after (holiday-pay.ts holidaysPaidBefore). */
   holidaysBefore: string;
   /**
-   * Annual leave for the year, from annualLeaveLeft: what's left is paid out
+   * Service incentive leave for the year, from annualLeaveLeft: what's left is paid out
    * (PAY-9). Everyone's on December's second cutoff, paid to everyone not
    * separated; on another cutoff only those whose final pay it is.
    */
@@ -68,13 +70,16 @@ export type PayrollSnapshot<E extends PayrollEmployee> = {
     overtime: Map<string, { minutes: number; status: string; work_date: string }[]>;
   };
   rates: Map<string, RateRow[]>;
-  /** Minimum wage versions (contribution-split ticket 04): one in force on the period end holds anyone below it back. */
+  /** Pay basis switches by employee (PAY-28): the basis on the period start decides how the cutoff pays them. None means daily pay. */
+  payBasis?: Map<string, PayBasisRow[]> | null;
+  /** Minimum wage versions (contribution-split ticket 04): one in force on the period end holds regulars below it back. */
   minimumWages: RateRow[];
   /**
    * The cutoff just before this one. When a new minimum wage started inside
-   * it, everyone below that minimum gets a wage differential here.
+   * it, each regular below that minimum gets a wage differential here.
+   * `types` holds the employment type each saved payslip there had (once approved).
    */
-  previous?: { period: { start: string; end: string }; holidays: Holiday[]; attendance: PayrollSnapshot<E>["attendance"]; lookback?: PayrollSnapshot<E>["lookback"] } | null;
+  previous?: { period: { start: string; end: string }; holidays: Holiday[]; attendance: PayrollSnapshot<E>["attendance"]; lookback?: PayrollSnapshot<E>["lookback"]; types?: Map<string, string>; maternity?: PayrollSnapshot<E>["maternity"] } | null;
   /** As computePayslip takes it, with what the month's first cutoff saved for each employee at month end. */
   contributions:
     | { half: "first"; tables: ContributionTable[]; on: string; takenOn: string | null }
@@ -122,7 +127,7 @@ export type PayrollSnapshot<E extends PayrollEmployee> = {
   maternity?: Map<string, { start: string; end: string }[]>;
 };
 
-export type CutoffPayroll<E> = {
+export type CutoffPayroll<E extends { id: string }> = {
   rows: { employee: E; payslip: Payslip }[];
   /** Saved at approval, or worked out from what's entered now. */
   source: "saved" | "live";
@@ -130,7 +135,7 @@ export type CutoffPayroll<E> = {
 };
 
 /**
- * Each employee's annual leave from the year's leave balances. Sick leave is
+ * Each employee's service incentive leave from the year's leave balances. Sick leave is
  * never paid out, and days already cashed out at an earlier final pay that
  * year count as used (PAY-9, final-pay decision 22).
  */
@@ -156,16 +161,26 @@ export function cashedOutDays(saved: { employeeId: string; days: number; separat
   return (employeeId: string) => inYear.filter((s) => s.employeeId === employeeId).reduce((n, s) => n + s.days, 0);
 }
 
-// Unused annual leave to pay out: the whole remaining balance, to an employee
+// Unused service incentive leave to pay out: the whole remaining balance, to an employee
 // still on the payroll or on their final pay (PAY-9).
+// The two adjustments maternity pay adds (PAY-27) are told apart by the reason add_maternity_pay writes.
+// shortcut: matches the database's wording, move to an adjustment kind if that wording ever changes.
+const maternityPayOf = (a: PayrollSnapshot<PayrollEmployee>["adjustments"][number]) =>
+  !a.maternity_leave_period_id ? undefined : a.reason.startsWith("Salary differential, ") ? ("differential" as const) : ("advance" as const);
+
+// Fixed pay gets no unused service incentive leave (PAY-28).
 function unusedLeave<E extends PayrollEmployee>(s: PayrollSnapshot<E>, e: E) {
   const a = s.annualLeave?.get(e.id);
-  if (!a || (e.status === "separated" && !s.finalPay?.has(e.id))) return 0;
+  if (!a || (e.status === "separated" && !s.finalPay?.has(e.id)) || onFixedPay(s, e)) return 0;
   return Math.max(a.allowed - a.used, 0);
 }
 
-// Each employee's payslip input for a snapshot's cutoff.
-function inputsFor<E extends PayrollEmployee>(s: PayrollSnapshot<E>) {
+/** On fixed pay on the period start (PAY-28). */
+const onFixedPay = <E extends PayrollEmployee>(s: PayrollSnapshot<E>, e: E) => payBasisOn(s.period.start, s.payBasis?.get(e.id) ?? []) === "fixed";
+
+// Each employee's payslip input for a snapshot's cutoff. `cutoff` is the whole
+// cutoff when the snapshot's period is only part of it (a wage differential).
+function inputsFor<E extends PayrollEmployee>(s: PayrollSnapshot<E>, cutoff = s.period) {
   const days = cutoffDays(s.period.start, s.period.end, s.settings.rest_days, s.holidays).days;
   const after = addDays(s.period.end, 1);
   const dayAfter = cutoffDays(after, after, s.settings.rest_days, s.holidays).days[0];
@@ -184,11 +199,12 @@ function inputsFor<E extends PayrollEmployee>(s: PayrollSnapshot<E>) {
     : c;
   const minimumWage = minimumOn(s.period.end, s.minimumWages);
   const ye = s.yearEnd;
-  // Everyone on December's second cutoff, and a leaver on their final cutoff only (PAY-23).
+  // A regular on December's second cutoff, or on their final cutoff only (PAY-23),
+  // and a non-regular who had tax withheld as a regular earlier in the year.
   // A leaver's December adjustment after their final pay gets none (PAY-26).
   const paymentOf = (e: E) => (ye?.payments ? (ye.payments.get(e.id) ?? 0) : null);
   const yearEndOf = (e: E): PayslipInput["yearEnd"] =>
-    ye && ((ye.december && e.status !== "separated") || final(e))
+    ye && (e.employment_type === "regular" || new Decimal(ye.sofar.get(e.id)?.withheld ?? 0).greaterThan(0)) && ((ye.december && e.status !== "separated") || final(e))
       ? { taxablePay: 0, withheld: 0, basicPay: 0, ...ye.sofar.get(e.id), payment: paymentOf(e), previous: ye.previous.get(e.id) ?? null, annualTables: ye.annualTables, waitsFor: ye.waitsFor }
       : null;
   return (e: E): PayslipInput => {
@@ -210,7 +226,7 @@ function inputsFor<E extends PayrollEmployee>(s: PayrollSnapshot<E>) {
       withholdingTables: s.withholdingTables,
       employmentType: e.employment_type,
       minimumWage,
-      adjustments: s.adjustments.filter((a) => a.employee_id === e.id).map((a) => ({ amount: String(a.amount), reason: a.reason, kind: a.kind, taxable: a.taxable, maternityPay: !!a.maternity_leave_period_id })),
+      adjustments: s.adjustments.filter((a) => a.employee_id === e.id).map((a) => ({ amount: String(a.amount), reason: a.reason, kind: a.kind, taxable: a.taxable, maternityPay: maternityPayOf(a) })),
       overtime: totals.approvedOvertime,
       work,
       separatedOn: e.separated_on,
@@ -222,6 +238,10 @@ function inputsFor<E extends PayrollEmployee>(s: PayrollSnapshot<E>) {
         .filter((l) => l.employee_id === e.id && !l.archived_at && l.first_month.slice(0, 7) <= month && month <= l.last_month.slice(0, 7))
         .map((l) => ({ id: l.id, kind: l.kind, monthly: String(l.monthly_amount), monthsLeft: monthsLeft({ firstMonth: l.first_month, lastMonth: l.last_month }, `${month}-01`) - 1 })),
       // Final pay pays the 13th month so far, less what an earlier final pay or the 13th-month payment paid (PAY-8).
+      // Fixed pay's day count (PAY-28): none outside their employment, such as a correction paid after final pay.
+      fixedDays: !onFixedPay(s, e)
+        ? null
+        : fixedDayCount({ period: cutoff, from: s.period.start, restDays: s.settings.rest_days, hireDate: e.hire_date, separatedOn: e.separated_on, maternity: s.maternity?.get(e.id) }),
       thirteenthMonth: final(e) ? { basicPay: ye?.sofar.get(e.id)?.basicPay ?? 0, paid: new Decimal(ye?.sofar.get(e.id)?.thirteenthMonth ?? 0).plus(paymentOf(e) ?? 0) } : null,
       holidaysBefore: s.holidaysBefore,
       unusedLeaveDays: unusedLeave(s, e),
@@ -232,10 +252,10 @@ function inputsFor<E extends PayrollEmployee>(s: PayrollSnapshot<E>) {
 }
 
 /**
- * The wage differential each employee gets on this cutoff (contribution-split
+ * The wage differential each regular gets on this cutoff (contribution-split
  * ticket 04): when a new minimum wage started inside the previous cutoff,
- * every unit that cutoff paid from that day on (full days, half days, annual
- * leave, paid holidays and approved overtime) at the difference between the
+ * every unit that cutoff paid from that day on (full days, half days,
+ * service incentive leave, paid holidays and approved overtime) at the difference between the
  * minimum and their rate. Worked out as that cutoff's payslip from the start
  * day, priced at the difference instead of the rate, so it follows gross
  * exactly. Only this cutoff gets it, so it's never added twice.
@@ -268,9 +288,15 @@ function wageDifferentials<E extends PayrollEmployee>(s: PayrollSnapshot<E>) {
       ]),
     ),
   };
-  const inputOf = inputsFor({ ...s, period: { start: from, end: p.period.end }, holidays: [...p.holidays, ...s.holidays], attendance, adjustments: [], contributions: { waitsFor: "" }, annualLeave: null, lookback });
+  // Fixed pay owes each day from the start day it counts (PAY-28), with that cutoff's maternity leave.
+  const inputOf = inputsFor(
+    { ...s, period: { start: from, end: p.period.end }, holidays: [...p.holidays, ...s.holidays], attendance, adjustments: [], contributions: { waitsFor: "" }, annualLeave: null, lookback, maternity: p.maternity ?? s.maternity },
+    p.period,
+  );
   for (const e of s.employees) {
-    if (e.archived_at) continue;
+    // Non-regulars may be paid below the minimum (PAY-24, owner 2026-12-16): the
+    // type on the previous cutoff's saved payslip decides, else today's.
+    if (e.archived_at || (p.types?.get(e.id) ?? e.employment_type) !== "regular") continue;
     const rates = s.rates.get(e.id) ?? [];
     const before = rateOn(from, rates)?.dailyRate;
     if (!before || !before.lessThan(minimum)) continue;
@@ -360,19 +386,20 @@ export const byName = (a: { last_name: string; first_name: string }, b: { last_n
   a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name);
 
 /** The figures over a cutoff's payslips, saved or live. */
-export function summarize<E>(
+export function summarize<E extends { id: string }>(
   rows: { employee: E; payslip: Payslip }[],
   employees: PayrollEmployee[],
   period: { end: string },
 ) {
   const payslips = rows.map((r) => r.payslip);
+  const fixed = new Set(rows.filter((r) => r.payslip.payBasis === "fixed").map((r) => r.employee.id));
   return {
     ...cutoffTotals(payslips),
     parts: deductionParts(payslips),
     payslipCount: rows.length,
-    /** Ids of the employees whose attendance the cutoff needs entered. */
+    /** Ids of the employees whose attendance the cutoff needs entered. Fixed pay keeps none (PAY-28). */
     expectedToAttend: employees
-      .filter((e) => !e.archived_at && expectedInCutoff({ status: e.status, hireDate: e.hire_date }, period))
+      .filter((e) => !e.archived_at && expectedInCutoff({ status: e.status, hireDate: e.hire_date }, period) && !fixed.has(e.id))
       .map((e) => e.id),
     /** Payslips with a warning or an approval blocker. */
     needsALook: payslips.filter((p) => p.warnings.length || p.blockers.length).length,

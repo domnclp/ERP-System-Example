@@ -2,6 +2,7 @@
 
 import type { StatusTone } from "@/components/status";
 import type { Database } from "@/lib/supabase/database.types";
+import type { AdjustmentKind } from "@/lib/payslip";
 
 export type EmployeeStatus = "active" | "on_leave" | "separated";
 
@@ -49,13 +50,20 @@ export const SEPARATION_REASON_LABEL: Record<SeparationReason, string> = {
   deceased: "Deceased",
 };
 
-/** A label only: every type pays contributions and withholding tax (REC-5, 2026-11-21). */
+/** Only regulars pay contributions and withholding tax and must be at the minimum wage (REC-5, owner 2026-12-16). */
 export type EmploymentType = "regular" | "contractual" | "project_based";
 
 export const EMPLOYMENT_TYPE_LABEL: Record<EmploymentType, string> = {
   regular: "Regular",
   contractual: "Contractual",
   project_based: "Project-based",
+};
+
+/** The employment type's tag colour in tables, drawn like a department's. */
+export const EMPLOYMENT_TYPE_COLOUR: Record<EmploymentType, DepartmentColour> = {
+  regular: "teal",
+  contractual: "saffron",
+  project_based: "plum",
 };
 
 export const CUTOFF_STATUS_LABEL = {
@@ -96,3 +104,13 @@ export const CIVIL_STATUS_LABEL: Record<CivilStatus, string> = {
 // their saved order, so a category keeps its colour on every page.
 export const categoryColour = (names: string[], name: string): DepartmentColour =>
   DEPARTMENT_SWATCHES[Math.max(0, names.indexOf(name)) % DEPARTMENT_SWATCHES.length].key;
+
+/** An adjustment's label on the payslip, by kind (PAY-12); other kinds read Paid or Deducted. */
+export const ADJUSTMENT_KIND_LABEL: Partial<Record<AdjustmentKind, string>> = {
+  other_benefit: "Other benefit",
+  thirteenth_month_shortfall: "13th-month shortfall",
+  retirement_pay: "Retirement pay",
+};
+
+/** A certificate of employment's number, "2026-0013" (REC-8). */
+export const certificateNumber = (p: { print_year: number; sequence: number }) => `${p.print_year}-${String(p.sequence).padStart(4, "0")}`;

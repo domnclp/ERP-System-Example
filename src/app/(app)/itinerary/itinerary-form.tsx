@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import {
-  ArrowDown, ArrowUp, Calendar, Check, Clock, Group, HomeSimple, MapPin, NavArrowLeft, NavArrowRight, PathArrow, Phone, Plus, Sort, TriangleFlag, Truck, User, Xmark,
-} from "iconoir-react";
+import { Add, ArrowDownward, ArrowUpward, CalendarMonth, Call, Check, ChevronLeft, ChevronRight, Close, Flag, Group, Home, LocalShipping, LocationOn, Person, Route, Schedule, SwapVert } from "@material-symbols-svg/react/w300";
 import { ChoiceField, ChoiceSelect, type Choice } from "@/components/choice-select";
 import { DatePicker } from "@/components/date-picker";
 import { FieldError } from "@/components/field-error";
@@ -15,7 +13,7 @@ import { btnOutline, btnPrimary, btnRow, btnSecondary, card, input, rowIcon } fr
 import { formatClock, formatDate } from "@/lib/dates";
 import type { FormResult } from "@/lib/forms";
 import {
-  applyOrder, cleanMobile, formatDriveTime, formatMobile, isMobile, itineraryWarnings, MAX_STOPS, moveItem, STOP_LIMIT_MESSAGE,
+  applyOrder, cleanMobile, formatDriveTime, formatMobile, isMobile, itineraryWarnings, MAX_STOPS, moveTo, STOP_LIMIT_MESSAGE,
   suggestProblem, type BusyItinerary,
 } from "@/lib/itinerary";
 import { saveItinerary, suggestOrder } from "./actions";
@@ -30,7 +28,7 @@ const badge = "grid size-7 shrink-0 place-items-center rounded-full bg-navy-800 
 const timeClass = "[&_input]:h-12 [&_input]:pl-3 [&_input]:text-sm";
 
 // A stop on the form. `saved` holds what a saved itinerary had, as the fields' starting text; the fields keep their own text from then on.
-export type SavedStop = { time: string; purpose: string; contactPerson: string; contactNumber: string; instructions: string; place: string };
+export type SavedStop = { time: string; purpose: string; contactPerson: string; contactNumber: string; instructions: string; place: string; address: string };
 export type SavedItinerary = {
   id: string; date: string; departure: string; vehicle: string; people: string[]; stops: SavedStop[];
   start: string; end: string; finishAtLastStop: boolean;
@@ -38,7 +36,7 @@ export type SavedItinerary = {
 // `place` follows its field so the stop list can name the stop by its place.
 type Stop = { key: string; time: string; place: string; saved?: SavedStop };
 const newStop = (): Stop => ({ key: crypto.randomUUID(), time: "", place: "" });
-const STOP_FIELDS = ["time", "purpose", "contactPerson", "contactNumber", "instructions", "place"];
+const STOP_FIELDS = ["time", "purpose", "contactPerson", "contactNumber", "instructions", "place", "address"];
 const stopHasError = (errors: Record<string, string>, i: number) => STOP_FIELDS.some((f) => errors[`${f}-${i}`]);
 
 // A labelled field with its error under it (design/foundations.md › Fields and errors).
@@ -91,13 +89,18 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
   const [current, setCurrent] = useState("first-0");
   // The stop that was just moved and the button that moved it, so focus stays on it.
   const [moved, setMoved] = useState<{ key: string; by: -1 | 1 } | null>(null);
+  // ITIN-6. The stop being dragged in the Stops list, and the order before the drag. It moves as it passes over the other stops.
+  const [dragging, setDragging] = useState<{ key: string; before: Stop[] } | null>(null);
   const [full, setFull] = useState(false);
   const [finish, setFinish] = useState(saved?.finishAtLastStop ?? false);
   // The start and end places, for the route map (ITIN-13).
   const [start, setStart] = useState(saved ? saved.start : office);
   const [end, setEnd] = useState(saved ? saved.end : office);
   const form = useRef<HTMLFormElement>(null);
-  const errors = result.fields ?? {};
+  // Fields changed since the last save. Their errors stop showing at once.
+  const [fixed, setFixed] = useState<string[]>([]);
+  const errors = Object.fromEntries(Object.entries(result.fields ?? {}).filter(([k]) => !fixed.includes(k)));
+  const fix = (key: string) => { if (result.fields?.[key] && !fixed.includes(key)) setFixed([...fixed, key]); };
 
   // After a failed save, move to the first field with an error that is on screen.
   useEffect(() => {
@@ -122,7 +125,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
   }
 
   function move(index: number, by: -1 | 1) {
-    changeStops(moveItem(stops, index, by));
+    changeStops(moveTo(stops, index, index + by));
     setMoved({ key: stops[index].key, by });
   }
 
@@ -155,6 +158,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
     startTransition(async () => {
       const next = await saveItinerary(saved?.id ?? null, data);
       setResult(next);
+      setFixed([]);
       // Show the first stop with an error, so focus can reach it.
       const fields = next.fields ?? {};
       const wrong = stops.findIndex((_, i) => stopHasError(fields, i));
@@ -191,7 +195,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
   const title = (stop: Stop, i: number) => <PlaceName placeId={stop.place} fallback={`Stop ${i + 1}`} />;
   const navRow = (on: boolean) => `flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left hover:bg-copy-2 ${on ? "bg-copy-2" : ""}`;
   const sub = (wrong: boolean, text: string) => (
-    <span className={`text-xs ${wrong ? "text-danger" : "text-slate"}`}>{wrong ? "Needs a fix" : text}</span>
+    <span className={`text-xs ${wrong ? "text-danger" : "text-slate"}`}>{wrong ? "Needs input" : text}</span>
   );
   const officeNote = googleMapsReady && !office && !saved
     ? <p className="text-sm text-slate">{"There's no Office place yet. The Super Admin sets it on the Employer page."}</p>
@@ -210,7 +214,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
     <div className="flex flex-wrap justify-between gap-2 border-t border-hairline pt-4">
       {back ? (
         <button type="button" className={btnOutline} onClick={() => setCurrent(back.to)}>
-          <NavArrowLeft {...iconProps} />
+          <ChevronLeft {...iconProps} />
           {back.text}
         </button>
       ) : <span />}
@@ -220,25 +224,25 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
   const nextButton = (to: string, text: string) => (
     <button type="button" className={btnOutline} onClick={() => setCurrent(to)}>
       {text}
-      <NavArrowRight {...iconProps} />
+      <ChevronRight {...iconProps} />
     </button>
   );
 
   return (
     <GoogleMaps>
-    <form ref={form} onSubmit={save} noValidate className="grid gap-5">
+    <form ref={form} onSubmit={save} onChange={(e) => fix((e.target as HTMLElement).id)} noValidate className="grid gap-5">
       <section aria-label="The day" className={`${card} grid gap-4 p-5`}>
         <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-[11rem_10rem_13rem_minmax(0,1fr)]">
           <Field id="date" title="Date" error={errors.date}>
-            <DatePicker id="date" name="date" today={today} defaultValue={saved?.date ?? today} onChange={setDate} invalid={Boolean(errors.date)} describedBy={describe("date")}
+            <DatePicker id="date" name="date" today={today} defaultValue={saved?.date ?? today} onChange={(d) => { setDate(d); fix("date"); }} invalid={Boolean(errors.date)} describedBy={describe("date")}
               dayInfo={(iso) => (iso < today ? { off: true, note: "Before today" } : {})} />
           </Field>
           <Field id="departure" title="Departure" error={errors.departure}>
             <input type="hidden" name="departure" value={departure} />
-            <TimeField id="departure" label="Departure time" value={departure} onChange={setDeparture} openTo="08:00" className={timeClass} describedBy={describe("departure")} />
+            <TimeField id="departure" label="Departure time" value={departure} onChange={(t) => { setDeparture(t); fix("departure"); }} openTo="08:00" className={timeClass} describedBy={describe("departure")} />
           </Field>
           <Field id="vehicle" title="Vehicle" error={errors.vehicle}>
-            <ChoiceField id="vehicle" name="vehicle" label="Vehicle" defaultValue={saved?.vehicle} onChange={setVehicleId} className="h-12! text-sm!" describedBy={describe("vehicle")}
+            <ChoiceField id="vehicle" name="vehicle" label="Vehicle" defaultValue={saved?.vehicle} onChange={(v) => { setVehicleId(v); fix("vehicle"); }} className="h-12! text-sm!" describedBy={describe("vehicle")}
               flag={Boolean(errors.vehicle)} placeholder="Pick a vehicle" choices={vehicles} search={vehicles.length > 8} />
           </Field>
           <div className="grid min-w-0 content-start gap-1.5 sm:col-span-3 xl:col-span-1">
@@ -254,7 +258,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
                     {name}
                     <button type="button" className="grid size-8 place-items-center rounded-md text-slate hover:bg-copy-3 hover:text-ink"
                       aria-label={`Remove ${name}`} onClick={() => setPeople(people.filter((p) => p !== id))}>
-                      <Xmark {...iconProps} />
+                      <Close {...iconProps} />
                     </button>
                   </span>
                 );
@@ -263,7 +267,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
                 <ChoiceSelect id="people" label="Add an employee" value="" placeholder="Add an employee" search className="h-8! border-0! bg-transparent! text-sm!"
                   describedBy={describe("people")} flag={Boolean(errors.people)}
                   choices={employees.filter((e) => !people.includes(e.value))}
-                  onChange={(id) => { setPeople([...people, id]); setResult({}); }} />
+                  onChange={(id) => { setPeople([...people, id]); fix("people"); }} />
               </div>
             </div>
             {errors.people ? <FieldError id="people-error">{errors.people}</FieldError> : null}
@@ -283,34 +287,45 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
             <span className="text-slate">{stops.length} of {MAX_STOPS}</span>
           </div>
           <button type="button" aria-current={current === "start" ? "step" : undefined} onClick={() => setCurrent("start")} className={navRow(current === "start")}>
-            <span className={endBadge}><HomeSimple {...iconProps} width={14} height={14} /></span>
+            <span className={endBadge}><Home {...iconProps} width={14} height={14} /></span>
             <span className="grid min-w-0">
               <span className="text-sm font-medium text-ink">Start</span>
               {sub(Boolean(errors.start), departure ? `Leave ${formatClock(departure)}` : "No departure time")}
             </span>
           </button>
           <hr className="mx-2.5 my-1 border-hairline" />
-          <ol className="grid gap-1">
+          {/* ITIN-6. A drop anywhere on the list keeps the new order; Escape or a drop elsewhere puts the old one back.
+              The drag data is empty: Firefox needs some to start a drag, and a drop on a text field then types nothing. */}
+          <ol className="grid gap-1" onDragOver={(e) => { if (dragging) e.preventDefault(); }} onDrop={(e) => e.preventDefault()}>
             {stops.map((stop, i) => (
-              <li key={stop.key}>
-                <button type="button" aria-current={i === sel ? "step" : undefined} onClick={() => setCurrent(stop.key)} className={navRow(i === sel)}>
-                  <span className={badge}>{i + 1}</span>
-                  <span className="grid min-w-0">
-                    <span className="truncate text-sm font-medium text-ink">{title(stop, i)}</span>
-                    {sub(stopHasError(errors, i), stop.time ? formatClock(stop.time) : "No time")}
+              <li key={stop.key} draggable={stops.length > 1} className={`${stops.length > 1 ? "cursor-grab" : ""} ${dragging?.key === stop.key ? "opacity-50" : ""}`}
+                onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ""); setDragging({ key: stop.key, before: stops }); }}
+                onDragOver={() => {
+                  const from = stops.findIndex((s) => s.key === dragging?.key);
+                  if (from >= 0 && from !== i) changeStops(moveTo(stops, from, i));
+                }}
+                onDragEnd={(e) => { if (dragging && e.dataTransfer.dropEffect === "none" && dragging.before !== stops) changeStops(dragging.before); setDragging(null); }}>
+                {/* Firefox starts a drag only on a button's content, not its padding, so the padding sits on an inner span. */}
+                <button type="button" aria-current={i === sel ? "step" : undefined} onClick={() => setCurrent(stop.key)} className={`${navRow(i === sel)} p-0!`}>
+                  <span className="flex w-full min-w-0 items-center gap-3 px-2.5 py-2">
+                    <span className={badge}>{i + 1}</span>
+                    <span className="grid min-w-0">
+                      <span className="truncate text-sm font-medium text-ink">{title(stop, i)}</span>
+                      {sub(stopHasError(errors, i), stop.time ? formatClock(stop.time) : "No time")}
+                    </span>
                   </span>
                 </button>
               </li>
             ))}
           </ol>
           <button type="button" className={`${navRow(false)} text-link`} aria-describedby={full || errors.stops ? "stops-error" : undefined} onClick={addStop}>
-            <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-dashed border-link"><Plus {...iconProps} width={14} height={14} /></span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 border-dashed border-link"><Add {...iconProps} width={14} height={14} /></span>
             <span className="text-sm font-medium">Add stop</span>
           </button>
           {full || errors.stops ? <div className="px-2.5"><FieldError id="stops-error">{full ? STOP_LIMIT_MESSAGE : errors.stops}</FieldError></div> : null}
           <hr className="mx-2.5 my-1 border-hairline" />
           <button type="button" aria-current={current === "end" ? "step" : undefined} onClick={() => setCurrent("end")} className={navRow(current === "end")}>
-            <span className={endBadge}><TriangleFlag {...iconProps} width={14} height={14} /></span>
+            <span className={endBadge}><Flag {...iconProps} width={14} height={14} /></span>
             <span className="grid min-w-0">
               <span className="text-sm font-medium text-ink">End</span>
               {sub(Boolean(errors.end), finish ? "At the last stop" : "Back to the end place")}
@@ -319,7 +334,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
           {canSuggest && googleMapsReady && stops.length > 1 ? (
             <div className="grid gap-2 px-0.5 pt-1.5">
               <button type="button" className={`${btnOutline} w-full justify-center`} onClick={suggest} disabled={asking} aria-describedby={suggestError ? "suggest-error" : undefined}>
-                <Sort {...iconProps} />
+                <SwapVert {...iconProps} />
                 {asking ? "Asking Google…" : "Suggest order"}
               </button>
               {suggestError ? <div className="px-2"><FieldError id="suggest-error">{suggestError}</FieldError></div> : null}
@@ -342,9 +357,9 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
 
         <div className="min-w-0">
           <section hidden={current !== "start"} className={`${card} grid gap-5 p-5 sm:p-6`}>
-            {editorHead(<span className={`${endBadge} size-9`}><HomeSimple {...iconProps} /></span>, "Where the day starts", "Start")}
+            {editorHead(<span className={`${endBadge} size-9`}><Home {...iconProps} /></span>, "Where the day starts", "Start")}
             <GoogleMapsNote />
-            <Place id="start" name="start" title="Place" label="start" defaultValue={start} onChange={(place) => { setStart(place); forgetSuggestion(); }} />
+            <Place id="start" name="start" title="Place" label="start" defaultValue={start} onChange={(place) => { setStart(place); forgetSuggestion(); fix("start"); }} />
             {errors.start ? <FieldError id="start-error">{errors.start}</FieldError> : null}
             {officeNote}
             {editorFoot(null, nextButton(stops[0].key, "First stop"))}
@@ -357,25 +372,32 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
                   <div className="flex gap-1">
                     <button type="button" className={`${rowIcon} disabled:opacity-40`} data-move="-1" disabled={i === 0}
                       aria-label={`Move stop ${i + 1} up`} title="Move up" onClick={() => move(i, -1)}>
-                      <ArrowUp {...iconProps} />
+                      <ArrowUpward {...iconProps} />
                     </button>
                     <button type="button" className={`${rowIcon} disabled:opacity-40`} data-move="1" disabled={i === stops.length - 1}
                       aria-label={`Move stop ${i + 1} down`} title="Move down" onClick={() => move(i, 1)}>
-                      <ArrowDown {...iconProps} />
+                      <ArrowDownward {...iconProps} />
                     </button>
                     <button type="button" className={rowIcon} aria-label={`Remove stop ${i + 1}`} title="Remove stop" onClick={() => removeStop(i)}>
-                      <Xmark {...iconProps} />
+                      <Close {...iconProps} />
                     </button>
                   </div>
                 ) : undefined)}
                 <Place id={`place-${i}`} name="place" title="Place" label={`place of stop ${i + 1}`} defaultValue={stop.saved?.place ?? ""}
                   onChange={(place) => changeStops(stops.map((s) => (s.key === stop.key ? { ...s, place } : s)))} />
                 {errors[`place-${i}`] ? <FieldError id={`place-${i}-error`}>{errors[`place-${i}`]}</FieldError> : null}
+                {/* ITIN-3. Typed by the admin. Never fill or suggest it from Google's name or address: only place IDs may be kept (ITIN-8). */}
+                <Field id={`address-${i}`} title="Address" optional error={errors[`address-${i}`]}>
+                  <input id={`address-${i}`} name="address" className={input} maxLength={200} autoComplete="off" defaultValue={stop.saved?.address}
+                    placeholder="Building, street, city"
+                    aria-invalid={Boolean(errors[`address-${i}`])} aria-describedby={[`address-${i}-hint`, describe(`address-${i}`)].filter(Boolean).join(" ")} />
+                  <p id={`address-${i}-hint`} className="text-xs text-slate">Type where the stop is. This prints on the sheet{googleMapsReady ? "; the Google place doesn't" : ""}.</p>
+                </Field>
                 <div className="grid gap-5 sm:grid-cols-[10rem_1fr]">
                   <Field id={`time-${i}`} title="Time" optional error={errors[`time-${i}`]}>
                     <input type="hidden" name="time" value={stop.time} />
                     <TimeField id={`time-${i}`} label={`Time of stop ${i + 1}`} value={stop.time} openTo="09:00" className={timeClass}
-                      onChange={(time) => setStops(stops.map((s) => (s.key === stop.key ? { ...s, time } : s)))} />
+                      onChange={(time) => { setStops(stops.map((s) => (s.key === stop.key ? { ...s, time } : s))); fix(`time-${i}`); }} />
                   </Field>
                   <Field id={`purpose-${i}`} title="Purpose" error={errors[`purpose-${i}`]}>
                     <textarea id={`purpose-${i}`} name="purpose" className={`${input} h-12 resize-y py-3`} maxLength={1000} required defaultValue={stop.saved?.purpose}
@@ -384,18 +406,18 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
                   </Field>
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field id={`contactPerson-${i}`} title="Contact person" error={errors[`contactPerson-${i}`]}>
+                  <Field id={`contactPerson-${i}`} title="Contact person" optional error={errors[`contactPerson-${i}`]}>
                     <div className="relative">
-                      <User {...iconProps} className={fieldIcon} />
-                      <input id={`contactPerson-${i}`} name="contactPerson" className={`${input} pl-9!`} maxLength={120} required autoComplete="off" defaultValue={stop.saved?.contactPerson}
+                      <Person {...iconProps} className={fieldIcon} />
+                      <input id={`contactPerson-${i}`} name="contactPerson" className={`${input} pl-9!`} maxLength={120} autoComplete="off" defaultValue={stop.saved?.contactPerson}
                         placeholder="Who they meet"
                         aria-invalid={Boolean(errors[`contactPerson-${i}`])} aria-describedby={describe(`contactPerson-${i}`)} />
                     </div>
                   </Field>
-                  <Field id={`contactNumber-${i}`} title="Contact number" error={errors[`contactNumber-${i}`]}>
+                  <Field id={`contactNumber-${i}`} title="Contact number" optional error={errors[`contactNumber-${i}`]}>
                     <div className="relative">
-                      <Phone {...iconProps} className={fieldIcon} />
-                      <input id={`contactNumber-${i}`} name="contactNumber" className={`${input} pl-9!`} type="tel" inputMode="tel" required
+                      <Call {...iconProps} className={fieldIcon} />
+                      <input id={`contactNumber-${i}`} name="contactNumber" className={`${input} pl-9!`} type="tel" inputMode="tel"
                         autoComplete="off" placeholder="0917 123 4567" defaultValue={stop.saved?.contactNumber}
                         aria-invalid={Boolean(errors[`contactNumber-${i}`])} aria-describedby={describe(`contactNumber-${i}`)}
                         onBlur={(e) => { const digits = cleanMobile(e.target.value); if (isMobile(digits)) e.target.value = formatMobile(digits); }} />
@@ -411,7 +433,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
                   i < stops.length - 1 ? nextButton(stops[i + 1].key, "Next stop") : (
                     <div className="flex flex-wrap gap-2">
                       <button type="button" className={btnRow} onClick={addStop}>
-                        <Plus {...iconProps} />
+                        <Add {...iconProps} />
                         Add stop
                       </button>
                       {nextButton("end", "End")}
@@ -423,7 +445,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
           </ol>
 
           <section hidden={current !== "end"} className={`${card} grid gap-5 p-5 sm:p-6`}>
-            {editorHead(<span className={`${endBadge} size-9`}><TriangleFlag {...iconProps} /></span>, "Where the day ends", "End")}
+            {editorHead(<span className={`${endBadge} size-9`}><Flag {...iconProps} /></span>, "Where the day ends", "End")}
             <GoogleMapsNote />
             {googleMapsReady ? (
               <div className="grid min-w-0 content-start gap-3">
@@ -431,7 +453,7 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
                   <input type="checkbox" name="finish" className="size-4 accent-navy-800" checked={finish} onChange={(e) => { setFinish(e.target.checked); forgetSuggestion(); }} />
                   Finish at the last stop
                 </label>
-                {finish ? null : <Place id="end" name="end" title="Place" label="end" defaultValue={end} onChange={(place) => { setEnd(place); forgetSuggestion(); }} />}
+                {finish ? null : <Place id="end" name="end" title="Place" label="end" defaultValue={end} onChange={(place) => { setEnd(place); forgetSuggestion(); fix("end"); }} />}
               </div>
             ) : (
               <>
@@ -453,16 +475,16 @@ export function ItineraryForm({ today, employees, vehicles, office, outOfService
             onPick={(pin) => setCurrent(pin.kind === "stop" ? stops[pin.number! - 1].key : pin.kind === "end" ? "end" : "start")} />
           <section className={`${card} grid gap-4 p-5`}>
             <h2 className="flex items-center gap-3 font-semibold text-ink">
-              <span className="grid size-8 place-items-center rounded-md bg-copy-2 text-link"><PathArrow {...iconProps} /></span>
+              <span className="grid size-8 place-items-center rounded-md bg-copy-2 text-link"><Route {...iconProps} /></span>
               Summary
             </h2>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2.5 text-sm">
               {([
-                [Calendar, "Date", formatDate(date)],
-                [Clock, "Departure", departure ? formatClock(departure) : "Not set"],
-                [Truck, "Vehicle", vehicle?.label ?? "Not set"],
+                [CalendarMonth, "Date", formatDate(date)],
+                [Schedule, "Departure", departure ? formatClock(departure) : "Not set"],
+                [LocalShipping, "Vehicle", vehicle?.label ?? "Not set"],
                 [Group, "People", String(people.length)],
-                [MapPin, "Stops", String(stops.length)],
+                [LocationOn, "Stops", String(stops.length)],
               ] as const).map(([Icon, term, value]) => (
                 <div key={term} className="contents">
                   <dt className="flex items-center gap-2 text-slate"><Icon {...iconProps} />{term}</dt>

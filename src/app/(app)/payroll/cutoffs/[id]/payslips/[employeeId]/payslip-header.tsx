@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calendar, Download, Lock } from "iconoir-react";
+import { CalendarMonth, Download, Lock } from "@material-symbols-svg/react/w300";
 import { BackLink } from "@/components/back-link";
 import { Status as StatusMark } from "@/components/status";
 import { btnOutline, btnPrimary } from "@/components/ui";
@@ -57,7 +57,7 @@ export function PayslipHeader({
         {hasPayslip ? (
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/attendance/cutoffs/${cutoffId}/employees/${employeeId}`} className={btnOutline}>
-              <Calendar width={16} height={16} aria-hidden="true" />
+              <CalendarMonth width={16} height={16} aria-hidden="true" />
               Attendance sheet
             </Link>
             {canExport ? (

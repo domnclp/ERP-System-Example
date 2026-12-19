@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Decimal from "decimal.js";
 import Link from "next/link";
-import { Lock, NavArrowRight, Plus, Upload } from "iconoir-react";
+import { Add, ChevronRight, Lock, Upload } from "@material-symbols-svg/react/w300";
 import { BackLink } from "@/components/back-link";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { card, nameLink } from "@/components/ui";
@@ -38,7 +38,7 @@ export default function DeductionsPage() {
   );
 }
 
-const cell = "h-9 px-3 text-left font-normal whitespace-nowrap first:pl-0 border-l border-rule first:border-l-0";
+const cell = "h-9 px-3 text-left font-normal whitespace-nowrap first:pl-0 border-l border-line/60 first:border-l-0";
 
 // One table as a row, left to right (Super Admin, 2026-11-10): its name and one slate line,
 // then its table, then its versions and actions. Stacked below 56rem of the area's own width.
@@ -64,7 +64,7 @@ function Block({
   return (
     <section
       aria-labelledby={id}
-      className={`grid min-w-0 items-start gap-x-8 gap-y-3 border-t border-hairline @min-[56rem]:grid-cols-[10rem_minmax(0,1fr)_14rem] @min-[72rem]:grid-cols-[13rem_minmax(0,1fr)_17rem] ${setting ? "py-4" : "pt-6 pb-7"}`}
+      className={`grid min-w-0 items-start gap-x-8 gap-y-3 border-t border-line @min-[56rem]:grid-cols-[10rem_minmax(0,1fr)_14rem] @min-[72rem]:grid-cols-[13rem_minmax(0,1fr)_17rem] ${setting ? "py-4" : "pt-6 pb-7"}`}
     >
       <div>
         <h2 id={id} className={setting ? "text-sm font-semibold text-ink" : "text-xl font-bold tracking-tight text-ink"}>{title}</h2>
@@ -79,11 +79,11 @@ function Block({
 // Where each rate comes from, in plain words (PAY-11, PAY-13, PAY-17), so
 // anyone can check it against the source.
 function RateSources() {
-  const item = "border-t border-rule py-2";
+  const item = "border-t border-hairline py-2";
   return (
     <details className="group mt-5 max-w-5xl text-sm">
       <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-slate hover:text-ink [&::-webkit-details-marker]:hidden">
-        <NavArrowRight width={14} height={14} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90" />
+        <ChevronRight width={14} height={14} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90" />
         Where these come from
       </summary>
       <ul className="mt-1 grid gap-x-8 text-slate @min-[56rem]:grid-cols-2">
@@ -121,10 +121,10 @@ function TableSource({ text }: { text: string }) {
   return (
     <details className="group mt-4 max-w-2xl text-sm">
       <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-slate hover:text-ink [&::-webkit-details-marker]:hidden">
-        <NavArrowRight width={14} height={14} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90" />
+        <ChevronRight width={14} height={14} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90" />
         Where these come from
       </summary>
-      <p className="mt-1 border-t border-rule py-2 text-slate">{text}</p>
+      <p className="mt-1 border-t border-hairline py-2 text-slate">{text}</p>
     </details>
   );
 }
@@ -141,7 +141,7 @@ function TaxRows({ table, name, pay }: { table: WithholdingTable; name: string; 
       <table className="w-full max-w-2xl text-sm tabular-nums">
         <caption className="sr-only">{name} from {formatDate(table.effectiveDate)}</caption>
         <thead className="text-xs text-slate">
-          <tr className="border-b border-hairline">
+          <tr className="border-b border-line">
             <th scope="col" className={cell}>{pay}</th>
             <th scope="col" className={`${cell} text-right`}>Tax</th>
           </tr>
@@ -150,7 +150,7 @@ function TaxRows({ table, name, pay }: { table: WithholdingTable; name: string; 
           {table.rows.map((r, i) => {
             const { band, tax } = taxRowText(table.rows, i);
             return (
-              <tr key={String(r.from)} className="border-b border-rule last:border-0">
+              <tr key={String(r.from)} className="border-b border-line/60 last:border-0">
                 <th scope="row" className={`${cell} text-ink`}>{band}</th>
                 <td className={`${cell} text-right text-ink`}>{tax}</td>
               </tr>
@@ -186,7 +186,7 @@ function Versions({
         {versions.map((v) => {
           const used = usedBy(v);
           return (
-            <li key={v.id ?? v.effectiveDate} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule py-1.5 last:border-0">
+            <li key={v.id ?? v.effectiveDate} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-hairline py-1.5 last:border-0">
               <span className={v === inForce ? "text-ink" : undefined}>From {formatDate(v.effectiveDate)}</span>
               {v === inForce ? <span className="text-slate">in force</span> : v.effectiveDate > todayInManila() ? <span className="text-slate">upcoming</span> : null}
               {used ? (
@@ -204,7 +204,7 @@ function Versions({
       {canEdit ? (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           <Link href={`/payroll/deductions/${table}`} className={`inline-flex items-center gap-1 ${nameLink}`}>
-            <Plus width={14} height={14} aria-hidden="true" />
+            <Add width={14} height={14} aria-hidden="true" />
             Add version
           </Link>
           <Link href={`/payroll/deductions/${table}/upload`} className={`inline-flex items-center gap-1 ${nameLink}`}>
@@ -267,7 +267,7 @@ async function Deductions() {
                   <table className="w-full max-w-2xl text-sm tabular-nums">
                     <caption className="sr-only">{label} contribution table from {formatDate(now.effectiveDate)}</caption>
                     <thead className="text-xs text-slate">
-                      <tr className="border-b border-hairline">
+                      <tr className="border-b border-line">
                         <th scope="col" className={cell}>Monthly pay</th>
                         <th scope="col" className={`${cell} text-right`}>Employee</th>
                         <th scope="col" className={`${cell} text-right`}>Employer</th>
@@ -276,7 +276,7 @@ async function Deductions() {
                     </thead>
                     <tbody>
                       {now.rows.map((r) => (
-                        <tr key={String(r.from)} className="border-b border-rule last:border-0">
+                        <tr key={String(r.from)} className="border-b border-line/60 last:border-0">
                           <th scope="row" className={`${cell} text-ink`}>{bracketText(r)}</th>
                           <td className={`${cell} text-right text-ink`}>{shareText(r.employee)}</td>
                           <td className={`${cell} text-right text-slate`}>{shareText(r.employer)}</td>
@@ -297,7 +297,7 @@ async function Deductions() {
 
   return (
     <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-    <div className="@container min-w-0 border-b border-hairline">
+    <div className="@container min-w-0 border-b border-line">
       {AGENCIES.map(agencyBlock)}
       <Block
         title="Withholding tax"
@@ -344,7 +344,7 @@ async function Deductions() {
         {minimums.length ? (
           <ul className="text-sm">
             {[...minimums].reverse().map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule py-1.5 last:border-0">
+              <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-hairline py-1.5 last:border-0">
                 <span className="font-medium text-ink tabular-nums">{formatPeso(peso(m.dailyRate))}</span>
                 <span className="text-ink">from {formatDate(m.effectiveDate)}</span>
                 {m === currentMinimum ? <span className="text-slate">in force</span> : m.effectiveDate > today ? <span className="text-slate">upcoming</span> : null}
@@ -364,7 +364,7 @@ async function Deductions() {
           <table className="w-full max-w-3xl text-sm tabular-nums">
             <caption className="sr-only">Pay and deduction rates by kind of day</caption>
             <thead className="text-xs text-slate">
-              <tr className="border-b border-hairline">
+              <tr className="border-b border-line">
                 <th scope="col" className={cell}>Kind of day</th>
                 <th scope="col" className={`${cell} text-right`}>Work</th>
                 <th scope="col" className={`${cell} text-right`}>Overtime</th>
@@ -376,7 +376,7 @@ async function Deductions() {
               {PAY_GUIDE.map((row) => {
                 const r = dayRates(row.day);
                 return (
-                  <tr key={row.day} className="border-b border-rule last:border-0">
+                  <tr key={row.day} className="border-b border-line/60 last:border-0">
                     <th scope="row" className={`${cell} text-ink`}>{row.label}</th>
                     <td className={`${cell} text-right text-ink`}>{row.day === "special" ? "No work, no pay" : percentOf(r.work.toNumber())}</td>
                     <td className={`${cell} text-right text-ink`}>{percentOf(r.overtime.toNumber())}</td>

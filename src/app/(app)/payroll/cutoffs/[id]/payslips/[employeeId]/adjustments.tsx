@@ -3,11 +3,12 @@
 import { useActionState, useId, useState } from "react";
 import { ChoiceSelect } from "@/components/choice-select";
 import { useConfirm } from "@/components/confirm-dialog";
-import { btnPrimary, btnRow, btnSecondary, card, input } from "@/components/ui";
+import { btnPrimary, btnSecondary, card, input } from "@/components/ui";
 import { formatPeso } from "@/lib/money";
 import type { FormResult } from "@/lib/forms";
 import { ENTRY_KINDS } from "@/lib/adjustment-kinds";
-import { addAdjustment, archiveAdjustment } from "../../../../run-actions";
+import { addAdjustment, addRetirementPay, archiveAdjustment } from "../../../../run-actions";
+import { ConsentStatus, RowMenu, useSignedOn } from "../../../../signed-on-form";
 
 const label = "mb-1.5 block text-sm font-medium text-ink";
 // The choice lists sit at the 48px height of the text fields beside them.
@@ -124,6 +125,39 @@ function EntryFields({ id, typed, targets, thisOpen }: {
   );
 }
 
+/** The retirement pay calculator's result, worked out on the server (PAY-26). */
+export type Retirement = { years: number; dailyRate: string; amount: string; note: string | null; added: boolean } | { reason: string };
+
+// PAY-26: on a Retired employee's open final pay. Add saves a retirement pay
+// adjustment, worked out again on the server; it's the only way that kind is saved.
+function RetirementPay({ employeeId, cutoffId, r }: { employeeId: string; cutoffId: string; r: Retirement }) {
+  const [result, action, pending] = useActionState<FormResult>(addRetirementPay.bind(null, { employeeId, cutoffId }), {});
+  return (
+    <div className="mt-4 rounded-md border border-rule px-4 py-3 text-sm text-ink">
+      <h3 className="font-medium">Retirement pay (RA 7641)</h3>
+      {"reason" in r ? (
+        <p className="mt-0.5">
+          Doesn&apos;t qualify: {r.reason}. Enter an adjustment by hand if retirement pay is still due.
+        </p>
+      ) : (
+        <form action={action} className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="flex-1">
+            {r.years} years of service × 22.5 days × {formatPeso(r.dailyRate)} daily rate ={" "}
+            <span className="font-medium tabular-nums">{formatPeso(r.amount)}</span>
+          </p>
+          {r.added ? (
+            <span className="text-slate">Added to adjustments / others.</span>
+          ) : (
+            <button type="submit" disabled={pending} className={btnPrimary}>{pending ? "Adding…" : "Add"}</button>
+          )}
+          {r.note ? <p className="w-full text-slate">{r.note}</p> : null}
+          {result.error ? <p role="alert" className="w-full text-danger">{result.error}</p> : null}
+        </form>
+      )}
+    </div>
+  );
+}
+
 // Corrections: on an open cutoff they're added to this payslip; on an approved
 // or locked one they're carried into a later, open cutoff.
 export function Adjustments({
@@ -132,12 +166,15 @@ export function Adjustments({
   entries,
   openCutoffs,
   canEdit,
+  retirement,
 }: {
   employeeId: string;
   thisCutoff: { id: string; label: string; open: boolean };
-  entries: { id: string; amount: string; reason: string; corrects: string | null; taxable: boolean; otherBenefit: boolean }[];
+  entries: { id: string; amount: string; reason: string; corrects: string | null; taxable: boolean; otherBenefit: boolean; signedOn: string | null }[];
   openCutoffs: { id: string; label: string }[];
   canEdit: boolean;
+  /** Set on a Retired employee's final pay (PAY-26). */
+  retirement?: Retirement | null;
 }) {
   const [open, setOpen] = useState(false);
   const [result, action, pending] = useActionState<FormResult, FormData>(
@@ -145,6 +182,7 @@ export function Adjustments({
     {},
   );
   const [dialog, confirm] = useConfirm();
+  const [signDialog, openSign] = useSignedOn();
   const [error, setError] = useState<string | null>(null);
   const id = useId();
   const typed = result.values ?? {};
@@ -160,38 +198,46 @@ export function Adjustments({
       </p>
       {entries.length ? (
         <ul className="mt-2">
-          {entries.map((a) => (
-            <li key={a.id} className="flex items-center gap-3 border-b border-rule py-2 text-sm last:border-0">
-              <span className="flex-1 text-ink">
-                {a.reason}
-                {a.corrects ? <span className="text-slate"> · corrects {a.corrects}</span> : null}
-                {a.taxable ? <span className="text-slate"> · taxable</span> : null}
-                {a.otherBenefit ? <span className="text-slate"> · other benefit</span> : null}
-              </span>
-              <span className={`tabular-nums ${a.amount.startsWith("-") ? "text-danger" : "text-ink"}`}>{formatPeso(a.amount)}</span>
-              {canEdit && thisCutoff.open ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    confirm({
-                      title: "Remove this from adjustments / others?",
-                      body: `${a.reason}, ${formatPeso(a.amount)}. It comes off this payslip; it's archived, not deleted.`,
-                      confirmLabel: "Remove it",
-                      risky: true,
-                      pendingLabel: "Removing…",
-                      run: async () => setError((await archiveAdjustment(a.id)).error ?? null),
-                    })
-                  }
-                  className={btnRow}
-                >
-                  Remove
-                </button>
-              ) : null}
-            </li>
-          ))}
+          {entries.map((a) => {
+            // A deduction needs the employee's written consent (PAY-20, Art. 113).
+            const deduction = a.amount.startsWith("-");
+            const removable = canEdit && thisCutoff.open;
+            return (
+              <li key={a.id} className="flex items-center gap-3 border-b border-rule py-2 text-sm last:border-0">
+                <span className="flex-1 text-ink">
+                  {a.reason}
+                  {a.corrects ? <span className="text-slate"> · corrects {a.corrects}</span> : null}
+                  {a.taxable ? <span className="text-slate"> · taxable</span> : null}
+                  {a.otherBenefit ? <span className="text-slate"> · other benefit</span> : null}
+                  {deduction ? <span className="mt-1 block"><ConsentStatus signedOn={a.signedOn} /></span> : null}
+                </span>
+                <span className={`tabular-nums ${deduction ? "text-danger" : "text-ink"}`}>{formatPeso(a.amount)}</span>
+                {deduction || removable ? (
+                  <RowMenu
+                    name={`${a.reason}, ${formatPeso(a.amount)}`}
+                    consent={deduction ? {
+                      href: `/payroll/consent/adjustment/${a.id}`,
+                      sign: canEdit && !a.signedOn ? (from) => openSign({ kind: "adjustment", id: a.id }, from) : undefined,
+                    } : undefined}
+                    remove={removable ? () =>
+                      confirm({
+                        title: "Remove this from adjustments / others?",
+                        body: `${a.reason}, ${formatPeso(a.amount)}. It comes off this payslip; it's archived, not deleted.`,
+                        confirmLabel: "Remove it",
+                        risky: true,
+                        pendingLabel: "Removing…",
+                        run: async () => setError((await archiveAdjustment(a.id)).error ?? null),
+                      }) : undefined}
+                  />
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
+      {canEdit && thisCutoff.open && retirement ? <RetirementPay employeeId={employeeId} cutoffId={thisCutoff.id} r={retirement} /> : null}
       {dialog}
+      {signDialog}
       {error ? <p role="alert" className="mt-2 text-sm text-danger">{error}</p> : null}
 
       {canEdit && targets.length && !open ? (

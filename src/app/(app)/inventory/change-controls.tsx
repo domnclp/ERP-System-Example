@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { Prohibition } from "iconoir-react";
+import { Block } from "@material-symbols-svg/react/w300";
 import { useConfirm } from "@/components/confirm-dialog";
 import { Dialog } from "@/components/dialog";
 import { Status } from "@/components/status";
@@ -87,11 +87,11 @@ export function CancelMovementButton({ id, kind, what, labelled = false }: { id:
     <>
       {labelled ? (
         <button type="button" onClick={ask} className={`${btnOutline} gap-1.5`}>
-          <Prohibition width={15} height={15} aria-hidden="true" />Cancel
+          <Block width={15} height={15} aria-hidden="true" />Cancel
         </button>
       ) : (
         <button type="button" onClick={ask} title="Cancel" className={rowIcon} aria-label={`Cancel ${what}`}>
-          <Prohibition width={16} height={16} aria-hidden="true" />
+          <Block width={16} height={16} aria-hidden="true" />
         </button>
       )}
       {dialog}

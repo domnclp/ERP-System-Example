@@ -159,6 +159,7 @@ export async function changeMovement(id: string, photo: string | null, formData:
 // INV-7, INV-9: Inventory Edit cancels a movement recorded by mistake. The database refuses a count's adjustment,
 // a linked return, the count lock and a balance below 0, and logs the cancel.
 export async function cancelMovement(id: string, reason: string): Promise<FormResult> {
+  if (typeof reason !== "string") return { error: "Refresh the page and try again." };
   const why = reason.trim();
   if (!why) return { error: "Enter why this is cancelled." };
   if (why.length > 200) return { error: "Keep the reason under 200 characters." };

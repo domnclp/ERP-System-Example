@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SidebarCollapse } from "iconoir-react";
+import { LeftPanelClose } from "@material-symbols-svg/react/w300";
 import { RAIL_COOKIE, RAIL_MODES, type RailMode } from "./rail";
 
 function show(mode: RailMode) {
@@ -60,7 +60,7 @@ export function SidebarControl({ saved }: { saved: RailMode }) {
         aria-expanded={open}
         className="grid size-8 place-items-center rounded-lg text-slate transition-colors hover:bg-active hover:text-ink aria-expanded:bg-active aria-expanded:text-ink"
       >
-        <SidebarCollapse width={16} height={16} aria-hidden="true" />
+        <LeftPanelClose width={16} height={16} aria-hidden="true" />
       </button>
       {at ? (
         <div

@@ -11,7 +11,7 @@ Read this index first, then only the topic file you need. Every design rule live
 - [Payroll screens](design/payroll.md): the Payroll cutoff page, Payslip peek, the payslip page.
 - [Attendance screens](design/attendance.md): the Attendance cutoff page, an employee's attendance sheet.
 - [Reports](design/reports.md): Payroll reports, Remittances, Reports & Exports.
-- [Settings and records](design/settings.md): Settings pages, Holidays, Employees, Maintenance.
+- [Settings and records](design/settings.md): Settings pages, Roles, Admins, Holidays, Employees, Maintenance.
 - [Itinerary](design/itinerary.md): the Itinerary list, form and page.
 - [Inventory](design/inventory.md): the item table, Count, Year-end, the item page, Movements, Receive Items, Release Items.
 

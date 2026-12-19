@@ -4,16 +4,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { lastName } from "@/lib/names";
 import { type FormResult, explainDbError, isId } from "@/lib/forms";
 import type { Agency } from "@/lib/contributions";
 import { formatDayMonth } from "@/lib/dates";
 import { formatPeso, peso } from "@/lib/money";
 import { nextRateStart, rateOn } from "@/lib/rates";
-import { contributionRowsFrom, taxKindOf, withholdingRowsFrom } from "@/lib/table-rows";
+import { TABLE_LABELS, contributionRowsFrom, taxKindOf, withholdingRowsFrom } from "@/lib/table-rows";
 
-// A new minimum wage version (contribution-split ticket 04). Every employee
+// A new minimum wage version (contribution-split ticket 04). Every regular
 // below it gets a new rate at the minimum from the next cutoff's first day
-// (or the day after the last cutoff), so nobody stays under it. Days already
+// (or the day after the last cutoff), so no regular stays under it. Days already
 // paid at the old rate inside a cutoff come back as a wage differential on
 // the next cutoff, worked out with the payslips (lib/cutoff-payroll.ts).
 export async function addMinimumWage(_prev: FormResult, formData: FormData): Promise<FormResult> {
@@ -36,17 +37,22 @@ export async function addMinimumWage(_prev: FormResult, formData: FormData): Pro
     return { error: sentence, values: typed, at: Date.now() };
   }
 
-  const [{ data: cutoffs }, { data: people }, { data: rates }] = await Promise.all([
+  const [{ data: cutoffs }, { data: people }, { data: rates }, { data: ownEmployeeId }] = await Promise.all([
     supabase.from("cutoffs").select("period_start, period_end, status").is("archived_at", null),
-    supabase.from("employees").select("id, first_name, last_name").neq("status", "separated").is("archived_at", null),
+    supabase.from("employees").select("id, first_name, last_name, name_extension").eq("employment_type", "regular").neq("status", "separated").is("archived_at", null),
     supabase.from("employee_rates").select("employee_id, daily_rate, effective_date").is("archived_at", null),
+    supabase.rpc("own_employee_id"),
   ]);
   const all = (cutoffs ?? []).map((c) => ({ periodStart: c.period_start, periodEnd: c.period_end, status: c.status }));
   const next = all.filter((c) => c.periodStart >= effectiveDate).sort((a, b) => (a.periodStart < b.periodStart ? -1 : 1))[0];
   revalidatePath("/payroll", "layout");
   revalidatePath("/employees", "layout");
   if (next && next.status !== "open") {
-    return { ok: `Saved. The next cutoff isn't open, so raise everyone below ${formatPeso(peso(dailyRate))} by hand on a later cutoff.`, at: Date.now() };
+    const ownRegular = (people ?? []).some((e) => e.id === ownEmployeeId);
+    return {
+      ok: `Saved. The next cutoff isn't open, so raise the regulars below ${formatPeso(peso(dailyRate))} by hand on a later cutoff.${ownRegular ? " Ask another admin with Payroll access to raise yours." : ""}`,
+      at: Date.now(),
+    };
   }
   const from = nextRateStart(effectiveDate, all);
   const minimum = peso(dailyRate);
@@ -54,13 +60,17 @@ export async function addMinimumWage(_prev: FormResult, formData: FormData): Pro
     const rate = rateOn(from, (rates ?? []).filter((r) => r.employee_id === e.id).map((r) => ({ dailyRate: r.daily_rate, effectiveDate: r.effective_date })));
     return rate && rate.dailyRate.lessThan(minimum);
   });
-  if (!below.length) return { ok: "Saved. Nobody is below it.", at: Date.now() };
+  // Nobody raises their own rate (ACC-3): another admin with Payroll access does it.
+  const ownBelow = below.some((e) => e.id === ownEmployeeId);
+  const raise = below.filter((e) => e.id !== ownEmployeeId);
+  const ownNote = ownBelow ? " Your own rate is below it too. Ask another admin with Payroll access to raise it." : "";
+  if (!raise.length) return { ok: `Saved.${ownNote || " No regular is below it."}`, at: Date.now() };
   const { error: raiseError } = await supabase
     .from("employee_rates")
-    .insert(below.map((e) => ({ employee_id: e.id, daily_rate: minimum.toNumber(), effective_date: from })));
+    .insert(raise.map((e) => ({ employee_id: e.id, daily_rate: minimum.toNumber(), effective_date: from })));
   if (raiseError) return { error: `Saved, but the raises couldn't be added: ${explainDbError(raiseError, "change pay rates")}`, at: Date.now() };
   return {
-    ok: `Saved. Raised to ${formatPeso(minimum)} from ${formatDayMonth(from)}: ${below.map((e) => `${e.first_name} ${e.last_name}`).join(", ")}.`,
+    ok: `Saved. Raised to ${formatPeso(minimum)} from ${formatDayMonth(from)}: ${raise.map((e) => `${e.first_name} ${lastName(e)}`).join(", ")}.${ownNote}`,
     at: Date.now(),
   };
 }
@@ -80,6 +90,7 @@ const Input = z.object({
 // (versionId), or a new one. The rows pass the same checks as an upload; the
 // guard trigger refuses a version approved payroll used or would use.
 export async function saveTableVersion(table: TableKind, versionId: string | null, _prev: FormResult, formData: FormData): Promise<FormResult> {
+  if (typeof table !== "string" || !Object.hasOwn(TABLE_LABELS, table)) return { error: "Refresh the page and try again.", at: Date.now() };
   let rows: unknown;
   try {
     rows = JSON.parse(String(formData.get("rows") ?? "[]"));

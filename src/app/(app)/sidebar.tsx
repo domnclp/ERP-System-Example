@@ -1,9 +1,10 @@
 import { cookies } from "next/headers";
 import { getCurrentAdmin } from "@/lib/auth";
 import { visibleChapters } from "@/lib/help";
+import { AccountLink } from "./account-link";
 import { loadMyTheme } from "./data";
 import { MobileNav } from "./mobile-nav";
-import { NavLink } from "./nav-link";
+import { NavHighlight, NavLink } from "./nav-link";
 import { RAIL_COOKIE, RAIL_TEXT, parseRailMode } from "./rail";
 import { SidebarControl } from "./sidebar-control";
 import { SignOutButton } from "./sign-out-button";
@@ -29,7 +30,7 @@ export async function Sidebar() {
   const canAssets = admin.can("inventory", "view") || admin.can("maintenance", "view");
 
   const nav = (
-    <nav aria-label="Main" className="flex flex-col gap-0.5">
+    <nav aria-label="Main" className="relative isolate flex flex-col gap-0.5">
       <NavLink href="/dashboard" icon="dashboard">Dashboard</NavLink>
       {admin.can("itinerary", "view") ? <NavLink href="/itinerary" icon="itinerary">Itinerary</NavLink> : null}
       {canPeople ? line : null}
@@ -41,12 +42,13 @@ export async function Sidebar() {
       {admin.can("maintenance", "view") ? (
         <NavLink href="/maintenance" icon="maintenance">Maintenance</NavLink>
       ) : null}
-      {admin.can("users", "view") ? (
+      {/* Employer opens with Users View or Payroll View (ACC-5). */}
+      {admin.can("users", "view") || admin.can("payroll", "view") ? (
         <>
           {line}
-          <NavLink href="/users" icon="users" except="/users/roles">Admins</NavLink>
+          {admin.can("users", "view") ? <NavLink href="/users" icon="users" except="/users/roles">Admins</NavLink> : null}
           <NavLink href="/employer" icon="employer">Employer</NavLink>
-          <NavLink href="/users/roles" icon="roles">Roles</NavLink>
+          {admin.can("users", "view") ? <NavLink href="/users/roles" icon="roles">Roles</NavLink> : null}
         </>
       ) : null}
       {/* SYS-11: Help sits under its own line, once the admin can see one of its chapters. */}
@@ -56,6 +58,7 @@ export async function Sidebar() {
           <NavLink href="/help" icon="help">Help</NavLink>
         </>
       ) : null}
+      <NavHighlight />
     </nav>
   );
 
@@ -80,6 +83,7 @@ export async function Sidebar() {
           </p>
         </div>
         <hr className="mx-1 border-hairline" />
+        <AccountLink />
         <SignOutButton />
       </div>
     </div>

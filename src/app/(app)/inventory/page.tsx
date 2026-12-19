@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BoxIso, MinusCircle, PlusCircle } from "iconoir-react";
+import { AddCircle, DoNotDisturbOn, Package2 } from "@material-symbols-svg/react/w300";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { btnOutline, btnPrimary, card } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
@@ -15,13 +15,13 @@ export const metadata: Metadata = {
   title: "Inventory · Example ERP",
 };
 
-// Iconoir has no box-plus or box-minus, so PlusCircle or MinusCircle sits on the box's corner.
+// Material Symbols has no box-plus or box-minus, so AddCircle or DoNotDisturbOn sits on the box's corner.
 // The circle's fill follows the button's background (bg-inherit), so it cuts the box line, hover included.
 function BoxIcon({ sign }: { sign: "plus" | "minus" }) {
-  const Sign = sign === "plus" ? PlusCircle : MinusCircle;
+  const Sign = sign === "plus" ? AddCircle : DoNotDisturbOn;
   return (
     <span aria-hidden="true" className="relative inline-block size-4 bg-inherit">
-      <BoxIso width={16} height={16} strokeWidth={1.5} />
+      <Package2 width={16} height={16} />
       {/* strokeWidth 2 at 11px draws the same line as 1.5 at 16px. */}
       <Sign width={11} height={11} strokeWidth={2} className="absolute -right-1 -bottom-1 rounded-full bg-inherit" />
     </span>

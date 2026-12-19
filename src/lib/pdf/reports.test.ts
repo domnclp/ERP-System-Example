@@ -2,7 +2,8 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import Decimal from "decimal.js";
 import { extractText, getDocumentProxy } from "unpdf";
 import { describe, expect, it } from "vitest";
-import { certificateLines, RemittanceDocument, type CertificatePage } from "./reports";
+import { sheetDepartments, type SheetRow } from "../time-record";
+import { certificateLines, RemittanceDocument, TimeRecordsSheetDocument, type CertificatePage } from "./reports";
 
 const d = (v: number) => new Decimal(v);
 const base: CertificatePage = {
@@ -80,5 +81,25 @@ describe("RemittanceDocument government loans (PAY-4, PAY-21)", () => {
 
   it("has no loan section without loan payments", async () => {
     expect(await text()).not.toContain("LOAN PAYMENTS");
+  });
+});
+
+describe("TimeRecordsSheetDocument (ATT-12)", () => {
+  it("keeps every employee, the totals and the key on the pages it planned", async () => {
+    const days = Array.from({ length: 16 }, (_, i) => ({ date: `2026-08-${16 + i}`, off: i % 7 === 0 }));
+    const row = (name: string): SheetRow => ({ name, days: days.map((x) => (x.off ? { mark: "" } : { minutes: 426 })), hours: 426 * 13, late: 44, undertime: 0, overtime: 60 });
+    const people = Array.from({ length: 120 }, (_, i) => ({ department: i < 70 ? "Production" : i < 119 ? "Sales" : null, row: row(`Surname${i}, Given`) }));
+    const holidays = Array.from({ length: 8 }, (_, i) => ({ date: days[i].date, name: "Additional special non-working day" }));
+    const pdf = await renderToBuffer(TimeRecordsSheetDocument({ company: "Example ERP", period: "August 16–31, 2026", printed: "Sept 1, 2026, 9:12 AM", notFinal: true, days, holidays, departments: sheetDepartments(people) }));
+    const { totalPages, text } = await extractText(await getDocumentProxy(new Uint8Array(pdf)));
+    // A page that ran over would add one that isn't in its own "of" count.
+    text.forEach((page, i) => {
+      expect(page).toContain(`Page ${i + 1} of ${totalPages}`);
+      expect(page).toContain("Not final: cutoff not yet approved.");
+      expect(page).toContain("Daily totals are rounded to the hour");
+    });
+    const all = text.join(" ");
+    expect(people.every((p) => all.includes(p.row.name))).toBe(true);
+    for (const words of ["Production (continued)", "70 employees", "49 employees", "No department", "1 employee "]) expect(all).toContain(words);
   });
 });

@@ -19,15 +19,15 @@ The earlier of a month's two cutoffs, marked as the first when it's made; its da
 _Avoid_: 1st half, A cutoff, 15th cutoff
 
 **Second cutoff (month-end)**:
-The later of a month's two cutoffs, marked as the second when it's made; called the "second cutoff" in sentences; its dates are free. It takes PhilHealth on the monthly basic salary (daily rate × 26) and the SSS true-up from the month's base, and gives back any Pag-IBIG the first cutoff took that the month's base didn't owe.
+The later of a month's two cutoffs, marked as the second when it's made; called the "second cutoff" in sentences; its dates are free. It takes PhilHealth on the monthly basic salary (daily rate × 313 ÷ 12) and the SSS true-up from the month's base, and gives back any Pag-IBIG the first cutoff took that the month's base didn't owe.
 _Avoid_: month-end cutoff, 2nd half, B cutoff, 30th cutoff
 
 **SSS and Pag-IBIG base**:
-The monthly pay SSS and Pag-IBIG are looked up on: the month's pay plus every adjustment / other ticked Taxable. Other benefits and the 13th month stay out. In a month with maternity leave it's at least the usual monthly salary.
+The monthly pay SSS and Pag-IBIG are looked up on: the month's pay plus every adjustment / other ticked Taxable, less late and undertime. Other benefits and the 13th month stay out. In a month with maternity leave it's at least the usual monthly salary.
 _Avoid_: contribution salary, SSS salary
 
 **Usual monthly salary**:
-The daily rate on the cutoff's last day × 26. In a month with maternity leave, contributions are on at least this.
+The daily rate on the cutoff's last day × 313 ÷ 12 (× 26 on payslips saved before 2026-12-14). In a month with maternity leave, contributions are on at least this.
 _Avoid_: full salary, regular pay
 
 **SSS true-up**:
@@ -50,6 +50,10 @@ _Avoid_: ₱0 payslip, leaver payslip
 What the company pays one agency for one month: every employee's share, the employer share and (SSS only) EC. It's **remitted** once its payment date and reference number are recorded.
 _Avoid_: contribution payment, filing
 
+**Official form**:
+An agency's or BIR's own published form, filled in by the system on the form itself, like the Certificate of Compensation (BIR 2316). It downloads from the Export menu beside the remittance list and the upload file.
+_Avoid_: government form, template, blank form
+
 **Withholding tax**:
 The BIR income tax taken from each cutoff's taxable pay, using the semi-monthly withholding table. Every employee pays it. A minimum wage earner pays it only on taxable pay outside their exempt pay.
 _Avoid_: tax, income tax, BIR deduction
@@ -65,6 +69,10 @@ _Avoid_: annualization, tax refund, true-up
 **Certificate of Compensation (BIR 2316)**:
 The BIR form each employee gets for a year: their compensation, contributions, taxable compensation and the tax withheld from it. Payroll › Reports & Exports has each employee's figures for it, with a CSV. Always written in full, with the form number in brackets.
 _Avoid_: BIR 2316 (alone), 2316 figures, certificate
+
+**RDO code**:
+The up-to-3-digit code of the BIR Revenue District Office where a TIN is registered. The Employer has one, and so does each employee.
+_Avoid_: RDO number, revenue district
 
 **Monthly withholding return (BIR 1601-C)**:
 The BIR return for one month: the month's compensation, its non-taxable parts, taxable compensation and the withholding tax sent to BIR. A cutoff counts in its marked month. It's **filed** once its filing date and BIR reference number are recorded. Always written in full, with the form number in brackets.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode, type Ref } from "react";
-import { CloudUpload } from "iconoir-react";
+import { CloudUpload } from "@material-symbols-svg/react/w300";
 import { DatePicker } from "@/components/date-picker";
 import { formatDate } from "@/lib/dates";
 
@@ -76,7 +76,7 @@ export function UploadBox({ id, title, inputRef, required, what }: {
           aria-describedby={`${id}-hint`} onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
           className="absolute inset-0 size-full cursor-pointer opacity-0" />
         <span aria-hidden="true" className="mb-1 grid size-10 place-items-center rounded-lg border border-line bg-surface text-ink">
-          <CloudUpload width={20} height={20} strokeWidth={1.5} />
+          <CloudUpload width={20} height={20} />
         </span>
         <p className="text-sm text-ink">
           {fileName ? <span className="font-medium">{fileName}</span> : <><span className="font-medium text-link">Click to upload</span> or drag and drop {what}</>}

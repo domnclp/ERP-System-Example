@@ -43,3 +43,33 @@ export function changeOf(now: Decimal.Value, before: Decimal.Value) {
   const base = new Decimal(before);
   return { amount, percent: base.isZero() ? null : amount.div(base.abs()).times(100).toDecimalPlaces(1, Decimal.ROUND_HALF_UP) };
 }
+
+const ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const SCALES = ["", " thousand", " million", " billion"];
+
+// 0 to 999 in words: "nine hundred seventy-five".
+function hundreds(n: number): string {
+  const h = Math.floor(n / 100);
+  const rest = n % 100;
+  const tail = rest < 20 ? ONES[rest]! : `${TENS[Math.floor(rest / 10)]!}${rest % 10 ? `-${ONES[rest % 10]!}` : ""}`;
+  return [h ? `${ONES[h]!} hundred` : "", tail].filter(Boolean).join(" ");
+}
+
+/**
+ * An amount in words, as a form spells it out under the figure:
+ * "Nine hundred seventy-five pesos and 38 centavos". The sign is left off.
+ */
+export function pesoInWords(value: Decimal.Value): string {
+  const amount = peso(value).abs();
+  let whole = amount.floor().toNumber();
+  const centavos = amount.minus(amount.floor()).times(100).toNumber();
+  const groups: string[] = [];
+  for (let i = 0; whole > 0; i++, whole = Math.floor(whole / 1000)) {
+    if (whole % 1000) groups.unshift(`${hundreds(whole % 1000)}${SCALES[i]!}`);
+  }
+  const pesos = groups.length ? `${groups.join(" ")} ${groups.join(" ") === "one" ? "peso" : "pesos"}` : "";
+  const cents = centavos ? `${centavos} ${centavos === 1 ? "centavo" : "centavos"}` : "";
+  const words = pesos && cents ? `${pesos} and ${cents}` : pesos || cents || "zero pesos";
+  return words[0]!.toUpperCase() + words.slice(1);
+}

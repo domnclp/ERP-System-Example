@@ -11,5 +11,6 @@ Payroll, government IDs and pay rates are the most sensitive data the company ha
 ## Consequences
 
 - The all-access secret key is used only for the Super Admin's account actions that Supabase Auth requires it for (creating accounts, blocking sign-in on archive, resetting 2FA), each after checking through RLS that the caller is the Super Admin. When background jobs or the attendance terminal (ATT-2) are added, they'll use it too, on the server only. Never in the browser.
+- Approving payroll is the second exception (2026-12-16, security week ticket 09). The approval saves amounts the server works out in TypeScript, and RLS can't check amounts. So only the server calls `approve_cutoff`, with the secret key, after the admin's own session passes Payroll Approve. The function checks Payroll Approve again for that admin and records them as the one who approved. Pay 13th month works the same way, through `pay_thirteenth_month`.
 - Permissions also require the authenticator step: `has_permission` returns false until the session has passed the code (assurance level aal2), so a stolen Google sign-in alone reads nothing.
 - Permission rules are written in SQL and must be kept in step with the roles and permissions model.

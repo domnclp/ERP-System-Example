@@ -1,10 +1,11 @@
+import { fullName } from "./names";
 import { formatMinutes, LEAVE_LINES } from "./attendance";
 import { AGENCIES } from "./contributions";
 import { formatLongDate } from "./dates";
 import { GOVERNMENT_LOAN_KINDS } from "./government-loans";
-import { SEPARATION_REASON_LABEL } from "./labels";
+import { ADJUSTMENT_KIND_LABEL, SEPARATION_REASON_LABEL } from "./labels";
 import { formatPeso, peso } from "./money";
-import { type Payslip, contributionLine, nightWorking, overtimeWorking, premiumOf, regularNightWorking, taxDetail } from "./payslip";
+import { type Payslip, contributionLine, leavePaid, nightWorking, overtimeWorking, premiumOf, regularNightWorking, taxDetail } from "./payslip";
 
 // One payslip as display text, for the payslip page and the payslip peek
 // (DES-11): every amount is formatted here, so the browser does no money maths.
@@ -31,7 +32,7 @@ export const finalPayHeading = (p: Pick<Payslip, "finalPay">) =>
   p.finalPay ? `Final pay · ${SEPARATION_REASON_LABEL[p.finalPay.reason]} · Last day of work: ${formatLongDate(p.finalPay.separatedOn)}` : null;
 
 export function payslipSheet(
-  e: { employee_no: string; first_name: string; last_name: string; job_designation: string | null; departments: { name: string } | null },
+  e: { employee_no: string; first_name: string; last_name: string; name_extension: string | null; job_designation: string | null; departments: { name: string } | null },
   p: Payslip,
 ): PayslipSheet {
   const rate = p.dailyRate ? formatPeso(p.dailyRate) : "no rate";
@@ -44,7 +45,7 @@ export function payslipSheet(
     heading: finalPayHeading(p),
     notices: [...p.blockers, ...p.warnings],
     info: [
-      { label: "Employee", value: `${e.last_name}, ${e.first_name} (${e.employee_no})` },
+      { label: "Employee", value: `${fullName(e)} (${e.employee_no})` },
       { label: "Job designation", value: e.job_designation ?? "—" },
       { label: "Department", value: e.departments?.name ?? "—" },
       {
@@ -54,26 +55,31 @@ export function payslipSheet(
       },
     ],
     earnings: [
-      { label: "Days worked", detail: `${p.daysWorked} × ${rate}`, amount: at(p.daysWorked) },
-      { label: "Half days", detail: `${p.halfDays} × 0.5 × ${rate}`, amount: at(p.halfDays * 0.5) },
-      ...LEAVE_LINES.filter((k) => !k.statutory || p[k.days]).map((k) =>
-        k.paid ? { label: k.label, detail: `${p[k.days]} × ${rate}`, amount: at(p[k.days]) } : { label: k.label, detail: `${p[k.days]} ${p[k.days] === 1 ? "day" : "days"}`, amount: formatPeso(0) },
-      ),
-      { label: "Holidays", detail: `${p.holidays.length} × ${rate}${holidays}`, amount: at(p.holidays.length) },
-      ...(p.premiumDays ? [{ label: "Premium", detail: `${p.premiumDays} ${p.premiumDays === 1 ? "day" : "days"} on a rest day or holiday, DOLE rates`, amount: formatPeso(premiumOf(p)) }] : []),
-      ...(p.approvedOvertimeMinutes
-        ? [
-            {
-              label: "Overtime",
-              detail: overtimeWorking(p, formatPeso),
-              amount: formatPeso(p.overtimePay),
-            },
-          ]
-        : []),
-      ...(p.nightMinutes ? [{ label: "Night differential", detail: nightWorking(p), amount: formatPeso(p.nightDifferential) }] : []),
-      ...(p.regularNightDifferential.isZero() ? [] : [{ label: "Night differential, regular hours", detail: regularNightWorking(p), amount: formatPeso(p.regularNightDifferential) }]),
+      // Fixed pay's one line replaces the attendance lines (PAY-28).
+      ...(p.payBasis === "fixed"
+        ? [{ label: "Fixed days", detail: `${p.fixedDays} × ${rate}`, amount: formatPeso(p.earnings?.fixedDays ?? 0) }]
+        : [
+            { label: "Days worked", detail: `${p.daysWorked} × ${rate}`, amount: at(p.daysWorked) },
+            { label: "Half days", detail: `${p.halfDays} × 0.5 × ${rate}`, amount: at(p.halfDays * 0.5) },
+            ...LEAVE_LINES.filter((k) => !k.statutory || p[k.days]).map((k) =>
+              leavePaid(p, k) ? { label: k.label, detail: `${p[k.days]} × ${rate}`, amount: at(p[k.days]) } : { label: k.label, detail: `${p[k.days]} ${p[k.days] === 1 ? "day" : "days"}`, amount: formatPeso(0) },
+            ),
+            { label: "Holidays", detail: `${p.holidays.length} × ${rate}${holidays}`, amount: at(p.holidays.length) },
+            ...(p.premiumDays ? [{ label: "Premium", detail: `${p.premiumDays} ${p.premiumDays === 1 ? "day" : "days"} on a rest day or holiday, DOLE rates`, amount: formatPeso(premiumOf(p)) }] : []),
+            ...(p.approvedOvertimeMinutes
+              ? [
+                  {
+                    label: "Overtime",
+                    detail: overtimeWorking(p, formatPeso),
+                    amount: formatPeso(p.overtimePay),
+                  },
+                ]
+              : []),
+            ...(p.nightMinutes ? [{ label: "Night differential", detail: nightWorking(p), amount: formatPeso(p.nightDifferential) }] : []),
+            ...(p.regularNightDifferential.isZero() ? [] : [{ label: "Night differential, regular hours", detail: regularNightWorking(p), amount: formatPeso(p.regularNightDifferential) }]),
+          ]),
       ...(p.unusedLeaveDays
-        ? [{ label: "Unused leave", detail: `${p.unusedLeaveDays} × ${rate}, annual leave not taken`, amount: formatPeso(p.earnings?.unusedLeave ?? 0) }]
+        ? [{ label: "Unused leave", detail: `${p.unusedLeaveDays} × ${rate}, service incentive leave not taken`, amount: formatPeso(p.earnings?.unusedLeave ?? 0) }]
         : []),
       // Final pay only (PAY-8).
       ...(p.earnings?.thirteenthMonth.isZero() === false
@@ -101,7 +107,7 @@ export function payslipSheet(
     net: { amount: formatPeso(p.net), negative: p.net.isNegative() },
     adjustments: p.adjustments.length
       ? [
-          ...p.adjustments.map((a) => ({ label: a.kind === "other_benefit" ? "Other benefit" : a.kind === "thirteenth_month_shortfall" ? "13th-month shortfall" : a.amount.isNegative() ? "Deducted" : "Paid", detail: a.reason, amount: formatPeso(a.amount) })),
+          ...p.adjustments.map((a) => ({ label: ADJUSTMENT_KIND_LABEL[a.kind] ?? (a.amount.isNegative() ? "Deducted" : "Paid"), detail: a.reason, amount: formatPeso(a.amount) })),
           { label: "Total adjustments / others", amount: formatPeso(p.adjustmentTotal), strong: true },
         ]
       : [{ label: "No adjustments / others", amount: formatPeso(p.adjustmentTotal), strong: true }],

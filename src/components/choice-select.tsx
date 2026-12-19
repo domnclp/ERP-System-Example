@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, NavArrowDown } from "iconoir-react";
+import { Check, KeyboardArrowDown } from "@material-symbols-svg/react/w300";
 
 // ChoiceSelect inside a form: keeps its own value and posts it as `name`.
 export function ChoiceField({ name, defaultValue = "", onChange, ...props }: Omit<React.ComponentProps<typeof ChoiceSelect>, "value" | "onChange"> & {
@@ -126,7 +126,7 @@ export function ChoiceSelect({ id, label, value, choices, onChange, disabled, fl
       >
         {icon ? <span aria-hidden="true" className="shrink-0 text-slate">{icon}</span> : null}
         <span className={`flex-1 truncate ${chosen ? tone || chosen.tone || "" : "text-slate"}`}>{chosen?.label ?? placeholder}</span>
-        <NavArrowDown width={16} height={16} aria-hidden="true" className={`shrink-0 text-ink transition-transform ${at ? "rotate-180" : ""}`} />
+        <KeyboardArrowDown width={16} height={16} aria-hidden="true" className={`shrink-0 text-ink transition-transform ${at ? "rotate-180" : ""}`} />
       </button>
       {at ? (
         <div

@@ -9,8 +9,10 @@
 //
 // Each RPC gets null for every argument, so it reaches its own access check. A plain
 // value (a boolean, a date, a number) isn't counted: the function read in ticket 02 covers it.
+// Both signed-in callers also ask Auth to change their own email, which is refused (ACC-2).
 
 import { createClient } from "@supabase/supabase-js";
+import { authPassword } from "./auth-password.mjs";
 import { totp } from "./totp.mjs";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -48,19 +50,25 @@ if (!tables.length) {
 
 async function signedIn(email) {
   const client = createClient(url, publishableKey, options);
-  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  // Straight to Supabase Auth, so the password is mixed as the app's server mixes it (ACC-2).
+  const { data, error } = await client.auth.signInWithPassword({ email, password: authPassword(password) });
   if (error) throw new Error(`Couldn't sign in as ${email}: ${error.message}. Run npm run db:reset first.`);
   return { client, uid: data.user.id };
 }
 
-// Factors the check enrolls are removed again, so a person signing in gets the QR setup.
-async function removeFactors(uid) {
+// Factors the check enrolls are removed again, so a person signing in gets the QR setup. The
+// account signs out everywhere first: a second step can't be removed while a sign-in is open
+// (ADR 0012).
+async function removeFactors({ client, uid }) {
+  await client.auth.signOut();
   const { data } = await admin.auth.admin.mfa.listFactors({ userId: uid });
   for (const factor of data?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ userId: uid, id: factor.id });
 }
 
-async function withCode(caller) {
-  await removeFactors(caller.uid);
+async function withCode(email) {
+  // A factor left by a run that stopped halfway.
+  await removeFactors(await signedIn(email));
+  const caller = await signedIn(email);
   const { client } = caller;
   const enrolled = await client.auth.mfa.enroll({ factorType: "totp" });
   if (enrolled.error) throw enrolled.error;
@@ -94,14 +102,27 @@ async function check(label, { client, uid }) {
   return leaks.length;
 }
 
-const noAccess = await withCode(await signedIn(NO_ACCESS));
+// ACC-2: an account's email never changes. Auth accepts the request from any signed-in
+// browser, so the account_email_fixed trigger refuses it.
+async function emailFixed(label, { client, uid }) {
+  const { error } = await client.auth.updateUser({ email: `moved-${uid}@example.test` });
+  const { data } = await admin.auth.admin.getUserById(uid);
+  const refused = Boolean(error) && !data.user?.new_email;
+  console.log(`${refused ? "PASS" : "FAIL"}  ${label}: a change of their own email is ${refused ? "refused" : "accepted"}`);
+  return refused ? 0 : 1;
+}
+
+const noAccess = await withCode(NO_ACCESS);
 let failures = 0;
 try {
   failures += await check("no session", { client: createClient(url, publishableKey, options), uid: null });
-  failures += await check("admin-test without its code (aal1)", await signedIn("admin-test@example.test"));
+  const adminTest = await signedIn("admin-test@example.test");
+  failures += await check("admin-test without its code (aal1)", adminTest);
   failures += await check("no-access-test with its code (aal2)", noAccess);
+  failures += await emailFixed("admin-test without its code (aal1)", adminTest);
+  failures += await emailFixed("no-access-test with its code (aal2)", noAccess);
 } finally {
-  await removeFactors(noAccess.uid);
+  await removeFactors(noAccess);
 }
-console.log(failures ? `\n${failures} leak(s) found` : "\nZero rows leaked");
+console.log(failures ? `\n${failures} check(s) failed` : "\nZero rows leaked, and no email changed");
 process.exit(failures ? 1 : 0);

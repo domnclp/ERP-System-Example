@@ -1,5 +1,6 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { toCsv } from "@/lib/csv";
+import { fullName } from "@/lib/names";
 import { getCurrentAdmin } from "@/lib/auth";
 import { isId } from "@/lib/forms";
 import { readThirteenthFile, saveThirteenthAs } from "@/lib/exports";
@@ -90,7 +91,7 @@ export async function GET(req: Request, ctx: RouteContext<"/payroll/reports/thir
   const docs: ThirteenthDoc[] = rows.map((r) => ({
     employee: {
       no: r.employee.employee_no,
-      name: `${r.employee.last_name}, ${r.employee.first_name}`,
+      name: fullName(r.employee),
       department: r.employee.departments?.name ?? null,
       status: EMPLOYEE_STATUS_LABEL[r.employee.status],
     },

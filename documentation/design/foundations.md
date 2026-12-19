@@ -29,7 +29,7 @@ Cool neutrals on a cool-white ground, near-black text, navy for actions, burgund
 | Attendance, as text only | `att-present`, `att-absent`, `att-late`, `att-overtime` |
 | Charts, departments, inventory categories | `chart-*`: one set of 8 for every series, so modules match. No green, so green still means pay. Colours with a meaning keep their own tokens |
 
-- **Department tags** (`DepartmentTag`, REC-2): each department stores one chart colour; inventory categories cycle through them (`categoryColour`). The tag has a dot as well as colour, so colour is never the only cue.
+- **Department tags** (`DepartmentTag`, REC-2): each department stores one chart colour; inventory categories cycle through them (`categoryColour`), and each employment type has one (`EMPLOYMENT_TYPE_COLOUR`). The tag has a dot as well as colour, so colour is never the only cue.
 
 **Red means wrong.** `danger` is for failures only and never fills a button, link, badge or chart series. A risky action in a confirm dialog (archive, delete, remove, reset) is a `danger` outline with red text (`btnDanger`), never a fill. Burgundy is a red too, so it never sits on a control: people read red-family fills as "stop".
 
@@ -53,8 +53,9 @@ Cool neutrals on a cool-white ground, near-black text, navy for actions, burgund
 
 ## Icons
 
-- Iconoir (`iconoir-react`) only, imported directly. Outline, 1.5px stroke. Size with `width` and `height`; colour from the text colour.
-- No custom SVG when Iconoir has an equivalent. If it has none, ask the Super Admin before adding another library. `UserCog` is the one custom icon, drawn to Iconoir's grid.
+- Google's Material Symbols Light only: the Outlined style at weight 300, imported directly from `@material-symbols-svg/react/w300`. Size with `width` and `height`; colour from the text colour.
+- Sidebar icons the Super Admin picked: Payroll `Redeem`, Attendance `CalendarMonth`, Employees `Group`.
+- No custom SVG when Material Symbols has an equivalent. If it has none, ask the Super Admin before adding another library.
 - An icon beside text is `aria-hidden="true"`. An icon-only button gets an `aria-label`.
 
 ## Focus and depth

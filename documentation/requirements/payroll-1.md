@@ -1,6 +1,6 @@
 # Payroll, part 1: PAY-1 to PAY-12
 
-Pay basics, rates, cutoffs, contributions, leave, outputs, overtime and the payslip. PAY-13 to PAY-27 are in [payroll-2.md](payroll-2.md).
+Pay basics, rates, cutoffs, contributions, leave, outputs, overtime and the payslip. PAY-13 to PAY-28 are in [payroll-2.md](payroll-2.md).
 
 Status: **Settled** (agreed), **Built** (settled and in the code), **Open** (needs an answer), **Deferred** (agreed to decide later). Terms in **bold** are defined in [CONTEXT.md](../CONTEXT.md). [Back to the index](../REQUIREMENTS.md).
 
@@ -28,6 +28,7 @@ Find a requirement by its ID: each has its own heading below.
 **Status:** Settled
 
 - Pay is mainly **daily rate** × days worked, plus overtime and the other factors below.
+- An employee on **fixed pay** is paid the daily rate × 13 days on every full cutoff instead (PAY-28).
 
 ## PAY-2: Daily rates
 
@@ -67,7 +68,12 @@ Find a requirement by its ID: each has its own heading below.
 
 ## PAY-4: Contributions
 
-**Status:** Built; contribution circulars can't be uploaded as PDF, since SSS publishes its table as a scan (CSV instead); figures to check against the official circulars; contributions after late are Open
+**Status:** Built; contribution circulars can't be uploaded as PDF, since SSS publishes its table as a scan (CSV instead); preloaded figures checked against the circulars 2026-12-19; contributions after late are Open
+
+### Who pays
+
+- Only regular employees pay SSS, PhilHealth and Pag-IBIG. Contractual and project-based pay has none, and the payslip says "None for contractual" (owner, 2026-12-16; everyone paid them from 2026-11-21). Payslips saved before keep what they took (ADR 0006).
+- They're left out of the month's remittance lists and agency files, unless a government loan was taken from their pay.
 
 ### Contribution tables
 
@@ -76,16 +82,16 @@ Find a requirement by its ID: each has its own heading below.
 
 ### The split across a month
 
-- An employee's contributions are split across the month, both cutoffs using the tables in force on the month's first day: the **first cutoff** takes Pag-IBIG in full (the table's fixed ₱200) and half of the SSS its own pay would owe for a month; the **second cutoff (month-end)** takes PhilHealth on the **monthly basic salary**, the daily rate on its last day × 26 days, the company's month (Super Admin, following PhilHealth Circular 2018-0001: the fixed basic rate, so absences, premium, overtime and wage differentials don't change it), and the **SSS true-up** (what the month owes less what the first took), and gives back any Pag-IBIG the month didn't owe.
+- An employee's contributions are split across the month, both cutoffs using the tables in force on the month's first day: the **first cutoff** takes Pag-IBIG in full (the table's fixed ₱200) and half of the SSS its own pay would owe for a month; the **second cutoff (month-end)** takes PhilHealth on the **monthly basic salary**, the daily rate on its last day × 313 ÷ 12, PhilHealth's month for a six-day week (owner, 2026-12-14, following PhilHealth's guide to Circular 2018-0001: the fixed basic rate, so absences, late, premium, overtime and wage differentials don't change it). The same month is the maternity usual salary, the 2316's minimum wage per month, the alphalist's factor (313) and the certificate of employment's monthly pay. Payslips saved before 2026-12-14 used × 26 and keep it, and the **SSS true-up** (what the month owes less what the first took), and gives back any Pag-IBIG the month didn't owe.
 - The second cutoff's lines show their working.
-- The **SSS and Pag-IBIG base** is the pay (gross without unused leave and the 13th month, plus wage differentials and basic corrections) plus every adjustment ticked Taxable; a taxable deduction lowers it (Super Admin, 2026-11-27, open question A2). Unticked adjustments, other benefits and the 13th-month shortfall stay out. A first cutoff's taxable adjustments count in the month-end base.
+- The **SSS and Pag-IBIG base** is the pay (gross without unused leave and the 13th month, plus wage differentials and basic corrections) plus every adjustment ticked Taxable, less late and undertime; a taxable deduction lowers it (Super Admin, 2026-11-27, open question A2; late and undertime: owner, 2026-12-14, open question A4, RA 11199 Sec. 8(f)). Unticked adjustments, other benefits and the 13th-month shortfall stay out; bonuses stay out until the SSS branch confirms they count. Payslips saved before 2026-12-14 kept late in the base; a month end worked out later takes the first cutoff's late off the month's base. A first cutoff's taxable adjustments count in the month-end base.
 - PhilHealth never changes with adjustments: a month whose only money is adjustments ticked Taxable owes none.
 - Contributions still come out of pay less late; other adjustments are added or taken after them.
 - A first cutoff with no pay takes nothing and says so, and the second cutoff takes it all.
 
 ### A month with maternity leave
 
-- A month with any maternity leave day (a maternity leave period touching that calendar month, PAY-27) takes SSS and Pag-IBIG on the second cutoff on the higher of the month's base and the **usual monthly salary**: the daily rate on that cutoff's last day × 26 (Super Admin, 2026-11-27, open question A3; PhilHealth FAQ on PC 2020-0005; DOLE Department Advisory 01 s. 2019). When the usual salary is used, the payslip says why.
+- A month with any maternity leave day (a maternity leave period touching that calendar month, PAY-27) takes SSS and Pag-IBIG on the second cutoff on the higher of the month's base and the **usual monthly salary**: the daily rate on that cutoff's last day × 313 ÷ 12 (Super Admin, 2026-11-27, open question A3; PhilHealth FAQ on PC 2020-0005; DOLE Department Advisory 01 s. 2019). When the usual salary is used, the payslip says why.
 - PhilHealth is owed even with no pay, on the same salary. The employer share and EC are paid as usual.
 - The employee share comes out of pay less late, plus the maternity benefit advance and the salary differential when they're on that payslip. Those two never count in the base. Other adjustments still come after contributions.
 - The employer covers the rest and never takes it back later.
@@ -95,6 +101,7 @@ Find a requirement by its ID: each has its own heading below.
 
 - Contributions come before cash advances and never take net pay below ₱0; what the second cutoff can't take shows under Needs attention as **Contributions not taken**.
 - The company remits it and can recover it with a deduction adjustment, except in a month with maternity leave.
+- While the cutoff is Open and its last day hasn't passed, its pay is only pay so far. A shortfall then is a note on the payslip, for contributions and government loans alike: no warning, nothing under Needs attention, nothing not taken. It's checked again once the last day passes or the cutoff is sent for review (2026-12-16).
 
 ### Second cutoff rules
 
@@ -109,6 +116,7 @@ Find a requirement by its ID: each has its own heading below.
 ### Table versions
 
 - The tables start with SSS 2025, PhilHealth 2024 and Pag-IBIG 2024 (Payroll › Deductions).
+- They match SSS Circular 2024-006, PhilHealth Circular 2020-0005 and Pag-IBIG Circular 460 (checked 2026-12-19; Pag-IBIG's from Grant Thornton's copy). SSS EC is ₱10 for pay below ₱14,750 and ₱30 from ₱14,750 (salary credit ₱15,000). PhilHealth's circular lists rates through 2025 only, so check for new rates each January.
 - Payroll Edit can add a version with a start date (typed in, or uploaded as CSV from a template; the withholding table also as the BIR's PDF, and a scanned PDF is refused), or fix one in place until an approved cutoff uses it.
 - A contribution table is used by any approved cutoff of a month on or after its start; a used version is locked, and a start date that would put an approved cutoff under it is refused.
 - Rows must go up from ₱0 with no gaps or overlaps, only the last open-ended, nothing negative; a failed check names the row.
@@ -117,6 +125,7 @@ Find a requirement by its ID: each has its own heading below.
 ### Government loans
 
 - A **government loan** is entered once on the employee's page from the agency's billing: its kind, monthly amount, first month and last month.
+- A Pag-IBIG loan can have an optional **application number** from Pag-IBIG's loan approval, at most 20 characters. It prints on the STLRF (PAY-21). The field shows only for Pag-IBIG kinds, and the database refuses one on an SSS loan. The page shows it under the loan's months (2026-12-16).
 - The kinds are a fixed list: SSS salary loan, SSS calamity loan, Pag-IBIG multi-purpose loan and Pag-IBIG calamity loan. The agency follows from the kind.
 - An employee can have several at once, two of one kind included.
 - A last month before the first month, or an amount of ₱0 or less, is refused.
@@ -126,7 +135,7 @@ Find a requirement by its ID: each has its own heading below.
 - An employee can have two active loans of one kind in the same months, as real billings do (Super Admin, 2026-11-27).
 - When a loan is replaced mid-month, after the first cutoff took from the archived one, the month end takes the new monthly amount less what the first cutoff took of the archived loan, never below ₱0, so the month pays the billed amount once. That take counts once: with several new loans of the kind, each in turn uses what's left of it, up to its own monthly amount (Super Admin, 2026-11-27).
 - Each cutoff deducts each loan active in its pay month (not archived, the month between its first and last month) by itself. The first cutoff takes half the monthly amount, rounded down to the centavo, so an odd centavo lands on the month end. The month end takes the rest: all of it when the month has no first-cutoff payslip or the first cutoff took none.
-- Government loans come last, after contributions, the bale, tax and adjustments, and take only what net pay can still cover, in the order they were entered. A first-cutoff shortfall moves to the month end. A month-end shortfall shows as not taken and is dropped: not carried, not paid by the company, never an approval blocker. The agency bills it again.
+- Government loans come last, after contributions, the bale, tax and adjustments, and take only what net pay can still cover, in the order they were entered. A first-cutoff shortfall moves to the month end. A month-end shortfall shows as not taken and is dropped: not carried, not paid by the company, never an approval blocker. The agency bills it again. At final pay an SSS loan also takes its whole remaining balance, and its shortfall is reported to SSS instead (PAY-26).
 - A leaver paid on a cutoff after their final pay takes none: the agency bills them directly.
 - While the month end waits for its first cutoff, its loans wait with the contributions.
 
@@ -145,6 +154,8 @@ Find a requirement by its ID: each has its own heading below.
 - Cash advances wait for Payroll Approve.
 - A rejected advance stays in Requests and is excluded from deductions.
 - Waiting and approved advances are deducted in the draft register.
+- **Print consent form** on each advance that isn't rejected opens a one-page PDF the employee signs to agree to the deduction (Art. 113). It shows their name and job designation, the cutoff's dates and pay day, and the days, the daily rate on the cutoff's last day and the amount in figures and in words, priced as the payslip prices it. It needs Payroll View, and printing records nothing.
+- Under its decision, the advance shows **Consent signed <date>** or **Consent not signed**. When the signed form comes back, Payroll Edit enters the date it was signed. It can't be in the future, it's set once and never changes, and it can be set after the cutoff locks because it changes no amount. Nothing warns or blocks when it's missing.
 
 ## PAY-7: Drivers’ extras
 
@@ -154,14 +165,17 @@ Find a requirement by its ID: each has its own heading below.
 
 ## PAY-8: 13th-month pay
 
-**Status:** Built (what counts as basic pay to confirm)
+**Status:** Built (late and undertime out of basic pay 2026-12-15)
 
 ### What counts
 
 - **13th-month pay** (basic pay earned in the year ÷ 12) is calculated automatically, from the payslips saved when each cutoff in the year was approved.
 - Basic pay leaves out holiday pay, rest-day and holiday premiums, overtime, unused leave paid out (PAY-9) and adjustments, per DOLE's PD 851 rules.
+- Basic pay is what was earned, so late and undertime come out of it (Super Admin, 2026-12-15; DOLE handbook 2024, whose example takes unpaid absences out). They come out at the plain hourly rate on every kind of day, since basic pay counts only a day's 100%: an hour late on a rest day lowers basic pay by one hour's pay, not the 130% the payslip deducts (PAY-13). Payslips save it from v22; older ones keep the basic pay they saved (ADR 0006).
+- Fixed days are basic pay (PAY-28).
 - Three adjustments are basic pay paid late or taken back, so they count: **unpaid days worked**, **overpaid days** (lowering it) and wage differentials (PAY-20, PAY-24).
-- Payslips save this basic pay from v18; older ones keep the basic pay they saved (ADR 0006); paid leave days count, paternity, solo parent, Confidential leave and special leave for women included (PAY-27).
+- The maternity salary differential counts too, as basic salary (DOLE handbook; Super Admin, 2026-12-15). It stays untaxed. The maternity benefit advance doesn't count (PAY-27).
+- Payslips save this basic pay from v18; older ones keep the basic pay they saved (ADR 0006); paid leave days count, paternity, solo parent, Confidential leave, special leave for women and the maternity leave allocation (from v21) included (PAY-27).
 - Shown under Payroll › Reports (with Payroll Export, a name opens that employee's own 13th-month payslip), and paid apart from any cutoff with the 13th-month payslips and register (PAY-10).
 
 ### Final pay and December
@@ -173,8 +187,9 @@ Find a requirement by its ID: each has its own heading below.
 ### The 13th-month payment
 
 - **13th-month payment** (Super Admin, 2026-11-26): once December's first cutoff is approved, the 13th month page shows what each employee is owed by December 24: basic pay on approved payslips plus December 16–31 estimated at full attendance (each working day on the schedule that isn't a holiday, up to the last day of work, at the daily rate on December's first cutoff), ÷ 12, rounded half-up, less any 13th month paid at final pay.
+- On fixed pay on December 16, the estimate is the fixed day count for December 16–31 at that daily rate: 13 for a full half, fewer for a leaver or maternity leave (PAY-28).
 - Once December's second cutoff is approved, nothing is estimated.
-- An admin with Payroll Approve uses **Pay 13th month**, which confirms the number of employees and the total, then saves each amount over ₱0 as the year's 13th-month payment, with the date and who saved it.
+- An admin with Payroll Approve uses **Pay 13th month**, which confirms the number of employees and the total, then saves each amount over ₱0 as the year's 13th-month payment, with the date and who saved it. Only the server saves them, with the amounts it works out itself (2026-12-16).
 - It's saved once and never changed.
 - It waits for every earlier cutoff of the year to be approved, and is refused once the next January's first cutoff is approved, since that cutoff pays the shortfall.
 - Once it's paid, December's first cutoff can't go back, and December's second can't go back once the next January's first cutoff is approved: correct them with an adjustment on a later cutoff.
@@ -195,21 +210,23 @@ Find a requirement by its ID: each has its own heading below.
 
 ### Yearly days
 
-- The **leave benefit** (Super Admin, 2026-11-09): every employee gets **annual leave** (the service incentive leave) and **sick leave**, two separate balances a year that start again at the first cutoff of January.
+- The **leave benefit** (Super Admin, 2026-11-09): every employee gets **service incentive leave** and **sick leave**, two separate balances a year that start again at the first cutoff of January.
 - The yearly days (5 and 5) and a hire-month table (Jan 5, Feb 5, Mar 4, Apr 4, May 3, Jun 3, Jul 3, Aug 2, Sep 2, Oct 1, Nov 1, Dec 1, never more than the yearly days) are on Payroll › Menu › Settings; anyone hired in an earlier year gets the full days, whatever their employment type (Super Admin, 2026-11-21).
+- Days start from the hire month, a company benefit more generous than the law's 12 months of service (Super Admin, 2026-12-14). Screens, payslips, Help and the database's refusals all say service incentive leave; the stored values stay (the `leave` status, the `annual` kind, saved payslip keys).
 - The days are set for everyone in Payroll settings, with no per-employee allowance (an allowance set before 2026-11-12 still counts).
 
 ### Using leave
 
-- Leave is used only on the attendance sheet (Annual leave or Sick leave, on working days only: never a rest day, a regular holiday or a special non-working day), each day paid like a day worked; leave past the balance or off a working day is refused, by the database too.
+- Leave is used only on the attendance sheet (Service incentive leave or Sick leave, on working days only: never a rest day, a regular holiday or a special non-working day), each day paid like a day worked; leave past the balance or off a working day is refused, by the database too.
 - The employee's page shows both balances in its Leave table, to anyone with Payroll View; the payslip page shows them read-only.
 
 ### Paying out unused leave
 
-- The whole remaining annual leave balance is paid out at the daily rate, not prorated, on the last cutoff of December (the second cutoff marked December) to everyone still on the payroll, and on a separated employee's final cutoff (PAY-26), from the balance of the year of their last day of work.
+- The whole remaining service incentive leave balance is paid out at the daily rate, not prorated, on the last cutoff of December (the second cutoff marked December) to everyone still on the payroll, and on a separated employee's final cutoff (PAY-26), from the balance of the year of their last day of work.
 - A separated employee's other cutoffs pay none.
 - Days already cashed out that year aren't paid again: at an earlier final pay (a rehire, final-pay decision 22), or on December's second cutoff (a leaver whose final cutoff comes after it).
 - Sick leave is never paid out.
+- Fixed pay gets no payout, and uses up no leave (PAY-28).
 - Up to 12 days of the payout a year aren't taxed (BIR de minimis, RR 29-2025; Super Admin, 2026-11-26).
 - Days past 12 aren't taxed on their cutoff either: they count toward the year's ₱90,000 with the 13th month and other benefits (PAY-23).
 - It's left out of contributions and 13th-month pay.
@@ -251,15 +268,17 @@ Find a requirement by its ID: each has its own heading below.
 
 **Status:** Built (2026-11-11)
 
+- Fixed pay gets no overtime or night differential (PAY-28).
+
 ### Counting overtime
 
-- Overtime is the time a Present day is worked outside the work schedule, including work on a day off, counted to the minute with no rounding (Super Admin, 2026-11-25).
+- Overtime is the time a Present day is worked outside the work schedule, including rest day or holiday work, counted to the minute with no rounding (Super Admin, 2026-11-25).
 - Early minutes count when the morning time in is earlier than the scheduled start less 30 minutes, from the time in to the start: against a 07:30 start, 07:10 in is no overtime and 06:59 in is 31 minutes.
-- Late minutes count when the afternoon time out is at or after the scheduled end plus 30 minutes, from the end to the time out: against a 17:00 end, 17:29 out is no overtime and 17:30 out is 30 minutes.
+- Late minutes count when the afternoon time out is at or after the scheduled end plus 30 minutes, from the end to the time out: against a 17:00 end, 17:29 out is no overtime and 17:30 out is 30 minutes (ADR 0010).
 - A **next day** time out (ATT-6) counts 24 hours later: 07:30 in and 06:30 out the next day is 810 minutes.
 - Overtime is the two added together.
 - The cut-offs follow the work schedule.
-- On a Present **field day** (ATT-6) overtime is every minute past time in + 8 hours, with no cut-offs: 06:00 to 17:00 is 180 minutes, 07:00 to 15:00 is none, 07:00 to 15:01 is 1, and 20:00 to 07:00 the next day is 180, all on the next date.
+- On a Present day on a **flexible schedule** (ATT-6) overtime is every minute past time in + 8 hours, with no cut-offs: 06:00 to 17:00 is 180 minutes, 07:00 to 15:00 is none, 07:00 to 15:01 is 1, and 20:00 to 07:00 the next day is 180, all on the next date.
 - A field half day has none (Super Admin, 2026-11-25).
 
 ### Approval and pay
@@ -280,7 +299,7 @@ Find a requirement by its ID: each has its own heading below.
 - The percent is a Payroll setting that starts at 10%, DOLE's floor, and can't be set lower.
 - The night hours are the night minutes inside the approved overtime, across midnight for a next-day time out (07:30 to 06:30 is 480 night minutes), each at its own day's overtime rate × the percent (286% for night overtime on a regular holiday).
 - An older approved overtime record with no times is priced on its date, with its night hours capped at its approved overtime.
-- On a field day, night minutes inside its first 8 hours from the time in (4 on a half day) are paid too, per calendar date: hourly rate × that date's day rate (100% on an ordinary day, the whole rate on a premium day) × the percent, as the payslip's **regular-hours night differential** (Super Admin, 2026-11-25).
+- On a flexible schedule, night minutes inside its first 8 hours from the time in (4 on a half day) are paid too, per calendar date: hourly rate × that date's day rate (100% on an ordinary day, the whole rate on a premium day) × the percent, as the payslip's **regular-hours night differential** (Super Admin, 2026-11-25).
 - 18:00 to 02:00 on an ordinary day at ₱645 is 4 h × ₱80.63 × 10% = ₱32.25.
 - Night minutes past the 8th hour stay inside approved overtime, so none is paid twice: 20:00 to 07:00 with 180 minutes approved has 360 night minutes in regular hours and 120 in overtime.
 - Every employee type gets it.
@@ -288,15 +307,16 @@ Find a requirement by its ID: each has its own heading below.
 
 ## PAY-12: The payslip
 
-**Status:** Built (checked against the Excel sample: PAY-15, Open)
+**Status:** Built
 
 ### Order of the payslip
 
-- The payslip, in order: daily rate; days worked; half days; annual leave days; sick leave days; paternity leave days, solo parent leave days, special leave for women days, Confidential leave days, and maternity leave allocation and maternity leave days at ₱0 (each only when there are some, PAY-27); holidays; premium (PAY-17); overtime pay, night differential and the regular-hours night differential (field days, each only when there's some, PAY-11); unused leave paid out (December and final pay only, PAY-9); 13th month (final pay only, PAY-8); **gross pay** = daily rate × (days + half days × 0.5 + annual leave + sick leave + paternity leave + solo parent leave + special leave for women + Confidential leave + holidays) + premium + overtime pay + both night differentials + unused leave + 13th month; **bale** (entered in days × daily rate); SSS; PhilHealth; Pag-IBIG; withholding tax (PAY-14); late and undertime; each government loan, named by its kind, with what wasn't taken (PAY-4); **adjustments / others** (amounts paid or deducted with a reason, always shown, ₱0.00 when there are none; Super Admin, 2026-10-31); **net pay** = gross − bale − SSS − PhilHealth − Pag-IBIG − withholding tax − late/undertime − government loans + adjustments / others.
+- The payslip, in order: daily rate; days worked; half days; service incentive leave days; sick leave days; paternity leave days, solo parent leave days, special leave for women days, Confidential leave days, maternity leave allocation days, and maternity leave days at ₱0 (each only when there are some, PAY-27); holidays; premium (PAY-17); overtime pay, night differential and the regular-hours night differential (flexible schedule, each only when there's some, PAY-11); unused leave paid out (December and final pay only, PAY-9); 13th month (final pay only, PAY-8); **gross pay** = daily rate × (days + half days × 0.5 + service incentive leave + sick leave + paternity leave + solo parent leave + special leave for women + Confidential leave + maternity leave allocation + holidays) + premium + overtime pay + both night differentials + unused leave + 13th month; **bale** (entered in days × daily rate); SSS; PhilHealth; Pag-IBIG; withholding tax (PAY-14); late and undertime; each government loan, named by its kind, with what wasn't taken (PAY-4); **adjustments / others** (amounts paid or deducted with a reason, always shown, ₱0.00 when there are none; Super Admin, 2026-10-31); **net pay** = gross − bale − SSS − PhilHealth − Pag-IBIG − withholding tax − late/undertime − government loans + adjustments / others.
 - Holidays and their premiums are paid as PAY-17 sets out.
+- On fixed pay one line, "Fixed days: 13" with its amount, replaces days worked through the night differentials (PAY-28).
 
 ### Pricing and records
 
 - Each paid day is priced at that day's daily rate, so a raise mid-cutoff is handled; each line is rounded to the centavo and totals add the rounded lines.
-- Each payslip also keeps its **earnings parts** (full days, half days, paid leave, holidays, premium, overtime, night differential, regular-hours night differential, unused leave, 13th month), which add up exactly to gross pay and are saved with it at approval (Super Admin, 2026-10-31).
+- Each payslip also keeps its **earnings parts** (full days, half days, paid leave, holidays, premium, overtime, night differential, regular-hours night differential, unused leave, 13th month, fixed days), which add up exactly to gross pay and are saved with it at approval (Super Admin, 2026-10-31).
 - Shown as the payroll register on each cutoff and a payslip per employee, worked out live from attendance.

@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, CheckCircle, NavArrowDown, NavArrowRight } from "iconoir-react";
+import { ArrowOutward, Check, CheckCircle, ChevronRight, KeyboardArrowDown } from "@material-symbols-svg/react/w300";
 import { StatusBadge } from "@/components/status";
 import { nameLink } from "@/components/ui";
 import type { CardStep, ReportCard } from "@/lib/report-cards";
@@ -69,7 +69,7 @@ export function ReportRow({ row }: { row: Row }) {
             <>
               <Link href={step.href} className={`${link} underline underline-offset-3`}>
                 {step.action}
-                <ArrowUpRight width={14} height={14} aria-hidden="true" />
+                <ArrowOutward width={14} height={14} aria-hidden="true" />
               </Link>
               <span aria-hidden="true" className="h-[1.125rem] w-px bg-hairline" />
             </>
@@ -77,7 +77,7 @@ export function ReportRow({ row }: { row: Row }) {
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={id} className={link}>
             {open ? "Show less" : "Show more"}
             <span className="sr-only"> for {row.title}</span>
-            <NavArrowDown width={14} height={14} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
+            <KeyboardArrowDown width={14} height={14} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
           </button>
         </div>
       </div>
@@ -87,7 +87,7 @@ export function ReportRow({ row }: { row: Row }) {
         <div className="mt-2 flex justify-end">
           <Link href={row.href} className={`inline-flex items-center gap-1 text-sm ${nameLink}`}>
             View {row.title}
-            <NavArrowRight width={14} height={14} aria-hidden="true" />
+            <ChevronRight width={14} height={14} aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -111,7 +111,7 @@ function Steps({ steps, next }: { steps: CardStep[]; next: number }) {
                 s.done ? "border-pay-net bg-pay-net text-surface" : `bg-surface ${late ? "border-danger text-danger" : isNext ? "border-navy-800 text-navy-800" : "border-line text-slate"}`
               }`}
             >
-              {s.done ? <Check width={11} height={11} strokeWidth={2.5} /> : i + 1}
+              {s.done ? <Check width={11} height={11} /> : i + 1}
             </span>
             <div className="flex min-w-0 flex-col items-start gap-0.5">
               <Link href={s.href} className={`text-sm leading-snug hover:underline ${late ? "font-medium text-danger" : isNext ? "font-medium text-ink" : s.done ? "text-ink" : "text-slate"}`}>

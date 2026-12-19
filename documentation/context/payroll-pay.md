@@ -28,12 +28,16 @@ A national holiday from the yearly proclamation: a regular holiday, a special no
 What an employee earns for one day worked, set on each employee. Pay is mainly daily rate times days worked.
 _Avoid_: salary, wage
 
+**Fixed pay**:
+A way of paying a regular employee: the daily rate × 13 days on every cutoff, a 26-day month, whatever they attend. No attendance is kept for them. Absences, holidays, late and undertime don't lower it, and overtime, premium, night differential and leave don't add to it. Every other employee is on **daily pay**: daily rate times days worked.
+_Avoid_: salaried, monthly-paid, monthly rate
+
 **Hourly rate**:
 The daily rate divided by the paid hours a day: both sessions less the two short breaks (07:30 to 12:00 and 13:00 to 17:00, less two 15-minute breaks, is 8 hours). Prices overtime and late or undertime minutes.
 _Avoid_: hour rate, per-hour pay
 
 **Employment type**:
-Whether an employee is regular, contractual or project-based (hired for a short-term engagement, not fewer hours). It's a label only: every employee gets the same minimum wage, contributions, tax and leave.
+Whether an employee is regular, contractual or project-based (hired for a short-term engagement, not fewer hours). Only a regular pays contributions and withholding tax, and only a regular's daily rate must be at least the minimum wage. Leave is the same for every type.
 _Avoid_: employment status, worker type, category
 
 **Effective date**:
@@ -42,6 +46,10 @@ The date a rate starts applying: always the first day of a cutoff, never the mid
 **Bale**:
 A cash advance an employee requests before payday, deducted from a later cutoff. Entered in days: the amount is the days times the daily rate.
 _Avoid_: loan, advance pay
+
+**Written consent**:
+The employee's signed paper agreeing to a deduction from their pay. Every bale and every adjustment below ₱0 needs one, since the law allows no other deduction without it. The form is printed from the bale or adjustment, so it shows the right amount, and the date it was signed is saved on it, even after its cutoff is locked. Contributions, withholding tax and government loans need none: the law requires them.
+_Avoid_: authorization, waiver, consent tick
 
 **Half day**:
 A day on which the employee worked one session and missed the other, morning or afternoon alike. Counts as 0.5 of a day in gross pay. The missed session isn't also counted as late or undertime; the session worked still is. A session with a time in but no time out is a missing time, not a missed session.
@@ -56,7 +64,7 @@ DOLE's extra pay on top of the day's pay for work on a rest day or a holiday: 30
 _Avoid_: rest day pay, holiday premium pay
 
 **Adjustments / others**:
-An amount paid or deducted on an open cutoff's payslip, with a reason, outside the computed earnings and deductions: a one-off charge or allowance, or a correction to an earlier cutoff, since a locked cutoff never changes. Each is saved with a kind: **other**; **other benefit**, which is never taxed on its cutoff; or **basic correction**, which is unpaid days worked or overpaid days and counts in basic pay.
+An amount paid or deducted on an open cutoff's payslip, with a reason, outside the computed earnings and deductions: a one-off charge or allowance, or a correction to an earlier cutoff, since a locked cutoff never changes. Each is saved with a kind: **other**; **other benefit**, which is never taxed on its cutoff; **basic correction**, which is unpaid days worked or overpaid days and counts in basic pay; or **retirement pay**, saved only from final pay's calculator and never taxed.
 _Avoid_: adjustment (alone), edit, reversal
 
 **Payroll register**:
@@ -64,16 +72,24 @@ The table of every employee's payslip in one cutoff, with totals: what goes to r
 _Avoid_: payroll sheet, summary
 
 **Expected to attend**:
-The employees whose attendance a cutoff needs entered: active or on leave, hired on or before the period end, and not archived. A separated employee is expected to attend up to and including their separation date, and not after it.
+The employees whose attendance a cutoff needs entered: active or on leave, hired on or before the period end, and not archived. A separated employee is expected to attend up to and including their separation date, and not after it. An employee on fixed pay is never expected to attend.
 _Avoid_: headcount, staff count
 
 **Final pay**:
-Everything a separated employee earned and hasn't been paid, in one payment on their final cutoff: unpaid salary, holidays earned before the separation date, unused annual leave in cash, the 13th-month pay for the year so far, and the year-end tax adjustment. Due within 30 days of the separation date.
+Everything a separated employee earned and hasn't been paid, in one payment on their final cutoff: unpaid salary, holidays earned before the separation date, unused service incentive leave in cash, the 13th-month pay for the year so far, and the year-end tax adjustment. Due within 30 days of the separation date.
 _Avoid_: last pay, back pay, clearance pay
 
 **Final cutoff**:
 The cutoff that pays an employee's final pay: the earliest cutoff not yet approved that ends on or after their separation date. The employee is on it even with nothing entered.
 _Avoid_: last cutoff (that's the last cutoff of a month or year)
+
+**Retirement pay**:
+What the law (RA 7641) owes an employee who retires aged 60 or more (past 65 when kept on by agreement) after at least 5 years of service: 22.5 days of their daily rate on the last day of work for each year of service, where a part-year of 6 months or more counts as a whole year. The company has no retirement plan, so this is the amount. Paid on the final cutoff, untaxed and outside the 13th month.
+_Avoid_: pension, retirement benefit, separation pay
+
+**Separation pay**:
+What the law owes an employee laid off for an authorized cause, such as redundancy, retrenchment, closure or disease: half a month or a month of pay per year of service, by cause. Worked out by hand with legal advice and entered as an adjustment on the final cutoff.
+_Avoid_: severance, final pay (that's everything owed on the final cutoff)
 
 **Approval blocker**:
 A problem on a payslip that stops its cutoff being approved, such as a day with no daily rate or net pay below zero. Other problems are warnings: shown for review, but the payroll can still be paid.
@@ -84,11 +100,11 @@ A PDF or CSV file made from a cutoff's payroll: its payslips, its payroll regist
 _Avoid_: export (as a noun), file, report
 
 **Gross pay**:
-Daily rate × (days worked + half days × 0.5 + annual leave days + sick leave days + holidays), plus premium and overtime pay, before any deduction.
+Daily rate × (days worked + half days × 0.5 + service incentive leave days + sick leave days + holidays), plus premium and overtime pay, before any deduction.
 _Avoid_: basic pay (13th-month pay uses basic pay), total pay
 
 **Earnings parts**:
-The six kinds of pay that make up gross pay: full days, half days, annual leave, holidays, premium and overtime. A payslip's parts add up exactly to its gross pay.
+The six kinds of pay that make up gross pay: full days, half days, service incentive leave, holidays, premium and overtime. A payslip's parts add up exactly to its gross pay.
 _Avoid_: earnings breakdown, pay components
 
 **Net pay**:
@@ -100,7 +116,7 @@ Gross pay plus any taxable adjustments, minus late or undertime deductions and t
 _Avoid_: taxable income, net taxable
 
 **Overtime**:
-Time worked outside the work schedule, to the minute. Arriving more than 30 minutes before the start counts from the time in to the start (06:59 against 07:30 is 31 minutes). Leaving 30 minutes or more after the end counts from the end to the time out (17:55 against 17:00 is 55 minutes), past midnight with a **next day** time out. On a **field day** it's every minute past the 8th hour from the time in, with no cut-offs (06:00 to 17:00 is 3 hours). Only on a Present day or work on a day off, and a day with undertime can still have it. It's a request: the approver can approve fewer hours than worked, never more, and gives a reason. It counts only once approved.
+Time worked outside the work schedule, to the minute. Arriving more than 30 minutes before the start counts from the time in to the start (06:59 against 07:30 is 31 minutes). Leaving 30 minutes or more after the end counts from the end to the time out (17:55 against 17:00 is 55 minutes), past midnight with a **next day** time out. On a **flexible schedule** it's every minute past the 8th hour from the time in, with no cut-offs (06:00 to 17:00 is 3 hours). Only on a Present day or rest day or holiday work, and a day with undertime can still have it. It's a request: the approver can approve fewer hours than worked, never more, and gives a reason. It counts only once approved.
 _Avoid_: OT hours, extra time
 
 **Overtime pay**:
@@ -108,11 +124,11 @@ Approved overtime hours times the hourly rate times DOLE's overtime rate for tha
 _Avoid_: OT pay, premium
 
 **Night differential**:
-Extra pay for work between 10 PM and 6 AM: a percent (a Payroll setting, 10% to start and never lower) of that hour's own rate, so it is figured on the holiday or overtime rate when the hour is one. The hours come from the day's times, capped at the approved overtime. A field day also gets the **regular-hours night differential**: its night hours inside its first 8 hours, at each calendar date's day rate. Paid to every employee type.
+Extra pay for work between 10 PM and 6 AM: a percent (a Payroll setting, 10% to start and never lower) of that hour's own rate, so it is figured on the holiday or overtime rate when the hour is one. The hours come from the day's times, capped at the approved overtime. A day on a flexible schedule also gets the **regular-hours night differential**: its night hours inside its first 8 hours, at each calendar date's day rate. Paid to every employee type.
 _Avoid_: ND, night premium, night shift pay
 
 **13th-month pay**:
-The yearly bonus required by Philippine law: total basic pay earned in the year divided by 12. Basic pay includes unpaid days worked, overpaid days taken back and wage differentials (PD 851). A separated employee gets it for the year so far, as a line on their final pay.
+The yearly bonus required by Philippine law: total basic pay earned in the year divided by 12. Basic pay includes unpaid days worked, overpaid days taken back, wage differentials (PD 851) and the maternity salary differential, and leaves out late and undertime. A separated employee gets it for the year so far, as a line on their final pay.
 _Avoid_: bonus, Christmas pay
 
 **13th-month payslip**:
@@ -136,12 +152,12 @@ A bonus or similar payment on top of the 13th month: a Christmas or productivity
 _Avoid_: benefit (alone), bonus (alone)
 
 **Leave benefit**:
-An employee's paid leave for the year: 5 days of **annual leave** and 5 days of **sick leave**, two separate balances that can't be borrowed from each other. Both start again at the first cutoff of January. Every employee gets it, and nobody can use more than their balance. Leave is used by choosing Annual leave or Sick leave for a working day on the attendance sheet; never on a rest day or a holiday off work. Someone hired during the year gets fewer days of each, by hire month, from the table on the Leave settings page.
+An employee's paid leave for the year: 5 days of **service incentive leave** and 5 days of **sick leave**, two separate balances that can't be borrowed from each other. Both start again at the first cutoff of January. Every employee gets it, and nobody can use more than their balance. Leave is used by choosing Service incentive leave or Sick leave for a working day on the attendance sheet; never on a rest day or a holiday off work. Someone hired during the year gets fewer days of each, by hire month, from the table on the Leave settings page.
 _Avoid_: leave credits, PTO
 
 **Service incentive leave**:
-The five days of paid leave a year required by Philippine law. On the payslip it is called **annual leave**, and each leave day is paid like a day worked. Part of the leave benefit. Unused days are converted to cash on the last cutoff of December for everyone still on the payroll, or on a separated employee's final cutoff, where the whole remaining balance is paid. Sick leave isn't converted.
-_Avoid_: SIL, vacation leave
+The five days of paid leave a year that Philippine law requires, called by this name everywhere in the system. Each leave day is paid like a day worked. More generous than the law: days start from the hire month, with no 12 months of service first. Part of the leave benefit. Unused days are converted to cash on the last cutoff of December for everyone still on the payroll, or on a separated employee's final cutoff, where the whole remaining balance is paid. Sick leave isn't converted.
+_Avoid_: SIL, annual leave, vacation leave
 
 **Sick leave**:
 The company's five days of paid leave a year for illness, part of the leave benefit. Each day is paid like a day worked.
@@ -159,10 +175,10 @@ _Avoid_: ML, pregnancy leave
 The SSS maternity benefit, paid by the company in full within 30 days of her filing; SSS repays it to the company. The amount comes from SSS. It stays out of the SSS and Pag-IBIG base, but that month's employee share can come out of it.
 
 **Salary differential**:
-Her full pay for the maternity leave period less the SSS maternity benefit, paid by the company. Full pay is what she'd have been paid working every working day of the period, plus its regular holidays, at her daily rate. Never below ₱0. Like the advance, it stays out of the base, and the employee share can come out of it.
+Her full pay for the maternity leave period less the SSS maternity benefit, paid by the company. Full pay is what she'd have been paid working every working day of the period, plus its regular holidays, at her daily rate. Never below ₱0. Like the advance, it stays out of the base, and the employee share can come out of it. It counts in basic pay for the 13th month.
 
 **Maternity leave allocation**:
-Up to 7 of the mother's maternity days, given by her written notice to the child's father (married or not) or, if he can't, to a relative or her partner who lives with her. On top of paternity leave.
+Up to 7 of the mother's maternity days, given by her written notice to the child's father (married or not) or, if he can't, to a relative or her partner who lives with her. On top of paternity leave. Paid at the daily rate by their own employer.
 _Avoid_: father's leave
 
 **Delivery**:

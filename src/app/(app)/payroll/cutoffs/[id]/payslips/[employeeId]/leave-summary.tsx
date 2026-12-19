@@ -11,7 +11,7 @@ export function LeaveSummary({ year, leave, unusedDays }: { year: number; leave:
     <section aria-labelledby="leave-summary-title" className={`${card} mt-5 px-6 py-5`}>
       <h2 id="leave-summary-title" className="text-base font-bold text-ink">Leave {year}</h2>
       <dl className="mt-3 grid max-w-xl grid-cols-2 gap-x-6 gap-y-1 text-sm text-ink tabular-nums">
-        {([["Annual leave", leave.annual], ["Sick leave", leave.sick]] as const).map(([title, k]) => (
+        {([["Service incentive leave", leave.annual], ["Sick leave", leave.sick]] as const).map(([title, k]) => (
           <div key={title} className="flex justify-between gap-3 border-b border-rule py-1.5">
             <dt>{title}</dt>
             <dd>
@@ -22,7 +22,7 @@ export function LeaveSummary({ year, leave, unusedDays }: { year: number; leave:
       </dl>
       {unusedDays ? (
         <p className="mt-3 text-sm text-ink">
-          {unusedDays} unused {unusedDays === 1 ? "day" : "days"} of annual leave {unusedDays === 1 ? "is" : "are"} paid on this cutoff.
+          {unusedDays} unused {unusedDays === 1 ? "day" : "days"} of service incentive leave {unusedDays === 1 ? "is" : "are"} paid on this cutoff.
         </p>
       ) : null}
     </section>

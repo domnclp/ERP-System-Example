@@ -1,14 +1,16 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { WarningTriangle } from "iconoir-react";
+import { Warning } from "@material-symbols-svg/react/w300";
 import { BackLink } from "@/components/back-link";
 import { MetaLine } from "@/components/meta-line";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { card } from "@/components/ui";
 import { OWN_ATTENDANCE, dayChoices, dayResult, formatMinutes, savedDay, summarizeCutoff, type LeaveStatus } from "@/lib/attendance";
+import { lastName } from "@/lib/names";
 import { dayRequestKind, isDayRequestWaiting, overtimeMinutes } from "@/lib/attendance-requests";
 import { getCurrentAdmin } from "@/lib/auth";
+import { OWN_PAY } from "@/lib/access-labels";
 import { cutoffDays } from "@/lib/cutoffs";
 import { isEmptyDay, passed as hasPassed } from "@/lib/cutoff-membership";
 import { holidayStatuses, holidaysPaidBefore, lookbackDays } from "@/lib/holiday-pay";
@@ -16,8 +18,9 @@ import { isId } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateWithWeekday, formatPeriod, formatStamp, todayInManila } from "@/lib/dates";
 import { HOLIDAY_KIND_LABEL } from "@/lib/labels";
-import { loadCutoffAttendance, loadHolidays, loadLookback, loadMaternityPeriods, loadRestDays, loadWorkDay } from "@/app/(app)/payroll/data";
+import { loadCutoffAttendance, loadFixedPay, loadHolidays, loadLookback, loadMaternityPeriods, loadRestDays, loadWorkDay } from "@/app/(app)/payroll/data";
 import { loadLeave } from "@/app/(app)/payroll/yearly-data";
+import { PrintTimeRecordButton } from "../../attendance-controls";
 import { DaySheet, RequestsPanel, type RequestRow } from "./controls";
 
 export const metadata: Metadata = {
@@ -49,7 +52,7 @@ async function EmployeeAttendance({ params }: Pick<PageProps<"/attendance/cutoff
   const [me, { data: c }, { data: e }, restDays, work, { data: ownEmployeeId }, { data: adminEmployee }] = await Promise.all([
     getCurrentAdmin(),
     supabase.from("cutoffs").select("id, period_start, period_end, status, archived_at").eq("id", id).maybeSingle(),
-    supabase.from("employees").select("id, employee_no, first_name, last_name, ...job_designations(job_designation:name, field_staff), status, hire_date, separated_on").eq("id", employeeId).maybeSingle(),
+    supabase.from("employees").select("id, employee_no, first_name, last_name, name_extension, ...job_designations(job_designation:name, field_staff), status, hire_date, separated_on").eq("id", employeeId).maybeSingle(),
     loadRestDays(),
     loadWorkDay(),
     supabase.rpc("own_employee_id"),
@@ -62,7 +65,7 @@ async function EmployeeAttendance({ params }: Pick<PageProps<"/attendance/cutoff
 
   // The days before the period too, so an absence there can stop a regular
   // holiday turning on, as payroll does (PAY-17).
-  const [holidays, attendance, lookback, leave, { data: statutory }, maternity] = await Promise.all([
+  const [holidays, attendance, lookback, leave, { data: statutory }, maternity, fixedPay] = await Promise.all([
     loadHolidays(c.period_start, c.period_end),
     loadCutoffAttendance({ id: c.id, start: c.period_start, end: c.period_end, status: c.status }, e.id),
     loadLookback(c.period_start, e.id),
@@ -71,7 +74,11 @@ async function EmployeeAttendance({ params }: Pick<PageProps<"/attendance/cutoff
     // Each statutory kind's days left and why it's closed, per day (PAY-27).
     supabase.rpc("statutory_leave_open", { p_employee: e.id, p_from: c.period_start, p_to: c.period_end }),
     loadMaternityPeriods(c.period_start, c.period_end),
+    loadFixedPay(c.period_start),
   ]);
+  // On fixed pay on the cutoff's first day, no attendance is kept (PAY-28).
+  // Days saved before the switch stay in the database, unused.
+  const fixed = fixedPay.has(e.id);
   const entries = attendance.days.get(e.id) ?? [];
   const overtime = attendance.overtime.get(e.id) ?? [];
   const bale = attendance.bale.get(e.id) ?? [];
@@ -202,12 +209,13 @@ async function EmployeeAttendance({ params }: Pick<PageProps<"/attendance/cutoff
     <>
       <BackLink href={`/attendance/cutoffs/${c.id}`}>Attendance · {periodLabel}</BackLink>
       <PageHeader
-        title={`${e.first_name} ${e.last_name}`}
+        title={`${e.first_name} ${lastName(e)}`}
         sub={<MetaLine items={[`Attendance for ${periodLabel}`, <span key="no" className="tabular-nums">{e.employee_no}</span>, e.job_designation, mayWrite ? null : "read-only"]} />}
+        actions={fixed ? null : <PrintTimeRecordButton href={`/attendance/cutoffs/${c.id}/time-records?employee=${e.id}`} label="Print time record" final={c.status === "approved" || c.status === "locked"} />}
       />
 
       {/* On the page itself, split by hairlines; a zero is muted, a missed day or lost time takes its colour. */}
-      <div className="mb-6 grid grid-cols-2 gap-y-4 border-b border-hairline pb-5 sm:grid-cols-3 lg:grid-cols-6">
+      {fixed ? null : <div className="mb-6 grid grid-cols-2 gap-y-4 border-b border-hairline pb-5 sm:grid-cols-3 lg:grid-cols-6">
         {([
           ["Days worked", String(summary.daysWorked), summary.daysWorked, "text-ink"],
           ["Half days", String(summary.halfDays), summary.halfDays, "text-ink"],
@@ -222,12 +230,12 @@ async function EmployeeAttendance({ params }: Pick<PageProps<"/attendance/cutoff
             <p className={`mt-1 text-2xl leading-tight font-semibold tabular-nums ${n ? tone : "text-slate"}`}>{value}</p>
           </div>
         ))}
-      </div>
+      </div>}
 
-      {own ? (
+      {own && (!fixed || (["create", "edit", "delete", "approve"] as const).some((a) => me.can("payroll", a))) ? (
         <p role="status" className="mb-5 flex items-start gap-2 rounded-md bg-notice-bg px-3 py-2.5 text-sm text-notice-ink">
-          <WarningTriangle width={16} height={16} aria-hidden="true" className="mt-0.5 shrink-0" />
-          {OWN_ATTENDANCE}
+          <Warning width={16} height={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          {fixed ? OWN_PAY : OWN_ATTENDANCE}
         </p>
       ) : null}
 
@@ -235,7 +243,13 @@ async function EmployeeAttendance({ params }: Pick<PageProps<"/attendance/cutoff
         {/* No container: the day rows sit on the page. The sheet scrolls sideways inside, so its Save bar can stick to the window. */}
         <section aria-labelledby="days-title">
           <h2 id="days-title" className="text-base font-bold text-ink">Attendance</h2>
-          <DaySheet
+          {fixed ? (
+            <div className="mt-3">
+              <EmptyState title="On fixed pay. No attendance is kept.">
+                The cutoff pays them a set number of days, whatever they attend.{me.can("payroll", "view") ? " Bale is entered below, as for anyone else." : ""}
+              </EmptyState>
+            </div>
+          ) : <DaySheet
             ctx={{ cutoffId: c.id, employeeId: e.id }}
             work={work}
             active={e.status === "active"}
@@ -281,12 +295,14 @@ async function EmployeeAttendance({ params }: Pick<PageProps<"/attendance/cutoff
                 fieldDay: entry ? entry.field_day : Boolean(e.field_staff),
               };
             })}
-          />
+          />}
         </section>
 
-        <RequestsPanel
+        {/* Fixed pay keeps the bale only, and without Payroll View there's none to show. */}
+        {fixed && !me.can("payroll", "view") ? null : <RequestsPanel
           ctx={{ cutoffId: c.id, employeeId: e.id }}
-          rows={requests}
+          rows={fixed ? [] : requests}
+          baleOnly={fixed}
           statutory={[...new Set((statutory ?? []).map((r) => r.status))]}
           // Bale stays Payroll (S5): its tab shows only with Payroll View.
           bale={me.can("payroll", "view") ? bale.map((b) => ({
@@ -294,17 +310,21 @@ async function EmployeeAttendance({ params }: Pick<PageProps<"/attendance/cutoff
             entered: trail(b.entered_by, b.created_at),
             decided: trail(b.decided_by, b.decided_at),
             updatedAt: b.updated_at,
+            signedOn: b.signed_on,
             badge: b.decision === "approved" || b.decision === "rejected"
               ? b.decision : isOpen || c.status === "in_review" ? "waiting" : null,
           })) : null}
           can={{
             // Only the Super Admin decides another admin's days (ACC-3).
             approve: mayWrite && me.can("attendance", "approve") && (!adminEmployee || me.isSuperAdmin),
-            addBale: isOpen && me.can("payroll", "create"),
-            approveBale: isOpen && me.can("payroll", "approve"),
-            removeBale: isOpen && me.can("payroll", "delete"),
+            // Nobody enters or decides their own bale either (ACC-3).
+            addBale: mayWrite && me.can("payroll", "create"),
+            approveBale: mayWrite && me.can("payroll", "approve"),
+            removeBale: mayWrite && me.can("payroll", "delete"),
+            // Signed on can be entered after the cutoff locks (PAY-6).
+            signBale: !own && me.can("payroll", "edit"),
           }}
-        />
+        />}
       </div>
     </>
   );

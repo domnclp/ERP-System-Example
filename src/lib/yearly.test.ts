@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { basicPayByMonth, certificateFigures, statutoryMinimumWages, thirteenthMonth, thirteenthMonthOwed, yearTaxablePay } from "./yearly";
 
 describe("statutoryMinimumWages", () => {
-  it("takes the last minimum wage payslip's daily rate, × 26 for the month", () => {
+  it("takes the last minimum wage payslip's daily rate, × 313 ÷ 12 for the month", () => {
     const m = statutoryMinimumWages([
       { employeeId: "juan", periodEnd: "2026-11-30", minimumWageEarner: true, dailyRate: "695" },
       { employeeId: "juan", periodEnd: "2026-01-15", minimumWageEarner: true, dailyRate: "645" },
@@ -11,8 +11,8 @@ describe("statutoryMinimumWages", () => {
       { employeeId: "ana", periodEnd: "2026-06-15", minimumWageEarner: false, dailyRate: "900" },
     ]);
     expect(m.get("juan")?.perDay.toFixed(2)).toBe("695.00");
-    expect(m.get("juan")?.perMonth.toFixed(2)).toBe("18070.00");
-    expect(m.get("maria")?.perMonth.toFixed(2)).toBe("16770.00");
+    expect(m.get("juan")?.perMonth.toFixed(2)).toBe("18127.92");
+    expect(m.get("maria")?.perMonth.toFixed(2)).toBe("16823.75");
     expect(m.has("ana")).toBe(false);
   });
 });
@@ -134,7 +134,7 @@ describe("certificateFigures", () => {
 
   it("counts the 13th month paid at final pay once, as 13th month and not as gross (PAY-8)", () => {
     const base = certificateFigures(Array(24).fill(slip));
-    const earnings = { fullDays: "11050.00", halfDays: "0", paidLeave: "0", holidays: "0", premium: "0", overtime: "0", nightDifferential: "0", regularNightDifferential: "0", unusedLeave: "0", thirteenthMonth: "22100.00" };
+    const earnings = { fullDays: "11050.00", halfDays: "0", paidLeave: "0", holidays: "0", premium: "0", overtime: "0", nightDifferential: "0", regularNightDifferential: "0", unusedLeave: "0", thirteenthMonth: "22100.00", fixedDays: "0" };
     const final = certificateFigures([...Array(23).fill(slip), { ...slip, gross: "33150.00", earnings }]);
     expect(final.gross.toFixed(2)).toBe(base.gross.toFixed(2));
     expect(final.thirteenth.toFixed(2)).toBe("22100.00");
@@ -162,7 +162,7 @@ describe("certificateFigures", () => {
   });
 
   it("splits a minimum wage earner's exempt pay into the 2316's boxes (PAY-21)", () => {
-    const earnings = { fullDays: "6450.00", halfDays: "322.50", paidLeave: "645.00", holidays: "645.00", premium: "193.50", overtime: "500.00", nightDifferential: "50.00", regularNightDifferential: "25.00", unusedLeave: "0.00", thirteenthMonth: "0.00" };
+    const earnings = { fullDays: "6450.00", halfDays: "322.50", paidLeave: "645.00", holidays: "645.00", premium: "193.50", overtime: "500.00", nightDifferential: "50.00", regularNightDifferential: "25.00", unusedLeave: "0.00", thirteenthMonth: "0.00", fixedDays: "0.00" };
     const mwe = {
       ...slip,
       gross: "8806.00",
@@ -185,6 +185,13 @@ describe("certificateFigures", () => {
     expect(exempt.overtime.toFixed(2)).toBe("500.00");
     // Overtime's and regular hours' night differential both.
     expect(exempt.nightDifferential.toFixed(2)).toBe("75.00");
+  });
+
+  it("puts a minimum wage earner's fixed days in the minimum wage box (PAY-28)", () => {
+    const fixed = { fullDays: "0", halfDays: "0", paidLeave: "0", holidays: "0", premium: "0", overtime: "0", nightDifferential: "0", regularNightDifferential: "0", unusedLeave: "0", thirteenthMonth: "0", fixedDays: "8385.00" };
+    const mwe = { ...slip, gross: "8385.00", sss: "300.00", philhealth: "200.00", pagibig: "100.00", taxablePay: "0.00", lateUndertime: "0.00", minimumWageEarner: true, earnings: fixed, adjustments: [] };
+    // 13 × ₱645 − 600 contributions.
+    expect(certificateFigures([mwe]).exempt.minimumWage.toFixed(2)).toBe("7785.00");
   });
 });
 
@@ -251,5 +258,39 @@ describe("thirteenthMonthOwed (PAY-8)", () => {
 
   it("estimates nothing without a daily rate", () => {
     expect(owed({ dailyRate: null }).estimate.toFixed(2)).toBe("0.00");
+  });
+
+  describe("on fixed pay (PAY-28)", () => {
+    const fixed = (over: Partial<Parameters<typeof thirteenthMonthOwed>[0]> = {}) => owed({ payBasis: "fixed", holidays: december, ...over });
+
+    it("estimates 13 fixed days, holidays and all, so a full year is the daily rate × 26", () => {
+      // 23 cutoffs of 13 days at ₱650 approved, December 16–31 estimated: 24 × 13 × ₱650 ÷ 12 = ₱16,900 = ₱650 × 26.
+      const r = fixed({ basicPays: Array(23).fill("8450.00"), dailyRate: "650.00" });
+      expect(r.days).toBe(13);
+      expect(r.estimate.toFixed(2)).toBe("8450.00");
+      expect(r.amount.toFixed(2)).toBe("16900.00");
+    });
+
+    it("counts 6 days for a leaver on December 22", () => {
+      // Thursday 16 to Wednesday 22, less Sunday 19.
+      expect(fixed({ separatedOn: "2027-12-22" }).days).toBe(6);
+      expect(fixed({ separatedOn: "2027-12-10" }).days).toBe(0);
+    });
+
+    it("takes maternity leave days that aren't rest days off the 13", () => {
+      // December 20–24: five days off, no Sunday among them.
+      expect(fixed({ maternity: [{ start: "2027-12-20", end: "2027-12-24" }] }).days).toBe(8);
+      expect(fixed({ maternity: [{ start: "2027-11-01", end: "2028-01-31" }] }).days).toBe(0);
+    });
+
+    it("counts from the hire date for a hire on December 20", () => {
+      // Monday 20 to Friday 31, less Sunday 26: 11 days.
+      expect(fixed({ hireDate: "2027-12-20" }).days).toBe(11);
+    });
+
+    it("leaves the daily-pay estimate unchanged", () => {
+      expect(owed({ payBasis: "daily", holidays: december }).days).toBe(10);
+      expect(owed({ payBasis: "daily", holidays: december, maternity: [{ start: "2027-12-20", end: "2027-12-24" }] }).days).toBe(10);
+    });
   });
 });

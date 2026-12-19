@@ -1,7 +1,9 @@
 import Decimal from "decimal.js";
 import { cutoffDays, type Holiday } from "./cutoffs";
+import { fixedDayCount } from "./fixed-days";
 import { peso, sum, type Money } from "./money";
-import { NON_TAXABLE_UNUSED_LEAVE_DAYS, PHILHEALTH_DAYS_A_MONTH, type AdjustmentKind, type EarningKind } from "./payslip";
+import { monthlySalary, NON_TAXABLE_UNUSED_LEAVE_DAYS, type AdjustmentKind, type EarningKind } from "./payslip";
+import type { PayBasis } from "./rates";
 
 // Yearly figures built from the cutoffs (PAY-8). Pure. Leave balances come
 // from the database's leave_balances, which also refuses leave past them.
@@ -33,6 +35,8 @@ export function basicPayByMonth(payslips: { payMonth: string; basicPay: Decimal.
  * approved payslips, plus December 16–31 estimated at full attendance (each
  * working day on the schedule that isn't a holiday, to the last day of work, at
  * the daily rate on December 1–15), ÷ 12, less any 13th month paid at final pay.
+ * On fixed pay on December 16, the estimate is the fixed day count (PAY-28):
+ * 13 for a full half, fewer for a leaver or maternity leave.
  */
 export function thirteenthMonthOwed(o: {
   year: number;
@@ -42,9 +46,16 @@ export function thirteenthMonthOwed(o: {
   dailyRate: Decimal.Value | null;
   separatedOn?: string | null;
   paidAtFinalPay?: Decimal.Value;
+  payBasis?: PayBasis;
+  hireDate?: string | null;
+  maternity?: { start: string; end: string }[];
 }) {
+  const start = `${o.year}-12-16`;
   const end = o.separatedOn && o.separatedOn < `${o.year}-12-31` ? o.separatedOn : `${o.year}-12-31`;
-  const days = end < `${o.year}-12-16` ? 0 : cutoffDays(`${o.year}-12-16`, end, o.restDays, o.holidays).workingDays;
+  const days =
+    end < start ? 0
+    : o.payBasis === "fixed" ? fixedDayCount({ period: { start, end: `${o.year}-12-31` }, restDays: o.restDays, hireDate: o.hireDate ?? null, separatedOn: o.separatedOn ?? null, maternity: o.maternity })
+    : cutoffDays(start, end, o.restDays, o.holidays).workingDays;
   const estimate = peso(new Decimal(o.dailyRate ?? 0).times(days));
   const basic = sum(o.basicPays);
   const amount = peso(Decimal.max(thirteenthMonth([basic, estimate]).amount.minus(o.paidAtFinalPay ?? 0), 0));
@@ -94,7 +105,7 @@ export function certificateFigures(
     pagibig: Decimal.Value;
     withholdingTax: Decimal.Value;
     taxablePay?: Decimal.Value | null;
-    /** Unused annual leave paid out, and the daily rate it was paid at (PAY-9). */
+    /** Unused service incentive leave paid out, and the daily rate it was paid at (PAY-9). */
     unusedLeaveDays?: number;
     dailyRate?: Decimal.Value | null;
     minimumWageEarner?: boolean;
@@ -114,7 +125,7 @@ export function certificateFigures(
   const exempt = {
     // Less those payslips' late/undertime, never paid, and contributions, which have their own box.
     minimumWage: peso(
-      part(["fullDays", "halfDays", "paidLeave"])
+      part(["fullDays", "halfDays", "paidLeave", "fixedDays"])
         .plus(sum(mwe.flatMap((p) => (p.adjustments ?? []).filter((a) => a.kind === "wage_differential" || a.kind === "basic_correction").map((a) => a.amount))))
         .minus(sum(mwe.flatMap((p) => [p.sss, p.philhealth, p.pagibig, p.lateUndertime ?? 0]))),
     ),
@@ -145,7 +156,7 @@ export function certificateFigures(
 /**
  * The 2316's statutory minimum wage per day and per month (items 9 and 10,
  * PAY-21), by employee: the daily rate on their year's last minimum wage
- * payslip, which equals the minimum (PAY-24), and that × the company's 26-day
+ * payslip, which equals the minimum (PAY-24), and that × 313 ÷ 12 for the
  * month (PAY-4). Employees with no minimum wage payslip are left out.
  */
 export function statutoryMinimumWages(rows: { employeeId: string; periodEnd: string; minimumWageEarner: boolean; dailyRate: Decimal.Value | null }[]) {
@@ -155,5 +166,5 @@ export function statutoryMinimumWages(rows: { employeeId: string; periodEnd: str
     const seen = last.get(r.employeeId);
     if (!seen || r.periodEnd > seen.periodEnd) last.set(r.employeeId, { periodEnd: r.periodEnd, perDay: peso(r.dailyRate) });
   }
-  return new Map([...last].map(([id, { perDay }]) => [id, { perDay, perMonth: peso(perDay.times(PHILHEALTH_DAYS_A_MONTH)) }]));
+  return new Map([...last].map(([id, { perDay }]) => [id, { perDay, perMonth: monthlySalary(perDay) }]));
 }

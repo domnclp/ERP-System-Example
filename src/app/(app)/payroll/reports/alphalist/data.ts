@@ -1,5 +1,6 @@
 import "server-only";
 import type { AlphalistEmployee } from "@/lib/alphalist";
+import { lastName } from "@/lib/names";
 import { notQualifiedReason } from "@/lib/substituted-filing";
 import { readData } from "@/lib/supabase/read-data";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +27,7 @@ export async function loadAlphalist(year: number) {
     const yearEnd = saved.filter((s) => s.employee.id === r.employee.id && s.payslip.yearEnd).sort((a, b) => a.periodEnd.localeCompare(b.periodEnd)).at(-1);
     const e: AlphalistEmployee = {
       ...r,
-      lastName: r.employee.last_name,
+      lastName: lastName(r.employee),
       firstName: r.employee.first_name,
       middleName: r.employee.middle_name,
       tin: r.employee.tin,

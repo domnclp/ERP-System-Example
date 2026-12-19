@@ -1,16 +1,17 @@
 "use client";
 
 import { Fragment, useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
-import { Calendar, CheckCircle, Clock, EditPencil, Undo, XmarkCircle } from "iconoir-react";
+import { Add, CalendarMonth, Cancel, CheckCircle, Edit, Schedule, Undo } from "@material-symbols-svg/react/w300";
 import { ChoiceSelect } from "@/components/choice-select";
 import { useConfirm } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { useReview, type Review, type ReviewChoice } from "@/components/review-dialog";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { TimeField } from "@/components/time-field";
 import { btnOutline, btnPrimary, btnRow, btnSecondary, card, input, td, th } from "@/components/ui";
 import { overtimeMinutes } from "@/lib/attendance-requests";
-import { dayLook, dayResult, formatMinutes, isLeave, isPickedLeave, LEAVE_KINDS, LEAVE_STATUSES, paidMinutes, pickedTimes, type AttendanceStatus, type LeaveStatus, type SessionTimes, type WorkDay } from "@/lib/attendance";
+import { dayLook, dayResult, formatMinutes, isLeave, isPickedLeave, LEAVE_KINDS, LEAVE_STATUSES, minutesOf, paidMinutes, pickedTimes, STATUS_LABEL, type AttendanceStatus, type LeaveStatus, type SessionTimes, type WorkDay } from "@/lib/attendance";
 import { formatClock, formatDayMonth, formatFullDayMonth, formatLongDate, formatWeekday } from "@/lib/dates";
 import type { FormResult } from "@/lib/forms";
 import {
@@ -25,13 +26,13 @@ import {
   saveDays,
   type DayChange,
 } from "../../../../actions";
+import { ConsentStatus, RowMenu, useSignedOn } from "../../../../../payroll/signed-on-form";
 
-const STATUS_LABEL: Record<AttendanceStatus, string> = { present: "Present", half_day: "Half day", absent: "Absent", ...Object.fromEntries(LEAVE_STATUSES.map((s) => [s, LEAVE_KINDS[s].label])) as Record<LeaveStatus, string>, holiday: "Holiday", rest_day: "Rest day" };
 // The line under each choice in the attendance list (ATT-6); leave adds its days left.
 const STATUS_HINT: Record<Exclude<AttendanceStatus, LeaveStatus>, string> = {
-  present: "Whole day", half_day: "Morning or afternoon only", absent: "No work, no pay", holiday: "Paid without work", rest_day: "Day off",
+  present: "Whole day", half_day: "Morning or afternoon only", absent: "No work, no pay", holiday: "Paid without work", rest_day: "Not a working day",
 };
-const EMPTY_HINT: Record<string, string> = { "No entry yet": "Nothing saved", "Rest day": "Day off", "Not worked": "No work, no pay" };
+const EMPTY_HINT: Record<string, string> = { "No entry yet": "Nothing saved", "Rest day": "Not a working day", "Not worked": "No work, no pay" };
 const SOURCE_LABEL = { manual: "Manual entry", import: "Imported", terminal: "Attendance terminal" } as const;
 // The attendance in a muted text colour on the sheet: worked in green, partial in amber, missed in red.
 const STATUS_TONE: Partial<Record<AttendanceStatus, string>> = { present: "text-att-present", half_day: "text-att-late", absent: "text-att-absent", holiday: "text-holiday-ink", rest_day: "text-slate" };
@@ -52,7 +53,7 @@ type Entry = {
   enteredBy: string | null;
   /** Marked checked (ATT-8): who, and when, already formatted. */
   checked: { by: string; at: string } | null;
-  /** Its day-off work has been approved or rejected (ATT-9). */
+  /** Its rest day or holiday work has been approved or rejected (ATT-9). */
   dayOffDecided: boolean;
   /** Its half day, absence or leave has been decided (ATT-9). */
   dayDecided: boolean;
@@ -212,12 +213,15 @@ export function DaySheet({ ctx, work, days, active, leaveLeft, statutory }: {
     setEditing(null);
   };
   const openTo = { morningIn: work.start, morningOut: work.morningEnd, afternoonIn: work.afternoonStart, afternoonOut: work.end };
-  // Picking Present on a day with no times fills in the work schedule (ATT-6); a field day gets its time in and time out.
+  // Picking Present on a day with no times fills in the work schedule (ATT-6); a field day gets the start and
+  // start + 8 hours, like Fill present, so no overtime waits (PAY-11). A start of 16:00 or later ends the next day.
+  const fieldOut = minutesOf(work.start) + 8 * 60;
+  const fieldTimes = { morningIn: work.start, afternoonOut: `${String(Math.floor(fieldOut / 60) % 24).padStart(2, "0")}:${String(fieldOut % 60).padStart(2, "0")}`, nextDay: fieldOut >= 24 * 60 };
   const pickStatus = (d: SheetDay, status: string) => {
     const v = values[d.date]!;
     const empty = !v.morningIn && !v.morningOut && !v.afternoonIn && !v.afternoonOut;
     if (status !== "present" || !empty) return set(d.date, { status });
-    set(d.date, { status, ...(d.fieldDay ? { morningIn: openTo.morningIn, afternoonOut: openTo.afternoonOut } : openTo) });
+    set(d.date, { status, ...(d.fieldDay ? fieldTimes : openTo) });
   };
   const head = "h-8 px-3 text-xs font-medium whitespace-nowrap text-slate";
   const cell = "border-y border-hairline px-3 py-3 align-middle first:rounded-l-lg first:border-l last:rounded-r-lg last:border-r";
@@ -378,7 +382,7 @@ export function DaySheet({ ctx, work, days, active, leaveLeft, statutory }: {
                       // A field day's one time in and time out span both sessions (ATT-6).
                       <td colSpan={2} className={`${c} whitespace-nowrap text-ink tabular-nums`}>
                         {on ? range(v.morningIn, v.afternoonOut, v.nextDay) : <span className="text-slate">—</span>}
-                        <span className="block text-xs text-slate">Field day</span>
+                        <span className="block text-xs text-slate">Flexible schedule</span>
                       </td>
                     ) : (
                       <>
@@ -412,7 +416,7 @@ export function DaySheet({ ctx, work, days, active, leaveLeft, statutory }: {
                           aria-label={`${open ? "Close" : "Edit"} ${d.label}`}
                           className={open ? `${btnOutline} border-hairline!` : `${btnRow} text-link! hover:bg-tag-bg/50!`}
                         >
-                          {open ? null : <EditPencil width={14} height={14} aria-hidden="true" />}
+                          {open ? null : <Edit width={14} height={14} aria-hidden="true" />}
                           {open ? "Close" : "Edit"}
                         </button>
                       ) : null}
@@ -547,25 +551,26 @@ export type BaleRow = {
   decided: Trail;
   updatedAt: string;
   badge: "waiting" | "approved" | "rejected" | null;
+  signedOn: string | null;
 };
 
-const LEAVE_ABOUT = (key: LeaveStatus) => `Entered on the attendance sheet above. ${LEAVE_KINDS[key].pay === "none" ? "₱0 for now, not an absence." : "statutory" in LEAVE_KINDS[key] ? "Paid like a day worked, for those who qualify." : "Paid from the leave balance."}`;
+const LEAVE_ABOUT = (key: LeaveStatus) => `Entered on the attendance sheet above. ${LEAVE_KINDS[key].pay === "none" ? "₱0, not an absence." : "statutory" in LEAVE_KINDS[key] ? "Paid like a day worked, for those who qualify." : "Paid from the leave balance."}`;
 const ATTENDANCE_TABS: { key: RequestKind | "bale"; label: string; about: string }[] = [
   { key: "overtime", label: "Overtime", about: "Overtime counts only once approved." },
   { key: "undertime", label: "Undertime", about: "Undertime is deducted unless allowed without deduction." },
   { key: "late", label: "Late", about: "Late past the grace period is deducted unless excused." },
   { key: "half_day", label: "Half days", about: "Entered on the attendance sheet above." },
   { key: "absent", label: "Absent", about: "Entered on the attendance sheet above." },
-  { key: "day_off_work", label: "Day off work", about: "Present and Half day entries on rest days and holidays need a decision." },
+  { key: "day_off_work", label: "Rest day or holiday work", about: "Present and Half day entries on rest days and holidays need a decision." },
   { key: "bale", label: "Cash advance", about: "An advance is deducted this cutoff at the daily rate unless rejected." },
 ];
 const LEAVE_TABS = LEAVE_STATUSES.filter(isPickedLeave).map((key) => ({ key, label: LEAVE_KINDS[key].label, about: LEAVE_ABOUT(key) }));
 // Decisions read as an outline icon and a label (design/components.md › Status).
 const BADGE = {
-  waiting: { label: "Waiting", tone: "amber", icon: Clock },
+  waiting: { label: "Waiting", tone: "amber", icon: Schedule },
   approved: { label: "Approved", tone: "navy", icon: CheckCircle },
-  rejected: { label: "Rejected", tone: "grey", icon: XmarkCircle },
-  not_approved: { label: "Not approved", tone: "grey", icon: XmarkCircle },
+  rejected: { label: "Rejected", tone: "grey", icon: Cancel },
+  not_approved: { label: "Not approved", tone: "grey", icon: Cancel },
   waived: { label: "Allowed without deduction", tone: "navy", icon: CheckCircle },
   with_deduction: { label: "Allowed with deduction", tone: "navy", icon: CheckCircle },
   excused: { label: "Excused", tone: "navy", icon: CheckCircle },
@@ -579,7 +584,7 @@ const badgeOf = (r: RequestRow): keyof typeof BADGE | null =>
           : (r.status as "with_deduction" | "not_approved" | null) ?? (r.timeRequest.waiting ? "waiting" : null)
       : r.dayRequest ? (r.status as "approved" | "rejected" | null) ?? (r.dayRequest.waiting ? "waiting" : null)
         : null;
-const noun = (kind: RequestKind) => (kind === "half_day" ? "half day" : kind === "day_off_work" ? "day off work" : isLeave(kind) ? LEAVE_KINDS[kind].label.toLowerCase() : kind);
+const noun = (kind: RequestKind) => (kind === "half_day" ? "half day" : kind === "day_off_work" ? "rest day or holiday work" : isLeave(kind) ? LEAVE_KINDS[kind].label.toLowerCase() : kind);
 // "1 hour 30 minutes", for the review dialog.
 const inWords = (total: number) => {
   const h = Math.floor(total / 60);
@@ -622,6 +627,8 @@ type Line = {
   review?: () => void;
   undo?: () => void;
   remove?: () => void;
+  /** The consent form PDF, when it was signed, and entering that date (PAY-6). */
+  consent?: { href: string; signedOn: string | null; sign?: (back: HTMLElement | null) => void };
 };
 type Tab = { key: string; label: string; about: string; heading: string; lines: Line[] };
 
@@ -629,6 +636,7 @@ export function RequestsPanel({
   ctx,
   rows,
   bale,
+  baleOnly,
   can,
   statutory,
 }: {
@@ -636,12 +644,15 @@ export function RequestsPanel({
   rows: RequestRow[];
   /** Null without Payroll View: bale stays Payroll (S5). */
   bale: BaleRow[] | null;
-  can: { approve: boolean; addBale: boolean; approveBale: boolean; removeBale: boolean };
+  /** On fixed pay no attendance is kept, so only the bale shows (PAY-28). */
+  baleOnly?: boolean;
+  can: { approve: boolean; addBale: boolean; approveBale: boolean; removeBale: boolean; signBale: boolean };
   /** The statutory kinds they can have (statutory_leave_open, PAY-27). */
   statutory: string[];
 }) {
   const [dialog, confirm] = useConfirm();
   const [reviewDialog, openReview] = useReview();
+  const [signDialog, openSign] = useSignedOn();
   const [message, setMessage] = useState<{ card: string; result: FormResult } | null>(null);
   const reason = useRef<HTMLTextAreaElement>(null);
   const approvedMinutes = useRef<HTMLInputElement>(null);
@@ -788,6 +799,12 @@ export function RequestsPanel({
         ],
       }) : undefined,
       undo: can.approveBale && (b.badge === "approved" || b.badge === "rejected") ? () => undoAsk(card, what, "The advance goes back to Waiting.", () => call("undo")) : undefined,
+      // A rejected advance isn't deducted, so it needs no consent.
+      consent: b.badge === "rejected" ? undefined : {
+        href: `/payroll/consent/bale/${b.id}`,
+        signedOn: b.signedOn,
+        sign: can.signBale && !b.signedOn ? (from) => openSign({ kind: "bale", id: b.id }, from) : undefined,
+      },
       remove: can.removeBale && b.badge === "waiting" ? () => confirm({ title: `Remove ${what}?`, body: <p>It won&apos;t be deducted this cutoff.</p>, confirmLabel: "Remove", pendingLabel: "Saving…", run: async () => setMessage({ card, result: await archiveCashAdvance(ctx.cutoffId, b.id) }) }) : undefined,
     };
   };
@@ -803,10 +820,11 @@ export function RequestsPanel({
     <>
       {dialog}
       {reviewDialog}
-      <RequestCard title="Attendance requests" dateHeading="Request date" tabs={tabsOf("attendance", bale ? ATTENDANCE_TABS : ATTENDANCE_TABS.filter((t) => t.key !== "bale"))} message={message?.card === "attendance" ? message.result : null} onTab={() => setMessage(null)}>
+      {signDialog}
+      <RequestCard title={baleOnly ? "Cash advance" : "Attendance requests"} dateHeading="Request date" tabs={tabsOf("attendance", ATTENDANCE_TABS.filter((t) => (t.key === "bale" ? bale !== null : !baleOnly)))} message={message?.card === "attendance" ? message.result : null} onTab={() => setMessage(null)}>
         {can.addBale ? <BaleForm ctx={ctx} /> : null}
       </RequestCard>
-      <RequestCard title="Leave requests" dateHeading="Leave date" tabs={tabsOf("leave", LEAVE_TABS.filter((t) => !("statutory" in LEAVE_KINDS[t.key]) || statutory.includes(t.key) || rows.some((r) => r.kind === t.key)))} message={message?.card === "leave" ? message.result : null} onTab={() => setMessage(null)} />
+      {baleOnly ? null : <RequestCard title="Leave requests" dateHeading="Leave date" tabs={tabsOf("leave", LEAVE_TABS.filter((t) => !("statutory" in LEAVE_KINDS[t.key]) || statutory.includes(t.key) || rows.some((r) => r.kind === t.key)))} message={message?.card === "leave" ? message.result : null} onTab={() => setMessage(null)} />}
     </>
   );
 }
@@ -839,7 +857,7 @@ function RequestCard({ title, dateHeading, tabs, message, onTab, children }: {
           </p>
         ) : <p className="text-xs text-slate">No pending requests</p>}
       </div>
-      <div role="tablist" aria-labelledby={`${uid}-title`} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-hairline px-3 [scrollbar-width:none]">
+      <div role="tablist" aria-labelledby={`${uid}-title`} className="relative isolate flex gap-1 overflow-x-auto overflow-y-hidden border-b border-hairline px-3 [scrollbar-width:none]">
         {tabs.map((t, index) => (
           <button
             key={t.key}
@@ -859,13 +877,14 @@ function RequestCard({ title, dateHeading, tabs, message, onTab, children }: {
               pick(tabs[next].key);
               (event.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
             }}
-            className={`-mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm transition-colors duration-150 motion-reduce:transition-none max-md:h-11 ${on === t.key ? "border-ink font-semibold text-ink" : "border-transparent text-slate hover:text-ink"}`}
+            className={`-mb-px flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm transition-colors duration-150 motion-reduce:transition-none max-md:h-11 ${on === t.key ? "border-transparent font-semibold text-ink" : "border-transparent text-slate hover:text-ink"}`}
           >
             {t.label}
             {t.lines.length ? <span className={`text-xs tabular-nums ${waitingIn(t) ? "font-semibold text-leave-ink" : "text-slate"}`}>{t.lines.length}</span> : null}
             {waitingIn(t) ? <span className="sr-only">, {waitingIn(t)} waiting</span> : null}
           </button>
         ))}
+        <SlidingHighlight bar className="bg-ink" />
       </div>
 
       <div id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-tab-${on}`}>
@@ -904,12 +923,13 @@ function RequestCard({ title, dateHeading, tabs, message, onTab, children }: {
                         ) : null}
                       </>
                     ) : <span className="text-slate">No decision recorded</span>}
+                    {l.consent ? <div className="mt-1.5"><ConsentStatus signedOn={l.consent.signedOn} /></div> : null}
                   </td>
                   <td className={`${td} max-md:col-start-2 max-md:row-span-4 max-md:row-start-1 max-md:self-center`}>
                     <div className="flex flex-wrap items-center justify-end gap-1">
                       {l.review ? <button type="button" onClick={l.review} className={btnPrimary}>Review request</button> : null}
                       {l.undo ? <button type="button" onClick={l.undo} className={`${btnSecondary} text-link`}><Undo width={14} height={14} aria-hidden="true" />Undo</button> : null}
-                      {l.remove ? <button type="button" onClick={l.remove} className={btnRow}>Remove</button> : null}
+                      {l.consent || l.remove ? <RowMenu name={`${tab.label}, ${l.date}`} consent={l.consent} remove={l.remove} /> : null}
                     </div>
                   </td>
                 </tr>
@@ -917,7 +937,7 @@ function RequestCard({ title, dateHeading, tabs, message, onTab, children }: {
             </tbody>
           </table>
         ) : (
-          <EmptyState flat icon={Calendar} title={`No ${tab.label.toLowerCase()} requests`}>Requests show here once they&apos;re entered.</EmptyState>
+          <EmptyState flat icon={CalendarMonth} title={`No ${tab.label.toLowerCase()} requests`}>Requests show here once they&apos;re entered.</EmptyState>
         )}
         <p className="px-5 py-2.5 text-xs text-slate">{tab.lines.length} {tab.lines.length === 1 ? "request" : "requests"}</p>
         {message?.error ? <p role="alert" className="px-5 pb-3 text-sm text-danger">{message.error}</p> : null}
@@ -933,7 +953,7 @@ function BaleForm({ ctx }: { ctx: { cutoffId: string; employeeId: string } }) {
   const [open, setOpen] = useState(false);
   const [result, action, pending] = useActionState<FormResult, FormData>(addCashAdvance.bind(null, ctx), {});
   const id = useId();
-  if (!open) return <div className="px-3 py-2"><button type="button" onClick={() => setOpen(true)} className={btnRow}>Add cash advance</button></div>;
+  if (!open) return <div className="px-3 py-2"><button type="button" onClick={() => setOpen(true)} className={btnRow}><Add width={16} height={16} aria-hidden="true" />Add cash advance</button></div>;
   return (
     <form key={result.at ?? "initial"} action={action} className="flex flex-col gap-3 px-5 py-4">
       <div className="grid grid-cols-[110px_1fr] gap-3">

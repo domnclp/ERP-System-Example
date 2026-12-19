@@ -42,7 +42,7 @@ function saved(error: { code?: string; message: string } | null, what: string): 
 
 export async function saveEquipment(id: string, create: boolean, form: FormData, path: string | null, changePhoto: boolean) {
   const parsed = equipmentSchema.safeParse(typedValues(form, equipmentFields));
-  if (!uuid.safeParse(id).success || !parsed.success || !photo.nullable().safeParse(path).success) return invalid;
+  if (!uuid.safeParse(id).success || !parsed.success || !photo.nullable().safeParse(path).success || typeof create !== "boolean" || typeof changePhoto !== "boolean") return invalid;
   const e = parsed.data;
   const vehicle = isVehicle(e.category);
   if (vehicle && !e.fuel) return { error: "Choose the fuel type." };
@@ -90,7 +90,7 @@ export async function saveService(equipment: string, id: string, create: boolean
   const values = typedValues(form, serviceFields);
   const parsed = serviceSchema.safeParse({ ...values, type: create ? values.type : "Repair" });
   const fixed = uuid.array().safeParse(form.getAll("fixed"));
-  if (!uuid.safeParse(equipment).success || !uuid.safeParse(id).success || !parsed.success || !fixed.success) return invalid;
+  if (!uuid.safeParse(equipment).success || !uuid.safeParse(id).success || !parsed.success || !fixed.success || typeof create !== "boolean") return invalid;
   const s = parsed.data;
   const checklist = create && s.pms !== null ? readMarks(form, s.fuel ? pmsTasks(s.fuel, s.pms) : []) : null;
   if (checklist && "error" in checklist) return checklist;

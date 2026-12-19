@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/confirm-dialog";
-import { Plus, Xmark } from "iconoir-react";
+import { Add, Close } from "@material-symbols-svg/react/w300";
 import { DatePicker } from "@/components/date-picker";
 import { btnPrimary, btnRow, btnSecondary } from "@/components/ui";
 import type { FormResult } from "@/lib/forms";
@@ -145,7 +145,7 @@ export function TableForm({
                     onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
                     className={`${btnSecondary} size-9 justify-center px-0`}
                   >
-                    <Xmark width={16} height={16} aria-hidden="true" />
+                    <Close width={16} height={16} aria-hidden="true" />
                   </button>
                 </td>
               </tr>
@@ -154,7 +154,7 @@ export function TableForm({
         </table>
       </div>
       <button type="button" onClick={() => setRows((rs) => [...rs, blank()])} className={`mt-2 ${btnRow}`}>
-        <Plus width={16} height={16} aria-hidden="true" />
+        <Add width={16} height={16} aria-hidden="true" />
         Add row
       </button>
 

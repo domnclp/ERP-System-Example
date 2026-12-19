@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSuperAdmin, type Action, type Module } from "@/lib/auth";
-import { offersAction } from "@/lib/access-labels";
+import { ACTIONS, MODULES, offersAction } from "@/lib/access-labels";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { type FormResult, isId, typedValues } from "@/lib/forms";
+import { type FormResult, explainDbError, isId, typedValues } from "@/lib/forms";
 
 
 // About 100 years: an archived account can never sign in again.
@@ -17,7 +17,7 @@ const NewAccount = z
     email: z.email("Enter a valid Google email address.").transform((v) => v.trim().toLowerCase()),
     displayName: z.string().trim().min(1, "Enter the person's name."),
     roleId: z.uuid("Choose a role."),
-    employeeId: z.string().optional(),
+    employeeId: z.string().refine((v) => !v || isId(v), "Choose their employee record.").optional(),
     notEmployee: z.literal("on").optional(),
   })
   .refine((v) => v.notEmployee || (v.employeeId && v.employeeId.length > 0), {
@@ -89,6 +89,17 @@ export async function createAccount(_prev: FormResult, formData: FormData): Prom
     );
   }
 
+  // Auth gave the account a random password. Clear it, so it reads "No password" (ACC-2).
+  const cleared = await admin.rpc("clear_generated_password", { p_user_id: created.data.user.id });
+  if (cleared.error) {
+    const undo = await admin.auth.admin.deleteUser(created.data.user.id);
+    return failed(
+      undo.error
+        ? "Couldn't finish the account, and its sign-in was left behind. In Supabase, open Authentication > Users and delete this email, then add the account again."
+        : "Couldn't create the account. Try again.",
+    );
+  }
+
   // The account row is written as the Super Admin, so RLS checks it too.
   const { error } = await caller.supabase.from("admin_accounts").insert({
     user_id: created.data.user.id,
@@ -112,8 +123,13 @@ export async function createAccount(_prev: FormResult, formData: FormData): Prom
   redirect(`/users/${created.data.user.id}?note=added`);
 }
 
-async function clearAuthenticator(userId: string) {
+// Leaves Google as the only way back in (ACC-9): until a new second step is set up, a password
+// or an open sign-in alone could add a key. They go first, so a failure partway leaves the
+// account still asking for its second step.
+async function clearSecondStep(userId: string) {
   const admin = createAdminClient();
+  const cleared = await admin.rpc("clear_password_and_sessions", { p_user_id: userId });
+  if (cleared.error) return false;
   const { data, error } = await admin.auth.admin.mfa.listFactors({ userId });
   if (error) return false;
   for (const factor of data.factors) {
@@ -125,8 +141,8 @@ async function clearAuthenticator(userId: string) {
 
 // Keep the account archived until Auth is ready for a fresh sign-in.
 async function allowSignInAgain(userId: string) {
-  if (!(await clearAuthenticator(userId))) {
-    return "The account is still archived. Couldn't clear its authenticator. Try restoring it again.";
+  if (!(await clearSecondStep(userId))) {
+    return "The account is still archived. Couldn't clear its second step and password. Try restoring it again.";
   }
   const { error } = await createAdminClient().auth.admin.updateUserById(userId, { ban_duration: "none" });
   return error ? "The account is still archived. Couldn't unblock sign-in. Try restoring it again." : null;
@@ -141,6 +157,7 @@ export async function restoreAccount(userId: string): Promise<FormResult> {
   } catch {
     return { error: "Only the Super Admin can restore accounts." };
   }
+  if (!isId(userId)) return { error: "Refresh the page and try again." };
 
   const { data: account, error: lookupError } = await caller.supabase
     .from("admin_accounts").select("archived_at").eq("user_id", userId).maybeSingle();
@@ -166,7 +183,7 @@ export async function restoreAccount(userId: string): Promise<FormResult> {
 
   revalidatePath("/users", "layout");
   revalidatePath("/users/archived");
-  return { ok: "Restored. They can sign in with Google again and will set up a new authenticator." };
+  return { ok: "Restored. They can sign in with Google again and will set up a new second step. Any password they had is cleared." };
 }
 
 export async function archiveAccount(userId: string): Promise<FormResult> {
@@ -176,6 +193,7 @@ export async function archiveAccount(userId: string): Promise<FormResult> {
   } catch {
     return { error: "Only the Super Admin can archive accounts." };
   }
+  if (!isId(userId)) return { error: "Refresh the page and try again." };
   if (userId === caller.userId) return { error: "You can't archive your own account." };
 
   const { data: account, error: lookupError } = await caller.supabase
@@ -227,9 +245,19 @@ export async function deleteAccount(userId: string): Promise<FormResult> {
   }
   const used = Boolean(inUse.data?.includes(userId));
 
+  // REC-4: Auth removes an unused account's row itself, so the row says who asked.
+  const askedBy = (by: string | null) => caller.supabase.from("admin_accounts").update({ delete_requested_by: by }).eq("user_id", userId);
+  if (!used) {
+    const { error } = await askedBy(caller.userId);
+    if (error) return { error: "Couldn't delete the account. Try again." };
+  }
   // Auth goes first, so a failed second step leaves the account listed to delete again.
   const { error } = await createAdminClient().auth.admin.deleteUser(userId, used);
-  if (error) return { error: "Couldn't delete the account. Try again." };
+  if (error) {
+    // Left set, a later delete by a script would be logged under this admin.
+    if (!used) await askedBy(null);
+    return { error: "Couldn't delete the account. Try again." };
+  }
 
   if (used) {
     const { data, error } = await caller.supabase
@@ -245,16 +273,21 @@ export async function deleteAccount(userId: string): Promise<FormResult> {
 }
 
 export async function resetTwoFactor(userId: string): Promise<FormResult> {
+  let caller;
   try {
-    await requireSuperAdmin();
+    caller = await requireSuperAdmin();
   } catch {
-    return { error: "Only the Super Admin can reset 2FA." };
+    return { error: "Only the Super Admin can reset a second step." };
   }
+  if (!isId(userId)) return { error: "Refresh the page and try again." };
 
-  if (!(await clearAuthenticator(userId))) return { error: "Couldn't reset 2FA. Try again." };
+  if (!(await clearSecondStep(userId))) return { error: "Couldn't reset the second step. Try again." };
+  // REC-4: Auth holds the second step, so no trigger sees this change.
+  const { error } = await caller.supabase.rpc("audit_two_factor_reset", { p_user: userId });
+  if (error) return { error: "The second step was reset, but the audit log didn't record it. Select Reset second step again." };
 
   revalidatePath("/users", "layout");
-  return { ok: "2FA reset. They'll set up their authenticator app at next sign-in." };
+  return { ok: "Second step reset. Their security keys, authenticator code and password are cleared, and they're signed out everywhere. They'll sign in with Google and set up a new second step." };
 }
 
 export async function createRole(_prev: FormResult, formData: FormData): Promise<FormResult> {
@@ -267,16 +300,17 @@ export async function createRole(_prev: FormResult, formData: FormData): Promise
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { error: "Enter a role name.", at: Date.now() };
 
-  const { error } = await caller.supabase.from("roles").insert({ name });
-  if (error) {
+  const { data, error } = await caller.supabase.from("roles").insert({ name }).select("id").single();
+  if (error || !data) {
     return {
-      error: error.code === "23505" ? "A role with that name already exists." : "Couldn't create the role.",
+      error: error?.code === "23505" ? "A role with that name already exists." : "Couldn't create the role.",
       values: { name },
       at: Date.now(),
     };
   }
   revalidatePath("/users", "layout");
-  return { ok: `Role “${name}” created. Use Edit permissions on it below.`, at: Date.now() };
+  // values.id lets the Roles page pick the new role.
+  return { ok: `Role “${name}” created. Tick its permissions.`, values: { id: data.id }, at: Date.now() };
 }
 
 // REC-1: an archived role no account holds can be deleted; archive comes first.
@@ -287,6 +321,7 @@ export async function deleteRole(roleId: string): Promise<FormResult> {
   } catch {
     return { error: "Only the Super Admin can delete roles." };
   }
+  if (!isId(roleId)) return { error: "Refresh the page and try again." };
   const { data, error } = await caller.supabase.from("roles").delete().eq("id", roleId).not("archived_at", "is", null).select("id");
   if (error?.code === "23503") {
     return { error: "An account holds this role. Give it another role first. Archived accounts count too." };
@@ -307,6 +342,7 @@ export async function setRoleArchived(roleId: string, archived: boolean): Promis
   } catch {
     return { error: "Only the Super Admin can archive or restore roles." };
   }
+  if (!isId(roleId) || typeof archived !== "boolean") return { error: "Refresh the page and try again." };
   const { error } = await caller.supabase
     .from("roles")
     .update({ archived_at: archived ? new Date().toISOString() : null })
@@ -334,6 +370,9 @@ export async function setRolePermission(
   } catch {
     return { error: "Only the Super Admin can change roles." };
   }
+  if (!isId(roleId) || typeof enabled !== "boolean" || !MODULES.some((m) => m.key === module) || !ACTIONS.some((a) => a.key === action)) {
+    return { error: "Refresh the page and try again." };
+  }
 
   const { error } = enabled
     ? await caller.supabase.from("role_permissions").upsert({ role_id: roleId, module, action })
@@ -358,6 +397,7 @@ export async function changeRole(userId: string, _prev: FormResult, formData: Fo
   } catch {
     return { error: "Only the Super Admin can change access.", at: Date.now() };
   }
+  if (!isId(userId)) return { error: "Refresh the page and try again.", at: Date.now() };
   if (userId === caller.userId) return { error: "You can't change your own role.", at: Date.now() };
 
   const roleId = z.uuid().safeParse(formData.get("roleId"));
@@ -378,13 +418,13 @@ export async function changeRole(userId: string, _prev: FormResult, formData: Fo
 }
 
 const GrantInput = z.object({
-  module: z.enum(["employees", "payroll", "attendance", "inventory", "maintenance", "itinerary", "documents", "audit", "users"], "Choose a module."),
+  module: z.enum(["employees", "payroll", "attendance", "inventory", "maintenance", "itinerary", "audit", "users"], "Choose a module."),
   action: z.enum(["view", "create", "edit", "delete", "approve", "export"], "Choose a permission."),
   until: z
     .string()
     .trim()
     .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Enter a valid date."),
-}).refine((g) => offersAction(g.module, g.action), "Attendance has no Export and Itinerary no Approve. Choose another permission.");
+}).refine((g) => offersAction(g.module, g.action), "Attendance has no Export, Itinerary no Approve, and Admins, Employer and Roles only View. Choose another permission.");
 
 export async function addGrant(userId: string, _prev: FormResult, formData: FormData): Promise<FormResult> {
   let caller;
@@ -393,6 +433,7 @@ export async function addGrant(userId: string, _prev: FormResult, formData: Form
   } catch {
     return { error: "Only the Super Admin can change access.", at: Date.now() };
   }
+  if (!isId(userId)) return { error: "Refresh the page and try again.", at: Date.now() };
   if (userId === caller.userId) return { error: "You can't change your own access.", at: Date.now() };
 
   const typed = typedValues(formData, ["module", "action", "until"]);
@@ -426,6 +467,7 @@ export async function removeGrant(userId: string, grantId: string): Promise<Form
   } catch {
     return { error: "Only the Super Admin can change access." };
   }
+  if (!isId(userId) || !isId(grantId)) return { error: "Refresh the page and try again." };
 
   // Archived, not deleted, so the record of who had what stays (adr/0003).
   const { error } = await caller.supabase
@@ -439,8 +481,9 @@ export async function removeGrant(userId: string, grantId: string): Promise<Form
   return { ok: "Permission removed." };
 }
 
-// ACC-3: the Super Admin links any account to its employee record, their own
-// included, or marks it as not on the employee list (an empty choice).
+// ACC-3: the Super Admin links any other account to its employee record, or
+// marks it as not on the employee list (an empty choice). The database refuses
+// their own account.
 export async function linkEmployee(userId: string, _prev: FormResult, formData: FormData): Promise<FormResult> {
   let caller;
   try {
@@ -448,6 +491,7 @@ export async function linkEmployee(userId: string, _prev: FormResult, formData: 
   } catch {
     return { error: "Only the Super Admin can change an account's employee record.", at: Date.now() };
   }
+  if (!isId(userId)) return { error: "Refresh the page and try again.", at: Date.now() };
   const chosen = formData.get("employeeId");
   const employeeId = typeof chosen === "string" && chosen ? chosen : null;
   if (employeeId && !isId(employeeId)) return { error: "Choose an employee record.", at: Date.now() };
@@ -455,9 +499,9 @@ export async function linkEmployee(userId: string, _prev: FormResult, formData: 
   const { error } = await caller.supabase.from("admin_accounts").update({ employee_id: employeeId }).eq("user_id", userId);
   if (error) {
     return {
-      error: error.message.includes("employee_id")
-        ? "That employee already has an account, maybe an archived one. Choose another record."
-        : "Couldn't save the employee record. Try again.",
+      error: explainDbError(error, "change the employee record", {
+        employee_id: "That employee already has an account, maybe an archived one. Choose another record.",
+      }),
       at: Date.now(),
     };
   }

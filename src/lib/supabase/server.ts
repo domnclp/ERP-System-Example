@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
-import { requireSupabaseEnv } from "./env";
+import { isLocalSupabaseUrl, requireSupabaseEnv } from "./env";
 
 // For Server Components, Server Actions and Route Handlers.
 // Queries run as the signed-in user (from their session cookie), so RLS applies.
@@ -14,6 +14,7 @@ export async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient<Database>(url, publishableKey, {
+    cookieOptions: { secure: !isLocalSupabaseUrl(url) },
     cookies: {
       getAll() {
         return cookieStore.getAll();

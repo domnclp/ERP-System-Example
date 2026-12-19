@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NavArrowRight, WarningCircle } from "iconoir-react";
+import { ChevronRight, Error as ErrorIcon } from "@material-symbols-svg/react/w300";
 import { nameLink } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
 import { formatDayMonth, formatMonthYear, todayInManila } from "@/lib/dates";
@@ -24,14 +24,14 @@ export async function DueWarning() {
       role="status"
       className={`flex flex-wrap max-lg:order-last max-lg:basis-full items-center gap-x-2 gap-y-1 rounded-md border px-4 py-2.5 text-sm ${urgent.late ? "border-danger bg-danger-bg text-danger" : "border-notice-line bg-notice-bg text-notice-ink"}`}
     >
-      <WarningCircle width={16} height={16} aria-hidden="true" className="shrink-0" />
+      <ErrorIcon width={16} height={16} aria-hidden="true" className="shrink-0" />
       <span>
         {formatMonthYear(urgent.month)}: {list} {urgent.late ? `${many ? "are" : "is"} late. ${many ? "The first was" : "It was"} due` : `${many ? "are" : "is"} due`}{" "}
         {formatDayMonth(urgent.due)}.
       </span>
       <Link href={`/payroll/reports?month=${urgent.month.slice(0, 7)}`} className={`inline-flex items-center gap-1 ${nameLink}`}>
         Reports & Exports
-        <NavArrowRight width={14} height={14} aria-hidden="true" />
+        <ChevronRight width={14} height={14} aria-hidden="true" />
       </Link>
     </p>
   );

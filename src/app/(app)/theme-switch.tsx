@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { HalfMoon, SunLight } from "iconoir-react";
+import { DarkMode, LightMode } from "@material-symbols-svg/react/w300";
 import { THEME_COLOR, THEME_COOKIE, type Theme } from "@/lib/theme";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { saveTheme } from "./preferences-actions";
 
 const OPTIONS = [
-  { value: "light", label: "Light", Icon: SunLight },
-  { value: "dark", label: "Dark", Icon: HalfMoon },
+  { value: "light", label: "Light", Icon: LightMode },
+  { value: "dark", label: "Dark", Icon: DarkMode },
 ] as const;
 
 // Shows the theme at once: the cookie that the <head> script reads (it also
@@ -62,9 +63,9 @@ export function ThemeSwitch({ saved }: { saved: Theme }) {
         className="hidden size-8 place-items-center rounded-lg text-ink transition-colors hover:bg-active lg:grid lg:rail-open:hidden"
       >
         {dark ? (
-          <HalfMoon width={16} height={16} aria-hidden="true" />
+          <DarkMode width={16} height={16} aria-hidden="true" />
         ) : (
-          <SunLight width={16} height={16} aria-hidden="true" />
+          <LightMode width={16} height={16} aria-hidden="true" />
         )}
       </button>
       <div
@@ -91,7 +92,7 @@ export function ThemeSwitch({ saved }: { saved: Theme }) {
           choose(OPTIONS[i].value);
           (e.currentTarget.children[i] as HTMLElement).focus();
         }}
-        className="grid grid-cols-2 gap-0.5 lg:hidden lg:rail-open:grid"
+        className="relative isolate grid grid-cols-2 gap-0.5 lg:hidden lg:rail-open:grid"
       >
         {OPTIONS.map(({ value, label, Icon }) => (
           <button
@@ -106,15 +107,14 @@ export function ThemeSwitch({ saved }: { saved: Theme }) {
             }
             onClick={() => choose(value)}
             className={`inline-flex h-8 items-center justify-center gap-1.5 rounded text-[0.6875rem] font-medium transition-colors ${
-              theme === value
-                ? "bg-surface text-ink shadow-sm"
-                : "text-slate hover:text-ink"
+              theme === value ? "text-ink" : "text-slate hover:text-ink"
             }`}
           >
             <Icon width={14} height={14} aria-hidden="true" />
             {label}
           </button>
         ))}
+        <SlidingHighlight className="rounded bg-surface shadow-sm" />
       </div>
     </>
   );

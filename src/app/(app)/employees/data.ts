@@ -3,7 +3,7 @@ import type Decimal from "decimal.js";
 import { addDays } from "@/lib/cutoffs";
 import { maternityPay } from "@/lib/maternity-pay";
 import { confidentialLeave, paternityLeave, soloParentLeave, soloParentWarning, statutoryKinds } from "@/lib/personal-details";
-import type { RateRow } from "@/lib/rates";
+import type { PayBasisRow, RateRow } from "@/lib/rates";
 import { selectAll } from "@/lib/select-all";
 import { readData } from "@/lib/supabase/read-data";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +32,21 @@ export async function loadRates() {
     byEmployee.set(r.employee_id, list);
   }
   return byEmployee;
+}
+
+// An employee's pay basis switches, oldest first, and the cutoffs that decide
+// where a new one may start and which are settled (PAY-28). RLS returns no
+// switches to admins without Payroll View.
+export async function loadPayBasis(employeeId: string) {
+  const supabase = await createClient();
+  const [rows, cutoffs] = await Promise.all([
+    supabase.from("employee_pay_basis").select("id, basis, start_date").eq("employee_id", employeeId).is("archived_at", null).order("start_date"),
+    supabase.from("cutoffs").select("period_start, period_end, status").is("archived_at", null),
+  ]);
+  return {
+    rows: (readData(rows) ?? []).map((r): PayBasisRow & { id: string } => ({ id: r.id, basis: r.basis, startDate: r.start_date })),
+    cutoffs: (readData(cutoffs) ?? []).map((c) => ({ periodStart: c.period_start, periodEnd: c.period_end, status: c.status })),
+  };
 }
 
 export async function loadDepartments() {
@@ -177,9 +192,27 @@ export async function loadGovernmentLoans(employeeId: string) {
   const supabase = await createClient();
   const result = await supabase
     .from("government_loans")
-    .select("id, kind, monthly_amount, first_month, last_month, archived_at")
+    .select("id, kind, monthly_amount, first_month, last_month, application_no, archived_at")
     .eq("employee_id", employeeId)
     .order("first_month", { ascending: false })
     .order("id");
   return readData(result) ?? [];
+}
+
+// An employee's certificate of employment prints, newest first, with who printed
+// and released each one by name (REC-8). Employees View reads them.
+export async function loadCertificatePrints(employeeId: string) {
+  const supabase = await createClient();
+  const prints = readData(
+    await supabase
+      .from("certificate_prints")
+      .select("id, print_year, sequence, with_pay, printed_by, printed_at, released_by, released_at")
+      .eq("employee_id", employeeId)
+      .order("printed_at", { ascending: false })
+      .order("sequence", { ascending: false }),
+  ) ?? [];
+  const people = [...new Set(prints.flatMap((p) => [p.printed_by, p.released_by]).filter((x): x is string => x !== null))];
+  const { data: names } = people.length ? await supabase.rpc("admin_names", { p_ids: people }) : { data: [] };
+  const name = (id: string | null) => (names ?? []).find((n) => n.user_id === id)?.display_name ?? "An admin";
+  return prints.map((p) => ({ ...p, printedByName: name(p.printed_by), releasedByName: p.released_by ? name(p.released_by) : null }));
 }

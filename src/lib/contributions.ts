@@ -47,7 +47,7 @@ export function fullMonthShare(table: ContributionTable) {
  * percent of the pay, or the bracket that sets a fixed share. Null when no row
  * covers it.
  */
-export function contributionBasis(table: ContributionTable, monthPay: Decimal.Value, money: (v: Decimal) => string, what = "month pay") {
+export function contributionBasis(table: ContributionTable, monthPay: Decimal.Value, money: (v: Decimal) => string, what = "base") {
   const pay = peso(monthPay);
   const row = table.rows.find((r) => pay.gte(r.from) && (r.to === null || pay.lte(r.to)));
   if (!row) return null;
@@ -57,6 +57,9 @@ export function contributionBasis(table: ContributionTable, monthPay: Decimal.Va
 }
 
 export type Remittance = { employee: Money; coveredByEmployer: Money; employer: Money; ec: Money; total: Money };
+
+/** Whether an employee's month belongs on the remittance lists: contractual and project-based pay has no contributions, so only a loan puts them there (PAY-4). */
+export const remitsFor = (payslips: { notCovered: boolean; governmentLoans: unknown[] }[]) => payslips.some((p) => !p.notCovered || p.governmentLoans.length > 0);
 
 /**
  * What each agency bills for saved payslips (PAY-21): the employee share,
@@ -85,6 +88,8 @@ export type LoanRemittance = { kind: GovernmentLoanKind; taken: Money; notTaken:
  * One employee's government loan payments in a month's saved payslips (PAY-4,
  * PAY-21), by kind in the kinds' order: what the payslips took, which is
  * remitted, and what they couldn't, to check against the agency's next billing.
+ * At final pay an SSS loan's not taken is the leaver's unpaid balance, which the
+ * employer reports to SSS (PAY-26, open question A6).
  */
 export function loanRemittanceFigures(payslips: { governmentLoans: { kind: GovernmentLoanKind; amount: Decimal.Value; notTaken: Decimal.Value }[] }[]): LoanRemittance[] {
   const lines = payslips.flatMap((p) => p.governmentLoans);
@@ -94,6 +99,25 @@ export function loanRemittanceFigures(payslips: { governmentLoans: { kind: Gover
       return of.length ? { kind, taken: sum(of.map((l) => peso(l.amount))), notTaken: sum(of.map((l) => peso(l.notTaken))) } : null;
     })
     .filter((l) => l !== null);
+}
+
+export type LoanPayment = LoanRemittance & { id: string };
+
+/**
+ * One employee's government loan payments in a month's saved payslips, one
+ * per loan, so two loans of one kind stay apart (PAY-4). Pag-IBIG's STLRF
+ * (PAY-21) lists each loan on its own row. In the kinds' order, then the
+ * order the loans first appear.
+ */
+export function loanPayments(payslips: { governmentLoans: { id: string; kind: GovernmentLoanKind; amount: Decimal.Value; notTaken: Decimal.Value }[] }[]): LoanPayment[] {
+  const lines = payslips.flatMap((p) => p.governmentLoans);
+  const kinds = Object.keys(GOVERNMENT_LOAN_KINDS) as GovernmentLoanKind[];
+  return [...new Set(lines.map((l) => l.id))]
+    .map((id) => {
+      const of = lines.filter((l) => l.id === id);
+      return { id, kind: of[0]!.kind, taken: sum(of.map((l) => peso(l.amount))), notTaken: sum(of.map((l) => peso(l.notTaken))) };
+    })
+    .sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
 }
 
 type MonthCutoff ={ id: string; period_start: string; period_end: string; status: string; pay_month: string; half: "first" | "month_end" };

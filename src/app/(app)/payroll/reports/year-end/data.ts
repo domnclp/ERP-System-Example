@@ -64,5 +64,5 @@ export async function loadYearEnd(year: number, today: string, canExport: boolea
       canExport,
     }),
   };
-  return { cards, thirteenth, certificates, annex };
+  return { cards, thirteenth, certificates, annex, decemberApproved: Boolean(decemberSecond?.approved) };
 }

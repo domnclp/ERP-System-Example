@@ -38,10 +38,10 @@ function LeaveFields({
   return (
     <form key={cancelled} action={action} onChange={(e) => setChanged(differsFromSaved(new FormData(e.currentTarget), initial))}>
       <fieldset disabled={!canEdit} className="contents">
-        <SettingsSection level={3} title="Days a year" sub="Each regular employee's annual leave and sick leave. They're two balances, and nobody can use more than they have.">
+        <SettingsSection level={3} title="Days a year" sub="Each regular employee's service incentive leave and sick leave. They're two balances, and nobody can use more than they have.">
           <div className="grid max-w-md gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor={`${id}-annual`} className={label}>Annual leave</label>
+              <label htmlFor={`${id}-annual`} className={label}>Service incentive leave</label>
               <input id={`${id}-annual`} name="annualDays" type="number" min={0} max={30} required defaultValue={v.annualDays} className={input} />
             </div>
             <div>

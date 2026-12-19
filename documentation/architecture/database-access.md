@@ -4,12 +4,26 @@ Who can read and write what, and the triggers that guard the rules. Part of [Arc
 
 ## Access
 
-- **`has_permission(module, action)`** is the heart of access. It's true only for a signed-in, non-archived admin whose session has passed the authenticator code (assurance level `aal2`) and who holds the permission through their **role** or an unexpired **grant**. The Super Admin role holds everything. Every RLS policy calls it, wrapped as `(select public.has_permission(...))`. Its answer doesn't depend on the row, so Postgres runs it once per query instead of once per row. Before this, a cutoff's 1,650 attendance rows meant 1,650 checks: 34 ms, down to 2.5 ms.
+- **`has_permission(module, action)`** is the heart of access. It's true only for a signed-in, non-archived admin whose session has passed the authenticator code (assurance level `aal2`) and who holds the permission through their **role** or an unexpired **grant**. The Super Admin role holds everything. Every RLS policy calls it, wrapped as `(select public.has_permission(...))`, and wraps `auth.uid()` the same way. Its answer doesn't depend on the row, so Postgres runs it once per query instead of once per row. Before this, a cutoff's 1,650 attendance rows meant 1,650 checks: 34 ms, down to 2.5 ms.
 - **`is_super_admin()`**, **`my_account()`** and **`my_permissions()`** let the app ask who the caller is and what they may do, so the screens can match what the database will allow.
-- **Own rows only:** `admin_preferences` (each admin's theme, DES-8) can be read, added and changed by that admin alone, whatever their role; it sits apart from `admin_accounts`, whose rows change only with the Users permissions. The sidebar loads it (`(app)/data.ts`) and `saveTheme` (`(app)/preferences-actions.ts`) upserts it; a `theme` cookie mirrors it so the `<head>` script in the root layout can set `<html data-theme>` before the page draws.
-- **`admin_names(ids)`** returns just the names (no email or role) of the admins asked for, archived ones included, to anyone with Payroll, Attendance, Inventory or Itinerary View. An admin without Users View can read only their own account, so the trail on the attendance sheet, the cutoff's run panel ("Approved by Ana Cruz") and Waiting counts (who counted) and the itinerary PDF (Prepared by) read names through it. `admin_names.test.sql` covers it.
+- **`sign_in_setup()`** (security definer, read-only) returns each account's sign-in setup: whether a password is set, the number of verified security keys (WebAuthn factors), whether a verified authenticator code (TOTP factor) exists, the last sign-in and whether sign-in is blocked (ACC-9). The Super Admin gets every account; any other admin past the second step gets only their own row; anyone else gets nothing. It reads Auth's own tables (`auth.users`, `auth.mfa_factors`) because Auth's admin API can't say whether a password is set, and it makes the Admins pages one call in place of two per admin. `loadSignInSetup` (`users/data.ts`) calls it, and `lib/sign-in-setup.ts` turns a row into the sign-in state and the setup line. Tested in `sign_in_setup.test.sql`.
+- **`clear_generated_password(user_id)`** (security definer, secret key only) removes the random password Supabase Auth gives an account made without one, so `sign_in_setup()` reads "No password" (ACC-2). It only touches an account that has never signed in. Add account (`createAccount`) and `scripts/bootstrap-super-admin.mjs` call it right after they create the account. Tested in `clear_generated_password.test.sql`.
+- **`clear_password_and_sessions(user_id)`** (security definer, secret key only) removes an account's password and ends its open sign-ins, which Auth's admin API can't do. The second-step reset (`resetTwoFactor`), restoring an account and `scripts/reset-authenticator.mjs` call it before they clear the second step, so only Google can set up the new one (ACC-9). Tested in `clear_password_and_sessions.test.sql`.
+- **`start_fresh_tap(challenge_id, purpose, secret, factor_id)`**, **`name_new_key(challenge_id, secret, factor_id, credential_id)`** and **`set_own_password(password, challenge_id, secret)`** (security definer, a full sign-in's own account only) are the browser's side of a fresh tap (ACC-2, [adr/0012](../adr/0012-fresh-tap-for-sign-in-setup.md)). The first ties one of Auth's key challenges to one change before the key answers; for an admin with no key yet it takes a challenge for their authenticator code (a fresh code). The second names the new key an answered tap may add. The third saves the admin's password as Auth hashes it (bcrypt, cost 10), refuses under 15 characters, and ends the admin's other sign-ins. `name_new_key` and `set_own_password` need the secret the browser chose. `lib/supabase/security-keys.ts` calls them. Rows live in `fresh_taps`, which no client role can read. Tested in `fresh_tap.test.sql`.
+- **The count of sign-in tries** (ACC-2, [ADR 0013](../adr/0013-passwords-and-codes-are-checked-through-the-server.md)): three functions, security definer, that only the secret key may call. `signInWithPassword` (`(auth)/sign-in-actions.ts`) and `checkCodeOnServer` (`(auth)/code-check.ts`, behind `checkCode` at sign-in and `checkFreshCode` on Your account) call them around Supabase Auth's own check. Tested in `sign_in_tries.test.sql`.
+  - **`password_try(email)`** counts one password try and returns the account and the minutes to wait (0 means go ahead). It returns no row when no account with a password has that email. It reads `auth.users`.
+  - **`code_try(user, challenge)`** counts one authenticator code try and returns the minutes to wait. At 0 it makes the challenge usable by setting its `created_at` to now (see `code_challenge_starts_expired` below). It refuses a challenge that isn't for that account's verified authenticator app.
+  - **`sign_in_try_right(user, step)`** clears the count after a right password or code.
+  - Both count through `sign_in_try(user, step)`, which nobody may call directly. It locks the account's row in `sign_in_tries`, so tries sent at the same moment are counted one by one. A try counts as wrong from the start and is cleared when it turns out right, so tries sent together can't all be checked before the count moves.
+  - `authPassword` in `lib/auth-password.ts` mixes a password with `PASSWORD_SECRET` (HMAC-SHA256, 64 hex characters). `signInWithPassword` sends only that to Auth, and `savePassword` (`account/actions.ts`) hands only that to `set_own_password`, with the admin's fresh tap. `scripts/auth-password.mjs` does the same for `dev-accounts.mjs`, `check-data-api.mjs` and `e2e-access.mjs`.
+- **Admins, Employer and Roles** (the `users` module) offers View only (ACC-5). Users View reads `admin_accounts`, `roles`, `role_permissions` and `permission_grants`; only the Super Admin (`is_super_admin()`) adds or changes them. A check on `role_permissions` and `permission_grants` refuses every other `users` action. Tested in `admins_employer_roles.test.sql`.
+- **Own rows only:** `admin_preferences` (each admin's theme, DES-8) can be read, added and changed by that admin alone, whatever their role; it sits apart from `admin_accounts`, whose rows only the Super Admin changes. The sidebar loads it (`(app)/data.ts`) and `saveTheme` (`(app)/preferences-actions.ts`) upserts it; a `theme` cookie mirrors it so the `<head>` script in the root layout can set `<html data-theme>` before the page draws.
+- **`admin_names(ids)`** returns just the names (no email or role) of the admins asked for, archived ones included, to anyone with Payroll, Attendance, Inventory, Itinerary or Employees View. An admin without Users View can read only their own account, so the trail on the attendance sheet, the cutoff's run panel ("Approved by Ana Cruz") and Waiting counts (who counted), the itinerary PDF (Prepared by) and the certificate of employment prints (printed and released by) read names through it. `admin_names.test.sql` covers it.
 - **`payslip_signatories()`** returns the names of the two admins picked on the Employer page, labelled `prepared_by` and `approved_by`, to anyone with Payroll View, for the payslip's signature lines; an archived signatory drops out, and reading `admin_accounts` itself still needs Users View (PAY-25).
-- **`employer`** is one row (PAY-25): the Employer's tax details, its SSS, PhilHealth and Pag-IBIG employer numbers (digits and dashes, for the remittance PDFs) and the two payslip signatories, and the BIR 2316 signer's printed name and title (`certificate_signer_name`, `certificate_signer_title`, up to 100 characters each; tested in `certificate_signer.test.sql`). It's read with Payroll View and changed only by the Super Admin (`is_super_admin()`); insert and delete are revoked.
+- **`employer_letterhead()`** returns the business name (the registered name if there's none), address, phone numbers, email and the live Approved by signatory's display name to anyone with Employees View, for the certificate of employment, without Payroll View (PAY-25). It returns no row without Employees View. Tested in `employer_letterhead.test.sql`.
+- **`itinerary_employer()`** returns the business name (the registered name if there's none) and the TIN to anyone with both Itinerary View and Itinerary Export, for the itinerary PDF, without Payroll View or Users View (ITIN-10). It returns no row without both, and `loadItineraryEmployer` (`itinerary/pdf-data.ts`) then refuses the download. Tested in `itinerary.test.sql`.
+- **`employer`** is one row (PAY-25): the Employer's tax details, its SSS, PhilHealth and Pag-IBIG employer numbers (digits and dashes, for the remittance PDFs) and the two payslip signatories, and the BIR 2316 signer's printed name and title (`certificate_signer_name`, `certificate_signer_title`, up to 100 characters each; tested in `certificate_signer.test.sql`). It also holds `phone_numbers` (up to 100 characters) and `email` (checked for a name, an @ and a domain), for the certificate of employment's letterhead. It's read with Payroll View or Users View and changed only by the Super Admin (`is_super_admin()`); insert and delete are revoked.
+- **`certificate_prints`** (REC-8) is read, inserted and released with Employees View. An insert with pay also needs Payroll View. Column grants allow inserting `employee_id` and `with_pay` only, and updating `released_at` only; the triggers below set the number and the release. Delete is revoked. Tested in `certificate_prints.test.sql`.
 - **`leave_balances_for_year(year)`** and **`leave_balances(employee, year)`** give each employee's annual and sick leave for a year: the allowance, where it comes from (set, hire month or yearly) and the days used (PAY-9). The allowance rule lives only here; the screens, the December and final pay payouts and the checks below read it. `annualLeaveLeft` in `lib/cutoff-payroll.ts` keeps the annual balances and counts days cashed out at an earlier final pay that year (the saved `unusedLeaveDays` of a final payslip) as used.
 - **`current_cutoff_calendar()`** returns the schedule of the cutoff that covers today in Manila (its period, the rest days, and the holidays inside it with their kind), and no other cutoff, to any signed-in admin past the authenticator code, Payroll or not. It fed the Dashboard's day strip, removed 2026-12-12; nothing calls it now (DES-10). Nothing else leaves: no cutoff id, status, pay day or attendance, and the cutoffs, holidays and payroll settings tables keep their Payroll View or Attendance View policies.
 - **Employees, departments and job designations** can be read with Employees View, Payroll View or Attendance View, since every payroll screen, export and report joins each payslip to its employee and department, and the Attendance pages list every employee.
@@ -46,7 +60,7 @@ Who can read and write what, and the triggers that guard the rules. Part of [Arc
   - `inventory_stock_card(item)` (Inventory View) and `inventory_employees()` (Inventory Create or Edit) are security definer, so the stock card shows recorder and employee names, the job order number and a movement's reason (a return shows its receipt's supplier, proof and receiver, or its release's employee and job order number), a cancelled movement's reason, canceller and time, whether a count locks the movement and whether a return that isn't cancelled is linked to it, and the receipt and release forms list employees without Users View or Employees View.
   - `inventory_report_lines(from, to, job order)` (security definer, Inventory View) gives every item's movement lines with the same names, text and signed quantities as the stock card, plus the item's name, size and unit, a cancelled movement's reason, canceller and time, and whether a count locks the movement (the stock card's rule), narrowed by a date range and a job order number (trimmed, any case; a return carries its receipt's supplier and proof or its release's job order and employee). Movements reads it by month, or one supplier's lines over all months filtered on the supplier name, and Receipts reads its receipt lines the same way (INV-5, INV-15). Tested in `inventory_reports.test.sql`, the cancel columns and lock in `inventory_cancel.test.sql`.
   - The private `inventory` bucket takes JPG, PNG, WebP or PDF up to 6 MB. Uploading needs Inventory Create or Edit, into `movements/<own user id>/`. Reading needs Inventory View and a movement that links the file, or a change log entry that kept it as a replaced photo. `/inventory/files/[...path]` downloads through Storage RLS, like Maintenance's file route. Tested in `inventory_receipts.test.sql`.
-- **Nothing is open without signing in.** The `anon` role and `PUBLIC` hold no grant on any table, sequence or function, and signed-in users hold no truncate, references or trigger grant. The default privileges are set the same way for tables and sequences. A new function is still callable through `PUBLIC`, so its migration ends with `revoke execute on function ... from public, anon`. A security definer helper that only triggers call (`rate_on`, `minimum_wage_on`, `contribution_version_user`, `withholding_version_user`) is revoked from signed-in users too. So is every trigger function: Postgres doesn't check execute when a trigger fires, so a new trigger function's migration revokes it from `public, authenticated`.
+- **Nothing is open without signing in.** The `anon` role and `PUBLIC` hold no grant on any table, sequence or function, and signed-in users hold no truncate, references or trigger grant. The default privileges are set the same way for tables and sequences. A new function is still callable through `PUBLIC`, so its migration ends with `revoke execute on function ... from public, anon`. A security definer helper that only triggers call (`rate_on`, `minimum_wage_on`, `minimum_wage_user`, `contribution_version_user`, `withholding_version_user`) is revoked from signed-in users too. So is every trigger function: Postgres doesn't check execute when a trigger fires, so a new trigger function's migration revokes it from `public, authenticated`.
 - **`security_baseline.test.sql`** checks across the whole catalog that:
   - every table has RLS on, and every view is `security_invoker`;
   - `anon` and `PUBLIC` hold no table grant and no function execute; signed-in users hold no truncate, references or trigger grant;
@@ -55,18 +69,23 @@ Who can read and write what, and the triggers that guard the rules. Part of [Arc
   - the security definer functions a signed-in user can call match a list, each read once for its own access check (security week ticket 02). A new one fails the test until it is read and added;
   - no signed-in user can call a trigger function, and a trigger still fires for them;
   - every storage bucket is private, with a size limit and a file type list.
-- **`npm run check:data-api`** calls every table, view and RPC on local Supabase from outside: with no session, as `admin-test` without its authenticator code, and as `no-access-test` (a role with no permissions) with it. It fails on any row that isn't the caller's own account.
+- **`npm run check:data-api`** calls every table, view and RPC on local Supabase from outside: with no session, as `admin-test` without its authenticator code, and as `no-access-test` (a role with no permissions) with it. It fails on any row that isn't the caller's own account. Both signed-in callers also ask Auth to change their own email, and it fails unless Auth refuses (`account_email_fixed`).
+- **Government ID numbers, home address and birthday** are in `employee_private`, one row per employee (REC-3). Employees View or Payroll View reads it, Employees Create or Edit adds, Employees Edit changes, delete is revoked. Attendance View reads `employees` without them. Pages embed `...employee_private(...)` in an `employees` select, which gives nulls to anyone without the permission. Tested in `employee_private.test.sql`.
+- **The audit log** (`audit_log`, REC-4) is read with Audit View (`has_permission('audit', 'view')`; the Super Admin has it), and no client role, the secret key included, has an insert, update or delete grant. `audit_log_locked` also refuses update, delete and truncate, for the owner too. Only `audit_row` (the trigger function), `audit_sign_in_setup` (the trigger function on Auth's tables) and `audit_two_factor_reset` (security definer, Super Admin only, called by `resetTwoFactor`) write it. Tested in `audit_log.test.sql` and `audit_sign_in_setup.test.sql`.
 - **Delete is revoked** from signed-in users on every table.
   - Archiving is an update that sets `archived_at`.
   - REC-1 settles which unused records may be deleted.
   - Built so far: departments, roles and accounts.
   - A department is deleted with Employees Delete. The employees foreign keys refuse a used one; its job designations cascade.
   - The Super Admin deletes any role but their own (a delete policy). An account holding it refuses through its foreign key, and its permissions cascade.
-  - An unused archived account is deleted through Supabase Auth, which deletes the auth user; the account, its extra permissions and its theme cascade, and `delete_archived_account_only` refuses an active one.
+  - An unused archived account is deleted through Supabase Auth (`deleteAccount` first sets `delete_requested_by`, so the audit log names who asked), which deletes the auth user; the account, its extra permissions and its theme cascade, and `delete_archived_account_only` refuses an active one.
   - An archived account something still refers to (`archived_accounts_in_use()`, Super Admin only, read from every foreign key to the user or account) keeps its rows. Auth soft-deletes the sign-in, which frees the email, and the account gets `deleted_at`, a placeholder email and no role or employee record. `guard_deleted_account` allows this only to the Super Admin, only on an archived account that isn't an Employer signatory, and refuses any later change. `admin_names` still returns the name.
-  - `delete_employee(id)` (security definer, Employees Delete) deletes an archived employee with their rates, leave entitlements, previous-employer pay, personal details and deliveries. Any other foreign key (attendance, payslips, an account and the rest) refuses a used one with 23503, and nothing is deleted. Called by `deleteEmployee` (`employees/actions.ts`).
+  - `delete_employee(id)` (security definer, Employees Delete) deletes an archived employee with their rates, pay basis switches, leave entitlements, previous-employer pay, personal details, government IDs and address, and deliveries. Any other foreign key (attendance, payslips, an account and the rest) refuses a used one with 23503, and nothing is deleted. Called by `deleteEmployee` (`employees/actions.ts`).
   - `deletes.test.sql` covers all four.
-- **The secret key** bypasses RLS. It's used only in `src/lib/supabase/admin.ts`, for the Super Admin's account work that Supabase Auth requires it for (creating accounts, blocking sign-in on archive, resetting an authenticator), and only after `requireSuperAdmin()` has checked the caller through RLS. The one other use is the face terminal's push (`src/app/iclock/[...path]/route.ts`), which has no sign-in: it answers only serial numbers in `TERMINAL_SERIALS` and can only run `record_terminal_punches`.
+- **The secret key** bypasses RLS. It's used only in `src/lib/supabase/admin.ts`, for the Super Admin's account work that Supabase Auth requires it for (creating accounts, blocking sign-in on archive, the second-step reset), and only after `requireSuperAdmin()` has checked the caller through RLS. Two other uses:
+  - The face terminal's push (`src/app/iclock/[...path]/route.ts`), which has no sign-in: it answers only serial numbers in `TERMINAL_SERIALS` and can only run `record_terminal_punches`.
+  - Approving payroll (`approveCutoff` in `payroll/run-actions.ts`, security week ticket 09). The admin's own session must pass `has_permission('payroll', 'approve')`, authenticator step included. Then the server calls `approve_cutoff` with the payslips it worked out and the admin's ID. Only `service_role` may execute it. It sets that admin as the transaction's `sub` (role `service_role`, `aal2`) until it returns, checks Payroll Approve again, and so `saved_by`, `cutoff_events` and the audit log name them. Signed-in users hold no insert or update grant on `payslips`, so a browser can't save or set aside amounts. Tested in `payroll_guards.test.sql`.
+  - Paying the 13th month (`payThirteenthMonth` in `payroll/yearly-actions.ts`, PAY-8) works the same way through `pay_thirteenth_month`. Signed-in users hold no insert grant on `thirteenth_month_payments`. Tested in `thirteenth_month_payment.test.sql`.
 
 ## Guard triggers
 
@@ -77,15 +96,21 @@ Find a trigger by its function name. This table lists them, and each has its own
 | Trigger function | Tables |
 |---|---|
 | `enforce_edit_or_archive` | most tables |
+| `account_email_fixed` | `auth.users` |
 | `protect_super_admin_role`, `keep_one_super_admin` | roles, admin accounts |
 | `rates_are_append_only` | employee rates; leave allowances |
 | `cutoff_dates_fixed_after_open` | cutoffs |
 | `cutoff_marks_from_dates`, `cutoff_halves_in_order` | cutoffs |
 | `employee_rate_rules` | employee rates |
 | `cutoff_review_minimum_wage` | cutoffs |
+| `minimum_wage_rules` | minimum wages |
+| `employee_regular_at_minimum`, `employee_leaves_regular_month_settled` | employees |
+| `pay_basis_rules`, `pay_basis_append_only` | employee pay basis |
+| `employee_fixed_pay_stays_regular` | employees |
 | `attendance_checked_mark`, `attendance_check_only_missing_time` | attendance |
 | `attendance_trail` | attendance |
 | `attendance_days_a_not_own`, `own_employee_id`, `is_admin_employee` | attendance |
+| `not_own_record`, `admin_accounts_employee_super_only` | pay tables, employees, admin accounts |
 | `attendance_day_request_guard`, `attendance_edit_or_decide` | attendance |
 | `payroll_settings_work_day` | payroll_settings |
 | `cutoff_requests_must_be_decided`, `attendance_lock_request_cutoff` | cutoffs, attendance |
@@ -116,6 +141,7 @@ Find a trigger by its function name. This table lists them, and each has its own
 | `inventory_date_keeps_balance`, `inventory_cancelled_stays` | inventory movements |
 | `inventory_closed_year` | inventory movements and lines |
 | `inventory_counted_year` | inventory movements and lines |
+| `certificate_print_number`, `certificate_print_release` | certificate prints |
 | `touch_updated_at` | most tables |
 
 ### `enforce_edit_or_archive`
@@ -123,6 +149,16 @@ Find a trigger by its function name. This table lists them, and each has its own
 **Tables:** most tables
 
 - Archiving needs the module's Delete permission; any other change needs Edit.
+- On cutoffs it skips an update that only moves the status (and its note): `cutoff_status_rules` checks the permission for each step.
+
+### `account_email_fixed`
+
+**Tables:** `auth.users` (Supabase Auth's own table)
+
+- An account's email never changes (ACC-2). Any signed-in browser can ask Auth for a new email with `auth.updateUser({ email })`, and Auth has no setting that turns that off. Auth then mails a link to the current address, and opening it changes the email; a Google account with the new address would sign in as that admin while the Admins page showed the old email.
+- The trigger refuses an update that changes `email` or sets a new `email_change` (the request, before any link is opened). It fires for every role, Auth's own and the secret key's admin API included, so no code path changes an email.
+- Creating an account, blocking sign-in, passwords and deleting still work. Auth's soft delete of a used account (REC-1) blanks the email while it sets `deleted_at`, and the trigger lets that through.
+- The function lives in `public`: Supabase keeps a trigger on an `auth` table only when its function is outside the `auth` schema. Tested in `account_email_fixed.test.sql`, and from outside by `check:data-api`.
 
 ### `protect_super_admin_role`, `keep_one_super_admin`
 
@@ -153,14 +189,49 @@ Find a trigger by its function name. This table lists them, and each has its own
 
 **Tables:** employee rates
 
-- An admin's new rate starts on an Open cutoff's first day or after the last cutoff, and no rate is below `minimum_wage_on(date)` (PAY-24).
+- An admin's new rate starts on an Open cutoff's first day or after the last cutoff, and no regular's rate is below `minimum_wage_on(date)` (PAY-24).
 - `checkRate` in `lib/rates.ts` runs the same first.
 
 ### `cutoff_review_minimum_wage`
 
 **Tables:** cutoffs
 
-- Open → In review is refused while anyone's rate on the period end is below the minimum.
+- Open → In review is refused while a regular's rate on the period end is below the minimum.
+
+### `minimum_wage_rules`
+
+**Tables:** minimum wages
+
+- A version in force on any day of a cutoff In review, Approved or Locked can't change or be archived (PAY-24). `minimum_wage_user` finds the first such cutoff.
+- A new, moved or restored version can't be in force on a cutoff In review, since approval works its payslips out again. It may start before an approved or locked cutoff: their payslips are saved, and a late wage order still raises the regulars on the next cutoff.
+- Tested in `payroll_guards.test.sql`.
+
+### `employee_regular_at_minimum`
+
+**Tables:** employees
+
+- Changing someone to Regular is refused while their rate today, or any later rate, is below the minimum in force when it applies. A minimum that starts during a rate is left to the payslip blocker and the review check.
+
+### `employee_leaves_regular_month_settled`
+
+**Tables:** employees
+
+- Changing a regular to another type is refused while the latest pay month with an approved or locked first cutoff took their SSS or Pag-IBIG (read from `payslips.lines`) and that month's month-end cutoff isn't approved or locked. Older months are ignored, so an archived month end can't hold anyone back. The month end works out nothing for a non-regular, so what the first took would never be settled.
+
+### `pay_basis_rules`, `pay_basis_append_only`
+
+**Tables:** employee pay basis
+
+- An admin's new switch starts on an Open cutoff's first day or after the last cutoff (PAY-28), and after every cutoff past Open. Scripts may load earlier history, as with rates.
+- A fixed switch needs a regular employee, from anyone.
+- A saved switch never changes, and a removed (archived) one stays removed.
+- Removing one is refused once a payslip in an approved or locked cutoff was paid with it: the cutoff starts on or after it and before the next switch. It's also refused while such a cutoff is In review ("Send Mar 16–31 back to Open before removing this switch.").
+
+### `employee_fixed_pay_stays_regular`
+
+**Tables:** employees
+
+- Changing a regular to another type is refused while they're on fixed pay on the first day of the earliest Open or In review cutoff, or on a switch after it. With no such cutoff, the day after the last cutoff counts. The message names them: "Switch Juan back to daily pay first."
 
 ### `attendance_checked_mark`, `attendance_check_only_missing_time`
 
@@ -189,11 +260,23 @@ Find a trigger by its function name. This table lists them, and each has its own
 - The same trigger refuses a decision (`day_decision`, `day_request_off`, `late_decision`, `undertime_decision`, `overtime_decision`) on the day of an employee linked to an active account whose role isn't Super Admin, unless the Super Admin decides it:
 - "Only the Super Admin decides the attendance of an employee who is also an admin."
 - The sheet reads `is_admin_employee(employee)` (security definer) to hide the decision controls from anyone else.
-- `admin_accounts_employee_super_only` refuses setting or changing `admin_accounts.employee_id` for anyone but the Super Admin, so nobody unlinks their account to enter their own days.
+- `admin_accounts_employee_super_only` refuses setting or changing `admin_accounts.employee_id` for anyone but the Super Admin, and for their own account (`not_own_record` below).
 - Trusted code (the terminal, seeds) has no signed-in admin and isn't blocked.
 - `fill_present_days` returns `added` and `skipped` (their own days left empty); `import_attendance_days` returns their own rows' line numbers in `own`.
-- The sheet reads `own_employee_id` to hide its entry and decision controls.
-- Bale isn't covered.
+- The sheet reads `own_employee_id` to hide its entry and decision controls, and its bale controls (`not_own_record` below).
+
+### `not_own_record`, `admin_accounts_employee_super_only`
+
+**Tables:** adjustments, cash advances, employee rates, employee pay basis, leave entitlements, previous employer pay, government loans, maternity leave periods, Confidential leave extensions, deliveries, employees, employee personal details, employee private, admin accounts
+
+- Nobody changes their own record or its pay, the Super Admin included (ACC-3, `own_record.test.sql`).
+- `not_own_record(column, module)` (security definer) runs as `<table>_a_not_own`, before each table's other guards, on insert and update. It refuses a row whose employee (old or new) is `own_employee_id()`, for any signed-in admin:
+- "You can't change your own pay or employee record. Ask another admin with Payroll access." The employee tables (`employees`, `employee_personal_details`, `employee_private`) say Employees access.
+- That covers the decision and pay functions too (`decide_cash_advance`, `add_maternity_pay`), since the signed-in admin's claims still apply.
+- `admin_accounts_employee_super_only` also refuses a change to the Super Admin's own `employee_id`: "You can't change your own account's employee record. Ask another Super Admin." The Recovery Super Admin links it at go-live.
+- Left out: `certificate_prints` and `report_downloads` (they log a download), payroll settings (everyone's pay at once, audited) and the legacy `overtime` table (admins only read it; reopening a cutoff archives everyone's rows).
+- Trusted code (seeds, the secret-key client, so `approve_cutoff` and `pay_thirteenth_month`) has no signed-in admin and isn't blocked.
+- The employee page and the Admins page read `own_employee_id` and the account to hide the controls and show the sentence. A new minimum wage skips the admin's own record when it raises regulars.
 
 ### `attendance_day_request_guard`, `attendance_edit_or_decide`
 
@@ -204,7 +287,7 @@ Find a trigger by its function name. This table lists them, and each has its own
 - Rejection keeps the requested status and times so undo can restore them.
 - Editing status or times clears the decision.
 - A note edit keeps it, including when an imported punch has seconds.
-- The decision records whether it was for work on a day off so an ordinary half-day approval cannot carry over after a calendar change.
+- The decision records whether it was for rest day or holiday work so an ordinary half-day approval cannot carry over after a calendar change.
 - Direct writes cannot set the decision or its trail.
 
 ### `payroll_settings_work_day`
@@ -219,7 +302,7 @@ Find a trigger by its function name. This table lists them, and each has its own
 **Tables:** cutoffs, attendance
 
 - Open → In review and In review → Approved require zero waiting requests.
-- `waiting_requests` counts them per employee for the gate, Attendance, and Payroll.
+- `waiting_requests` counts them per employee for the gate, Attendance, and Payroll. It leaves out the attendance and empty days of anyone on fixed pay on the period start, but still counts their undecided cash advances (PAY-28, `fixed_pay_waiting_requests.test.sql`). It reads fixed pay through `fixed_pay_on`, so an admin with Attendance View and no Payroll View gets the same count (`fixed_pay_on.test.sql`).
 - Its `attendance_short_minutes` helper uses the same half-day start and grace period as the app when counting late requests and validating late decisions.
 - Attendance writes lock the cutoff so a request cannot enter while it moves to review.
 - It also counts each empty working day before today, for an employee hired by then who is active (or separated, up to `separated_on`), as an absence waiting (ATT-6); `approve_empty_day` saves one as Absent and decides it in one step.
@@ -237,14 +320,14 @@ Find a trigger by its function name. This table lists them, and each has its own
 
 **Tables:** attendance
 
-- Annual leave or sick leave only on a working day (not a rest day, regular holiday or special non-working day), and never past that kind's balance for the year (PAY-9).
+- Service incentive leave or sick leave only on a working day (not a rest day, regular holiday or special non-working day), and never past that kind's balance for the year (PAY-9).
 
 ### `attendance_statutory_leave_qualifies`
 
 **Tables:** attendance
 
 - A statutory leave day only for someone who qualifies, within its cap (PAY-27): paternity leave for a married man, on a working day on or after a delivery that isn't archived, 7 days per delivery, first 4 deliveries; solo parent leave for a solo parent 6 months after the hire date, 7 days a calendar year; special leave for women (`special_leave_women`) for a woman 6 months after the hire date, refused 2 months or more after the first day of its unbroken run (rest days, holidays off work and other leave, maternity leave included, don't break it), with the working days left to its last day as its days left; the maternity leave allocation (`maternity_leave_allocation`) for anyone, of any sex or civil status, on a working day on or after a delivery that isn't archived and that their own maternity leave period doesn't cover, 7 days per delivery shared by every employee with the same delivery date; Confidential leave (stored as `vawc_leave`, never shown by that name) for a woman, 10 days a calendar year plus that year's `confidential_leave_extensions`.
-- Security definer, so a timekeeper's save is checked against personal details, deliveries and extensions they can't read.
+- Security definer, so an attendance clerk's save is checked against personal details, deliveries and extensions they can't read.
 - The rules live in `statutory_leave_check`, which the API can't call; `statutory_leave_open(employee, from, to)` gives the sheet each day's days left and the reason a kind is closed, for the kinds the employee can have only (as `statutoryKinds` in `lib/personal-details.ts`), with no personal details, to anyone with Payroll View or Attendance View.
 - `attendance_is_day_request(status)` lists the statuses that make a day request, for `decide_day_request` and `waiting_requests`.
 
@@ -256,7 +339,7 @@ Find a trigger by its function name. This table lists them, and each has its own
 - A period is for a woman, 120 days needs her marked a solo parent, and it may not overlap another live period or any cutoff past Open.
 - It never changes: only archiving, never restoring.
 - Its after-insert trigger archives the live entries on the working days in it (`pay_day_off_reason` is null) and inserts a `maternity_leave` day on each, whether or not a cutoff covers it yet; archiving the period archives those days.
-- `attendance_maternity_days` (security definer, so a timekeeper's save is checked against periods they can't read) refuses `maternity_leave` on a day no live period covers, and any other entry, change or archive on a day one does:
+- `attendance_maternity_days` (security definer, so an attendance clerk's save is checked against periods they can't read) refuses `maternity_leave` on a day no live period covers, and any other entry, change or archive on a day one does:
 - "Mar 5, 2031 is in a maternity leave period. A Payroll approver can change the period on the employee page."
 - The import skips those days because they hold a live entry.
 - Maternity leave isn't in `attendance_is_day_request`.
@@ -286,7 +369,7 @@ Find a trigger by its function name. This table lists them, and each has its own
 
 **Tables:** attendance
 
-- Only a regular holiday can be marked Holiday, a regular holiday can't be Absent or annual leave (PAY-17), and a special non-working day can't be newly marked Absent (ATT-6).
+- Only a regular holiday can be marked Holiday, a regular holiday can't be Absent or service incentive leave (PAY-17), and a special non-working day can't be newly marked Absent (ATT-6).
 
 ### `cutoff_pay_interval`
 
@@ -310,7 +393,7 @@ Find a trigger by its function name. This table lists them, and each has its own
 
 **Tables:** cutoffs
 
-- The run moves Open → In review → Approved → Locked, with the right permission for each step and a reason for going back.
+- The run moves Open → In review → Approved → Locked, with the right permission for each step and a reason for going back. Payroll Approve covers every step; Payroll Edit covers only Open and In review, both ways (PAY-19).
 - Open → In review is refused while the pay day isn't a working day ("Change the pay day first: Nov 30 is Bonifacio Day."), since a holiday or rest-day change saved later can land on it (PAY-18).
 - A second cutoff's Open → In review is also refused while its month's first cutoff is Open or In review ("Approve Oct 1–15 first. …"), because its contributions use that cutoff's pay (PAY-4).
 - A first cutoff can't go back from Approved or In review while its second cutoff is past Open ("Nov 16–30 is the second cutoff and is past Open … Send it back first.").
@@ -341,12 +424,13 @@ Find a trigger by its function name. This table lists them, and each has its own
 **Tables:** attendance, bale, overtime, adjustments
 
 - These can be added or changed only while their cutoff is Open.
+- One exception, at any cutoff status: an update to bale or an adjustment that changes only `signed_on`, from empty to a date (PAY-6, PAY-20). `cash_advance_lock_request_cutoff` lets it through too. Once set, it never changes, and a check (`*_signed_on_not_future`) refuses a date after today in Manila. The Payroll Edit update policies decide who. Tested in `consent_signed_on.test.sql`.
 
 ### `attendance_overtime_request_guard`
 
 **Tables:** attendance
 
-- `decide_day_overtime` checks Attendance Approve and caps approved minutes at `attendance_overtime_minutes`, the early and late minutes outside the schedule (PAY-11), a next-day time out read as 24 hours later, and on a field day the minutes past time in + 480, which matches `overtimeMinutes` in `lib/attendance-requests.ts`.
+- `decide_day_overtime` checks Attendance Approve and caps approved minutes at `attendance_overtime_minutes`, the early and late minutes outside the schedule (PAY-11), a next-day time out read as 24 hours later, and on a day on a flexible schedule (the `field_day` column marks one) the minutes past time in + 480, which matches `overtimeMinutes` in `lib/attendance-requests.ts`.
 - A reason is required.
 - Undertime on the day doesn't block it.
 - The old overtime table is read-only for admins and preserves payroll history.
@@ -357,7 +441,7 @@ Find a trigger by its function name. This table lists them, and each has its own
 
 **Tables:** payslips
 
-- Payslips are saved only when an in-review cutoff is approved, and are never edited.
+- Payslips are saved only when an in-review cutoff is approved, and are never edited. Only `approve_cutoff`, run by the server, saves them.
 - They're archived only while their cutoff is in review (approving again) or by `cutoff_status_rules` when an approved cutoff goes back.
 
 ### `employee_designation_active`
@@ -444,6 +528,60 @@ Find a trigger by its function name. This table lists them, and each has its own
 
 - A sent Year-end count fixes its stockroom's stock up to its December 31 until the list closes the year (INV-10). Before a movement's date or cancel changes, or a line is inserted, removed, or changes quantity or item, it reads the Year-end counts (security definer, past RLS). When the line's items, or the movement's lines' items, are in a stockroom with a Year-end count whose December 31 is on or after the movement's old or new date, it refuses: "The <stockroom> stockroom's Year-end count for <year> is sent, so its stock up to Dec 31 is fixed. Date this in <next year>."
 - Adjustments pass, so the count's own adjustments and approved differences land. Prices, proof and photos stay changeable until the list is saved. A new movement is checked when its lines are added. Tested in `inventory_year_end_count.test.sql`.
+
+### `certificate_print_number`, `certificate_print_release`
+
+**Tables:** certificate prints
+
+- A new print gets its Manila print year and the next number in that year, under an advisory lock (REC-8).
+- Release is the only change, once: a second release is refused ("This certificate is already marked as released."), and so is any other change. Released by and at are the caller and now.
+
+### `code_challenge_starts_expired`
+
+**Table:** `auth.mfa_challenges` (Supabase Auth's own), before insert
+
+- Sets `created_at` to the year 2000 on a challenge for a verified authenticator app, so the challenge is expired from the start (ACC-2, ADR 0013). Supabase Auth refuses an expired challenge before it looks at the code, so a code sent straight to Auth is never checked. Only `code_try` makes a challenge usable, after it counts the try.
+- A security key's challenge is left alone, and so is the challenge for the first code of an authenticator app being set up.
+- It does nothing until `code_try` has run once: `code_try` moves the sequence `code_checks_through_server` on every try, and the trigger reads whether it has moved. So the migration can reach the cloud before the app that checks codes on the server, and the app before it keeps working ([PRODUCTION.md](../PRODUCTION.md#roll-back)).
+
+### `audit_row`
+
+**Tables:** every table except `audit_log`, `itinerary_people`, `itinerary_stops` and `sign_in_tries` (the server's count of wrong tries, which no admin can change), as `<table>_audit`
+
+- Writes the audit log (REC-4). Inserts, updates and deletes are logged on the tables that hold people, access, the Employer, cutoffs and anything that changes pay; only deletes elsewhere.
+- An update keeps only the columns that changed, and adds nothing when none did. `id`, `created_at`, `updated_at`, `created_by` and `delete_requested_by` are left out.
+- Ids of people, departments, designations, roles and cutoffs are written as their names (`audit_label`), so the log reads the same after a rename or delete.
+- A new daily rate carries the rate before it as its old value.
+- The actor is `auth.uid()`, or on a delete with no signed-in user, the account's `delete_requested_by`. That covers Auth's delete of an account and its cascaded extra permissions and theme, which `audit_account_deleted` (before delete on `admin_accounts`) keeps for the rest of the transaction, with the account's name. `guard_delete_requested_by` lets only the Super Admin set it, to themselves.
+- `record_id` is the row's `id`, or its `user_id` or `employee_id` when it has none.
+- `source` is `app` (a signed-in admin), `server` (the secret key) or `database` (a migration, script or scheduled job).
+- A new table needs the trigger; `audit_log.test.sql` fails without its delete trigger.
+
+### `audit_sign_in_setup`
+
+**Tables:** `auth.mfa_factors` (`audit_second_step_added`, `audit_second_step_removed`) and `auth.users` (`audit_password`)
+
+- Writes the audit log when an admin's sign-in setup changes (REC-4, ACC-2). The browser makes these changes straight in Supabase Auth, so no Server Action sees them. The triggers sit on Auth's own tables, and the function lives in `public`, as Supabase asks for triggers on its schemas.
+- A security key (`webauthn`) or authenticator code (`totp`) is logged as added when its status becomes `verified`, and as removed when a verified one is deleted. The entry keeps its name. A half-finished one is never logged.
+- A password is logged as set (none before) or changed. Clearing one isn't logged, and the password's hash is never written.
+- Auth connects with no signed-in user, so the database can't see who asked. Auth makes these changes only for the admin's own sign-in or for the secret key, so the entry's actor is the account's own admin, with source `app`.
+- A removal is skipped when the account has no row in `auth.sessions`. A second-step reset and restoring an account end every sign-in first (`clear_password_and_sessions`), then remove the keys with the secret key, and the reset writes its own entry. Keep that order in `clearSecondStep`, or each key is logged as removed by its admin.
+- Only accounts in `admin_accounts` whose Auth row is still there, so deleting an account logs the delete alone.
+- An error here would stop Auth's own change, so the function reads and inserts only. Tested in `audit_sign_in_setup.test.sql`.
+
+### `require_fresh_tap`, `record_fresh_tap` and `record_fresh_code`
+
+**Tables:** `auth.mfa_factors` (`fresh_tap_to_add`, `fresh_tap_to_finish_adding`, `fresh_tap_to_remove`, `record_fresh_tap`), `auth.users` (`fresh_tap_for_password`) and `auth.mfa_challenges` (`record_fresh_code`)
+
+- Refuse a change to an admin's sign-in setup without a fresh tap (ACC-2, [adr/0012](../adr/0012-fresh-tap-for-sign-in-setup.md)): a second step becoming verified, a key's credential being saved or swapped, a verified second step being deleted, and a password being set. The browser makes these changes straight in Supabase Auth, and a stolen sign-in can too.
+- `record_fresh_tap` marks a fresh tap as tapped when Auth writes an answered `request` challenge to `mfa_factors.last_webauthn_challenge_data`. Auth does that only after the key's signature checks out, and deletes the challenge's own row. It swallows its own errors, because it runs at every sign-in with a key.
+- `record_fresh_code` does the same for an admin with no key yet, when Auth sets `mfa_challenges.verified_at` on a challenge for their verified authenticator code. Auth does that only after the code checks out. `start_fresh_tap` takes a code challenge only while the admin has no verified key.
+- Who is guarded: every database role except `postgres` and `supabase_admin`. Auth connects as `supabase_auth_admin` for an admin's sign-in and for the secret key alike, and the database can't tell them apart. Migrations and our own security definer functions run as `postgres`.
+- What passes without a tap: an account that is deleted or being deleted; an account with no row in `auth.sessions` (only the secret key can be asking, after `clear_password_and_sessions`), except for a password, which a thief's request could otherwise slip in during a reset; an account with no verified second step yet (first set-up). Clearing a password isn't guarded.
+- With a second step and an open sign-in: adding or removing needs a tapped, unused fresh tap at most five minutes old that names the factor, and for a new key its credential id; a password through Auth is always refused (`set_own_password` saves it); an authenticator code is never added.
+- The secret key's `deleteFactor` and password update are refused while the account has an open sign-in. Keep `clear_password_and_sessions` before the removal in `clearSecondStep`.
+- The setting `app.acting_as_auth = 'on'` puts the guard on trusted SQL too. It only adds the guard; the database tests use it to stand in for Auth.
+- Proven against local Auth 2.199 with a software key. In the cloud since 2026-12-19, not yet checked there ([FIRST-PAYROLL.md](../FIRST-PAYROLL.md#1-finish-the-sign-in-rollout) step 1).
 
 ### `touch_updated_at`
 

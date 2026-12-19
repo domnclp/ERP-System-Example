@@ -20,7 +20,7 @@ export function Status({
   children,
 }: {
   tone: StatusTone;
-  /** An outline Iconoir icon for a decision or lifecycle state; leave out for a micro-dot. */
+  /** A Material Symbols icon for a decision or lifecycle state; leave out for a micro-dot. */
   icon?: ComponentType<SVGProps<SVGSVGElement>>;
   className?: string;
   children: React.ReactNode;

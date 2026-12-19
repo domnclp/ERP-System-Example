@@ -2,7 +2,7 @@
 -- and the guard's rules.
 -- Run with:  npx supabase test db   (needs local data from `npm run db:reset`)
 begin;
-select plan(12);
+select plan(16);
 
 create function pg_temp.act_as(p_email text, p_aal text) returns void
 language plpgsql as $$
@@ -65,13 +65,30 @@ select lives_ok(
   $$ update public.government_loans set archived_at = null where employee_id = (select e from t) $$,
   'Payroll Edit can restore a government loan');
 select throws_ok($$ delete from public.government_loans $$, '42501', null, 'nobody can hard-delete a government loan');
+-- The application number (PAY-4): Pag-IBIG loans only, at most 20 characters.
+select lives_ok(
+  $$ insert into public.government_loans (employee_id, kind, monthly_amount, first_month, last_month, application_no)
+     values ((select e from t), 'pagibig_multi_purpose', 700, '2026-12-01', '2028-11-01', '12345678901234567890') $$,
+  'a Pag-IBIG loan takes an application number of 20 characters');
+select throws_ok(
+  $$ insert into public.government_loans (employee_id, kind, monthly_amount, first_month, last_month, application_no)
+     values ((select e from t), 'pagibig_calamity', 700, '2026-12-01', '2028-11-01', '123456789012345678901') $$,
+  '23514', null, 'an application number is at most 20 characters');
+select throws_ok(
+  $$ insert into public.government_loans (employee_id, kind, monthly_amount, first_month, last_month, application_no)
+     values ((select e from t), 'pagibig_calamity', 700, '2026-12-01', '2028-11-01', ' 1234 ') $$,
+  '23514', null, 'an application number is trimmed');
+select throws_ok(
+  $$ insert into public.government_loans (employee_id, kind, monthly_amount, first_month, last_month, application_no)
+     values ((select e from t), 'sss_salary', 700, '2026-12-01', '2028-11-01', '1234') $$,
+  '23514', null, 'an SSS loan has no application number');
 reset role;
 
 -- Payroll View only.
 select set_config('request.jwt.claims', '', true);
 delete from public.role_permissions where role_id = '00000000-0000-4000-a000-0000000000fa' and action = 'edit';
 select pg_temp.act_as('admin-test@example.test', 'aal2');
-select is((select count(*) from public.government_loans where employee_id = (select e from t)), 2::bigint, 'Payroll View reads government loans');
+select is((select count(*) from public.government_loans where employee_id = (select e from t)), 3::bigint, 'Payroll View reads government loans');
 select throws_ok(
   $$ insert into public.government_loans (employee_id, kind, monthly_amount, first_month, last_month)
      values ((select e from t), 'sss_calamity', 800, '2026-12-01', '2027-11-01') $$,

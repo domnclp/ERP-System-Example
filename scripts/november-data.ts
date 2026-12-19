@@ -52,10 +52,11 @@ test("November: Nov 1–15 locked, Nov 16–30 open", async () => {
   const staff = ok("read employees", await db.from("employees").select("id, employee_no").is("archived_at", null));
   for (const e of staff) {
     const n = Number(e.employee_no.replace(/\D/g, ""));
-    ok("add IDs", await db.from("employees").update({
+    ok("add IDs", await db.from("employee_private").upsert({
+      employee_id: e.id,
       sss_no: `34-${digits(n, 7)}-${digits(n, 1)}`, philhealth_no: `12-${digits(n, 9)}-${digits(n, 1)}`,
       pagibig_no: `1210-${digits(n, 4)}-${digits(n + 1, 4)}`, tin: `${digits(n, 3)}-${digits(n + 1, 3)}-${digits(n + 2, 3)}-000`,
-    }).eq("id", e.id));
+    }));
   }
 
   // Approve and lock Nov 1–15, as approveCutoff does.

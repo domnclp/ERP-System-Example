@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, Xmark } from "iconoir-react";
+import { Close, Menu } from "@material-symbols-svg/react/w300";
 
 export function MobileNav({
   brand,
@@ -63,7 +63,7 @@ export function MobileNav({
             aria-label="Close menu"
             className="ml-auto grid size-11 place-items-center rounded-md text-slate hover:bg-active hover:text-ink"
           >
-            <Xmark width={18} height={18} aria-hidden="true" />
+            <Close width={18} height={18} aria-hidden="true" />
           </button>
         </div>
         {children}

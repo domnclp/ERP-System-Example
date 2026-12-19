@@ -31,7 +31,7 @@ export default function HolidaysHelpPage() {
           <li>It&apos;s paid to everyone hired by then and still on the payroll.</li>
           <li>Once the cutoff is sent for review, every holiday in it counts, even one that hasn&apos;t passed yet.</li>
         </ul>
-        <p>A regular holiday is either worked (Present or Half day) or Holiday. It can&apos;t be Absent or annual leave.</p>
+        <p>A regular holiday is either worked (Present or Half day) or Holiday. It can&apos;t be Absent or service incentive leave.</p>
       </Section>
 
       <Section id="special" title={h("special")}>
@@ -58,7 +58,7 @@ export default function HolidaysHelpPage() {
           ])}
         />
         <p className="text-sm text-slate">
-          A worked regular holiday keeps its full holiday pay on a half day. Overtime and night differential on these days are paid at their own rates. A field day&apos;s hours count on the date they fall on: 10:00 PM Dec 24 to 6:00 AM Dec 25 gets the holiday&apos;s extra 100% for the 6 hours after midnight.
+          A worked regular holiday keeps its full holiday pay on a half day. Overtime and night differential on these days are paid at their own rates. On a flexible schedule, a day&apos;s hours count on the date they fall on: 10:00 PM Dec 24 to 6:00 AM Dec 25 gets the holiday&apos;s extra 100% for the 6 hours after midnight.
         </p>
       </Section>
 
@@ -76,7 +76,8 @@ export default function HolidaysHelpPage() {
       <Section id="add" title={h("add")}>
         <Where>Payroll › Menu › Holidays</Where>
         <Needs>Payroll Edit</Needs>
-        <p>The year&apos;s holidays are loaded from the yearly proclamation (2026: Proclamation No. 1006). Add the ones proclaimed later, such as Eid&apos;l Fitr and Eid&apos;l Adha.</p>
+        <p>The year&apos;s holidays are loaded from the yearly proclamation (2026: Proclamation No. 1006; 2027: Proclamation No. 1427). Add the ones proclaimed later, such as Eid&apos;l Fitr and Eid&apos;l Adha.</p>
+        <p>Local special days, such as a city&apos;s or a province&apos;s, aren&apos;t loaded. Add them the same way when they&apos;re proclaimed.</p>
         <Steps>
           <li>Choose <b>Add holiday</b>.</li>
           <li>Enter the <b>Date</b> and <b>Name</b>, and pick its <b>Kind</b>: regular holiday, special non-working day or special working day.</li>
@@ -122,7 +123,6 @@ export default function HolidaysHelpPage() {
         </SpecialCases>
         <StillDeciding>
           <li>Two holidays on one date (a double holiday) aren&apos;t built yet.</li>
-          <li>How late and undertime are priced on a premium day: the accountant is to confirm it.</li>
         </StillDeciding>
       </Section>
     </HelpArticle>

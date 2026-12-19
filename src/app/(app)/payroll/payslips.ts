@@ -15,7 +15,7 @@ import { selectAll } from "@/lib/select-all";
 import type { WithholdingRow, WithholdingTable } from "@/lib/withholding";
 import { loadRates } from "../employees/data";
 import { loadThirteenthMonth } from "./yearly-data";
-import { loadCutoffAttendance, loadHolidays, loadLookback, loadMaternityPeriods, loadMinimumWages, loadPayrollSettings } from "./data";
+import { loadCutoffAttendance, loadHolidays, loadLookback, loadMaternityPeriods, loadMinimumWages, loadPayBases, loadPayrollSettings } from "./data";
 
 export { loadPayrollSettings };
 
@@ -62,12 +62,17 @@ export type PayslipEmployee = PayrollEmployee & {
   employee_no: string;
   job_designation: string | null;
   departments: { name: string; colour: string } | null;
+  /** For the register's missing-ID flag (REC-6). */
+  sss_no: string | null;
+  philhealth_no: string | null;
+  pagibig_no: string | null;
+  tin: string | null;
 };
 
 export type PayslipRow = CutoffPayroll<PayslipEmployee>["rows"][number];
 
 const EMPLOYEE_FIELDS =
-  "id, employee_no, first_name, last_name, status, employment_type, hire_date, separated_on, separation_reason, ...job_designations(job_designation:name), department_id, archived_at, departments(name, colour)";
+  "id, employee_no, first_name, last_name, name_extension, status, employment_type, hire_date, separated_on, separation_reason, ...job_designations(job_designation:name), department_id, archived_at, departments(name, colour), ...employee_private(sss_no, philhealth_no, pagibig_no, tin)";
 
 // A cutoff's payroll: its payslips and their summary (lib/cutoff-payroll.ts).
 // Once approved, the payslips saved at approval; before that, worked out from
@@ -106,11 +111,12 @@ export async function loadCutoffPayroll(
   // also shows them reads each once. Holidays run one day past the end, to
   // price overtime past midnight on the last day (PAY-11).
   const monthEnd = addDays(`${addDays(cutoff.pay_month, 31).slice(0, 7)}-01`, -1);
-  const [settings, holidays, attendance, rates, contributions, withholdingTables, people, adjustments, minimumWages, previous, maternity, governmentLoans] = await Promise.all([
+  const [settings, holidays, attendance, rates, payBasis, contributions, withholdingTables, people, adjustments, minimumWages, previous, maternity, governmentLoans] = await Promise.all([
     loadPayrollSettings(),
     loadHolidays(cutoff.period_start, addDays(cutoff.period_end, 1)),
     loadCutoffAttendance({ id: cutoff.id, start: cutoff.period_start, end: cutoff.period_end, status: cutoff.status }),
     loadRates(),
+    loadPayBases(),
     monthContributions(cutoff),
     loadWithholdingTables(),
     employees,
@@ -157,7 +163,7 @@ export async function loadCutoffPayroll(
   if (records) {
     for (const e of leavers) if (finalCutoff(e, records.cutoffs, (records.paid.get(e.id) ?? []).map((f) => f.separatedOn))?.id === cutoff.id) finalPay.add(e.id);
   }
-  // December's second cutoff and a final pay pay out unused annual leave (PAY-9),
+  // December's second cutoff and a final pay pay out unused service incentive leave (PAY-9),
   // final pay from the year of the last day of work.
   const leaveYear = (e: PayrollEmployee) => (finalPay.has(e.id) ? Number(e.separated_on!.slice(0, 4)) : year);
   const paysLeave = staff.filter((e) => december || finalPay.has(e.id));
@@ -171,9 +177,18 @@ export async function loadCutoffPayroll(
   // started inside it: its regulars get a wage differential here (PAY-2).
   const p = readData(previous);
   const minimumInside = p && minimumWages.some((m) => m.effectiveDate > p.period_start && m.effectiveDate <= p.period_end);
-  const [previousHolidays, previousAttendance, previousLookback] = minimumInside
-    ? await Promise.all([loadHolidays(p.period_start, addDays(p.period_end, 1)), loadCutoffAttendance({ id: p.id, start: p.period_start, end: p.period_end, status: p.status }), loadLookback(p.period_start)])
-    : [null, null, null];
+  const [previousHolidays, previousAttendance, previousLookback, previousTypes, previousMaternity] = minimumInside
+    ? await Promise.all([
+        loadHolidays(p.period_start, addDays(p.period_end, 1)),
+        loadCutoffAttendance({ id: p.id, start: p.period_start, end: p.period_end, status: p.status }),
+        loadLookback(p.period_start),
+        selectAll((from, to) =>
+          supabase.from("payslips").select("employee_id, type:lines->>employmentType").eq("cutoff_id", p.id).is("archived_at", null).order("id").range(from, to),
+        ),
+        // Fixed pay's day count leaves its maternity leave out (PAY-28).
+        loadMaternityPeriods(p.period_start, p.period_end),
+      ])
+    : [null, null, null, null, null];
   return buildCutoffPayroll({
     period,
     holidaysBefore: holidaysPaidBefore(cutoff.status ?? "open", todayInManila()),
@@ -183,8 +198,9 @@ export async function loadCutoffPayroll(
     holidays,
     attendance,
     rates,
+    payBasis,
     minimumWages,
-    previous: p && previousHolidays && previousAttendance ? { period: { start: p.period_start, end: p.period_end }, holidays: previousHolidays, attendance: previousAttendance, lookback: previousLookback } : null,
+    previous: p && previousHolidays && previousAttendance ? { period: { start: p.period_start, end: p.period_end }, holidays: previousHolidays, attendance: previousAttendance, lookback: previousLookback, types: new Map(readData(previousTypes ?? { data: [] }).flatMap((r) => (r.type ? [[r.employee_id, r.type]] : []))), maternity: previousMaternity ?? undefined } : null,
     contributions,
     withholdingTables,
     yearEnd,
@@ -237,7 +253,7 @@ export const loadFinalPayRecords = cache(async () => {
   return { cutoffs: readData(cutoffs), paid };
 });
 
-// The annual leave left of each employee paying it out, in their leave year,
+// The service incentive leave left of each employee paying it out, in their leave year,
 // less days already cashed out that year: at an earlier final pay or on
 // December's second cutoff (PAY-9, decision 22).
 async function loadAnnualLeave(employees: PayrollEmployee[], leaveYear: (e: PayrollEmployee) => number) {
@@ -340,28 +356,28 @@ export const loadThirteenthMonthPayments = cache(async (year: number) => {
 });
 
 const REPORT_EMPLOYEE_FIELDS =
-  "id, employee_no, first_name, middle_name, last_name, status, separated_on, sss_no, philhealth_no, pagibig_no, tin, home_address, birth_date, hire_date, departments(name, colour)";
+  "id, employee_no, first_name, middle_name, last_name, name_extension, status, separated_on, ...employee_private(sss_no, philhealth_no, pagibig_no, tin, home_address, birth_date), hire_date, departments(name, colour)";
 
 // The saved payslips of every cutoff whose marked month falls between `from`
-// and `to`, for the reports (PAY-8, PAY-10, PAY-21). Each is read back with fromSaved, so
+// and `to`, for the reports (PAY-8, PAY-10, PAY-21), or one employee's for the
+// copy of their record (REC-9). Each is read back with fromSaved, so
 // only lib/payslip.ts knows the older stored versions.
-export const loadSavedPayslips = cache(async (from: string, to: string) => {
+export const loadSavedPayslips = cache(async (from: string, to: string, employeeId?: string) => {
   const supabase = await createClient();
-  const data = readData(await selectAll((start, end) =>
-    supabase
+  const data = readData(await selectAll((start, end) => {
+    const q = supabase
       .from("payslips")
-      .select(`lines, cutoffs!inner(id, pay_month, period_end), employees(${REPORT_EMPLOYEE_FIELDS})`)
+      .select(`lines, cutoffs!inner(id, pay_month, period_start, period_end), employees(${REPORT_EMPLOYEE_FIELDS})`)
       .is("archived_at", null)
       .is("cutoffs.archived_at", null)
       .in("cutoffs.status", ["approved", "locked"])
       .gte("cutoffs.pay_month", from)
-      .lte("cutoffs.pay_month", to)
-      .order("id")
-      .range(start, end),
-  ));
+      .lte("cutoffs.pay_month", to);
+    return (employeeId ? q.eq("employee_id", employeeId) : q).order("id").range(start, end);
+  }));
   return data
     .filter((r) => r.employees)
-    .map((r) => ({ cutoffId: r.cutoffs.id, payMonth: r.cutoffs.pay_month, periodEnd: r.cutoffs.period_end, employee: r.employees!, payslip: fromSaved(r.lines as unknown as SavedPayslip) }));
+    .map((r) => ({ cutoffId: r.cutoffs.id, payMonth: r.cutoffs.pay_month, periodStart: r.cutoffs.period_start, periodEnd: r.cutoffs.period_end, employee: r.employees!, payslip: fromSaved(r.lines as unknown as SavedPayslip) }));
 });
 
 // A month's contributions are split between its first and second cutoffs
@@ -399,7 +415,8 @@ async function monthContributions(
   ));
   const took = new Map<string, FirstTook>();
   for (const r of saved) {
-    took.set(r.employee_id, tookOf(fromSaved(r.lines as unknown as SavedPayslip)));
+    const lines = r.lines as unknown as SavedPayslip;
+    took.set(r.employee_id, tookOf(fromSaved(lines), (lines.v ?? 1) < 20));
   }
   return { half: "month_end", tables, on, first: { label: label(first), took } };
 }

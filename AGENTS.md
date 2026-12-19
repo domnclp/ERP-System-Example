@@ -12,6 +12,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 `CLAUDE.md` holds this project's rules: the docs map, coding rules, commands and hard rules. Read it before any work, whichever agent you are.
 
-- Code: follow ponytail (`/ponytail`). Make the smallest change that fully solves the task, and review changes with `/ponytail-review`, then the built-in `/code-review`.
+- Code: make the smallest change that fully solves the task, and review changes with the built-in `/code-review`.
 - Text (docs, UI copy, errors, comments, commit messages): write plainly, as `CLAUDE.md` describes.
 - The workflow and its skills are in `documentation/WORKFLOW.md`.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

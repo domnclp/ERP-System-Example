@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, MoreHoriz, NavArrowLeft, NavArrowRight, Percentage, Plus, Settings, StatsReport } from "iconoir-react";
+import { Add, BarChart, CalendarMonth, ChevronLeft, ChevronRight, MoreHoriz, Percent, Settings } from "@material-symbols-svg/react/w300";
 import { Dialog } from "@/components/dialog";
 import { ChoiceSelect } from "@/components/choice-select";
 import { Menu } from "@/components/menu";
@@ -66,11 +66,11 @@ export function CutoffSwitcher({
     return (
       <div className="inline-flex h-8 items-stretch rounded-md border border-copy-edge bg-surface max-md:h-11">
         <button type="button" disabled={at <= 0} onClick={() => go(options[at - 1])} className={`${step} rounded-l-md border-r border-copy-edge`} aria-label="Previous cutoff" aria-keyshortcuts="[" title="Previous cutoff ([)">
-          <NavArrowLeft width={16} height={16} aria-hidden="true" />
+          <ChevronLeft width={16} height={16} aria-hidden="true" />
         </button>
         <CutoffSelect current={current} options={options} joined go={go} />
         <button type="button" disabled={at < 0 || at >= options.length - 1} onClick={() => go(options[at + 1])} className={`${step} rounded-r-md border-l border-copy-edge`} aria-label="Next cutoff" aria-keyshortcuts="]" title="Next cutoff (])">
-          <NavArrowRight width={16} height={16} aria-hidden="true" />
+          <ChevronRight width={16} height={16} aria-hidden="true" />
         </button>
       </div>
     );
@@ -79,13 +79,13 @@ export function CutoffSwitcher({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" disabled={at <= 0} onClick={() => go(options[at - 1])} className={btnSecondary} aria-label="Previous cutoff" aria-keyshortcuts="[" title="Previous cutoff ([)">
-        <NavArrowLeft width={16} height={16} aria-hidden="true" />
+        <ChevronLeft width={16} height={16} aria-hidden="true" />
         <span className="max-sm:hidden">Previous</span>
       </button>
       <CutoffSelect current={current} options={options} joined={false} go={go} />
       <button type="button" disabled={at < 0 || at >= options.length - 1} onClick={() => go(options[at + 1])} className={btnSecondary} aria-label="Next cutoff" aria-keyshortcuts="]" title="Next cutoff (])">
         <span className="max-sm:hidden">Next</span>
-        <NavArrowRight width={16} height={16} aria-hidden="true" />
+        <ChevronRight width={16} height={16} aria-hidden="true" />
       </button>
     </div>
   );
@@ -273,7 +273,7 @@ export function CreateCutoffButton(props: {
   return (
     <>
       <button type="button" onClick={() => dialog.current?.showModal()} className={props.quiet ? btnOutline : btnPrimary}>
-        <Plus width={16} height={16} aria-hidden="true" />
+        <Add width={16} height={16} aria-hidden="true" />
         Create new cutoff
       </button>
       <Dialog ref={dialog} title="Create new cutoff" sub="Set the pay period and the pay day.">
@@ -306,16 +306,16 @@ export function PayrollMenu({ cutoffId }: { cutoffId?: string }) {
   return (
     <Menu label="Menu" icon={<MoreHoriz width={16} height={16} aria-hidden="true" />}>
       <Link href="/payroll/reports" className={menuItem}>
-        <StatsReport width={16} height={16} aria-hidden="true" className="text-slate" />
+        <BarChart width={16} height={16} aria-hidden="true" className="text-slate" />
         Reports & Exports
       </Link>
       <hr className="my-1 border-rule" />
       <Link href="/payroll/holidays" className={menuItem}>
-        <Calendar width={16} height={16} aria-hidden="true" className="text-slate" />
+        <CalendarMonth width={16} height={16} aria-hidden="true" className="text-slate" />
         Holidays
       </Link>
       <Link href="/payroll/deductions" className={menuItem}>
-        <Percentage width={16} height={16} aria-hidden="true" className="text-slate" />
+        <Percent width={16} height={16} aria-hidden="true" className="text-slate" />
         Deductions
       </Link>
       <Link href={cutoffId ? `/payroll/settings?cutoff=${cutoffId}` : "/payroll/settings"} className={menuItem}>

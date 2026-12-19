@@ -3,7 +3,7 @@
 import { type ComponentProps, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Download, Xmark } from "iconoir-react";
+import { Close, Description, Download } from "@material-symbols-svg/react/w300";
 import { DataTable, type Row } from "@/components/data-table";
 import { btnOutline, btnOutlineNavy } from "@/components/ui";
 import { formatPeso, peso } from "@/lib/money";
@@ -116,7 +116,7 @@ export function CertificateReview({ table, year, canExport }: { table: Table; ye
                 title="Close (Esc)"
                 className="-mt-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-md text-slate transition-colors hover:bg-copy-2 hover:text-ink"
               >
-                <Xmark width={18} height={18} aria-hidden="true" />
+                <Close width={18} height={18} aria-hidden="true" />
               </button>
             </div>
 
@@ -151,6 +151,7 @@ export function CertificateReview({ table, year, canExport }: { table: Table; ye
                 </a>
               ) : null}
               <Link href={String(r.href)} className={btnOutline}>
+                <Description width={16} height={16} aria-hidden="true" />
                 Last payslip
               </Link>
             </div>

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { DatabaseXmark, WarningCircle } from "iconoir-react";
+import { DatabaseOff, Error as ErrorIcon } from "@material-symbols-svg/react/w300";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { signInWithPassword } from "../sign-in-actions";
 
 // A network failure (status 0) means Supabase itself didn't answer.
 const isUnreachable = (error: { status?: number; name?: string }) =>
@@ -50,15 +51,15 @@ export function SignInForm({ devLogin }: { devLogin: boolean }) {
         Sign in to your account
       </h1>
       <p className="mt-2 text-sm text-ink">
-        Use the Google account the Super Admin added for you. You&apos;ll enter a code from your
-        authenticator app next.
+        Use the Google account the Super Admin added for you. Then you&apos;ll use your second
+        step, such as your security key.
       </p>
 
       {errorKey === "offline" ? <OfflineNotice /> : null}
 
       {error ? (
         <p role="alert" className="mt-6 flex items-start gap-2 rounded-md bg-danger-bg px-3 py-2.5 text-sm text-danger">
-          <WarningCircle width={16} height={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <ErrorIcon width={16} height={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           {error}
         </p>
       ) : null}
@@ -73,6 +74,10 @@ export function SignInForm({ devLogin }: { devLogin: boolean }) {
         {pending ? "Opening Google…" : "Sign in with Google"}
       </button>
 
+      {/* Full page load on purpose: a preserved two-factor screen could be stale. */}
+      {/* eslint-disable-next-line @next/next/no-location-assign-relative-destination */}
+      <PasswordSignIn onSignedIn={() => window.location.assign("/two-factor")} />
+
       {devLogin ? (
         // Full page load on purpose: a preserved two-factor screen could be stale.
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -82,13 +87,92 @@ export function SignInForm({ devLogin }: { devLogin: boolean }) {
   );
 }
 
+// An admin's own password, a second way in when Google can't be used (ACC-2).
+// Folded behind a text link so Google stays the first choice. The second step
+// always follows.
+function PasswordSignIn({ onSignedIn }: { onSignedIn: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError(null);
+    const result = await signInWithPassword(email, password).catch(() => ({ error: "Couldn't sign in. Try again in a moment." }));
+    if (result.error) {
+      setPending(false);
+      setError(result.error);
+      return;
+    }
+    onSignedIn();
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-5 self-center rounded text-sm font-medium text-link hover:text-link-hover hover:underline"
+      >
+        Use your email and password instead
+      </button>
+    );
+  }
+
+  const field = "h-12 rounded-md border border-line bg-surface px-3 text-sm text-ink hover:border-line-strong aria-[invalid=true]:border-danger";
+  return (
+    <form onSubmit={submit} className="mt-6 flex flex-col gap-1.5" aria-label="Sign in with your password">
+      <p className="mb-3 flex items-center gap-3 text-xs text-slate before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+        or with your password
+      </p>
+      <label htmlFor="sign-in-email" className="text-sm font-medium text-ink">Email</label>
+      <input
+        id="sign-in-email"
+        type="email"
+        required
+        autoFocus
+        autoComplete="username"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className={field}
+      />
+      <label htmlFor="sign-in-password" className="mt-2 text-sm font-medium text-ink">Password</label>
+      <input
+        id="sign-in-password"
+        type="password"
+        required
+        autoComplete="current-password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        className={field}
+      />
+      {error ? (
+        <p role="alert" className="mt-1.5 flex items-start gap-2 text-sm text-danger">
+          <ErrorIcon width={16} height={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+          {error}
+        </p>
+      ) : null}
+      <button
+        type="submit"
+        disabled={pending}
+        className="mt-3 h-12 rounded-full border border-line bg-surface text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-mist disabled:cursor-wait disabled:opacity-70"
+      >
+        {pending ? "Signing in…" : "Sign in with password"}
+      </button>
+    </form>
+  );
+}
+
 // Local development only: shown when the page guard can't reach local
 // Supabase, usually because Docker Desktop isn't running.
 function OfflineNotice() {
   return (
     <div role="status" className="mt-6 rounded-md border border-line bg-mist px-4 py-3 text-sm text-ink">
       <p className="flex items-center gap-2 font-semibold text-ink">
-        <DatabaseXmark width={16} height={16} aria-hidden="true" />
+        <DatabaseOff width={16} height={16} aria-hidden="true" />
         Can&apos;t reach the local database
       </p>
       <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink">
@@ -121,14 +205,10 @@ function DevSignIn({ onSignedIn }: { onSignedIn: () => void }) {
     event.preventDefault();
     setPending(true);
     setError(null);
-    const { error } = await createClient().auth.signInWithPassword({ email, password });
+    const result = await signInWithPassword(email, password).catch(() => ({ error: "Couldn't sign in. Try again in a moment." }));
     setPending(false);
-    if (error) {
-      setError(
-        isUnreachable(error)
-          ? OFFLINE_MESSAGE
-          : "That email and password don't match a local test account.",
-      );
+    if (result.error) {
+      setError(result.error);
       return;
     }
     onSignedIn();

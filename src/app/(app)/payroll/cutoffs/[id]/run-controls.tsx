@@ -39,6 +39,8 @@ export function RunControls({
   const [dialog, confirm] = useConfirm();
   const [checking, startChecking] = useTransition();
   const router = useRouter();
+  // PAY-19: Payroll Approve covers every step; Payroll Edit only Open and In review.
+  const canReview = can.edit || can.approve;
 
   // The dialog restates what's being moved, so nobody approves the wrong cutoff.
   // Its figures are read again on the press, so changes made since the page
@@ -98,7 +100,7 @@ export function RunControls({
     // The form and messages float under the buttons, so they never push the page down.
     <div className="relative">
       <div className="flex flex-wrap justify-end gap-1">
-        {status === "in_review" && can.edit ? (
+        {status === "in_review" && canReview ? (
           <button type="button" onClick={() => setBackTo(backTo ? null : "open")} className={btnSecondary}>
             Send back to Open
           </button>
@@ -108,7 +110,7 @@ export function RunControls({
             Undo approval
           </button>
         ) : null}
-        {status === "open" && can.edit ? (
+        {status === "open" && canReview ? (
           <button
             type="button"
             onClick={() =>

@@ -6,11 +6,16 @@ import { MetaLine } from "@/components/meta-line";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { card } from "@/components/ui";
 import { getCurrentAdmin, type Action, type Module } from "@/lib/auth";
+import { OWN_LINK } from "@/lib/access-labels";
+import { fullName } from "@/lib/names";
 import { isId } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { formatStamp, formatStampDate, todayInManila } from "@/lib/dates";
-import { effectiveAccess, loadSignInStatus, statusLabel } from "../data";
-import { AccessEditor, AccountControls, EmployeeLinkForm } from "./controls";
+import { Status } from "@/components/status";
+import { hasSecondStep, SIGN_IN_TONES, signInStatus } from "@/lib/sign-in-setup";
+import { effectiveAccess, loadSignInSetup } from "../data";
+import { SetupList } from "../sign-in-setup";
+import { AccessEditor, AccountControls, EmployeeLinkForm, ResetSecondStep } from "./controls";
 
 export const metadata: Metadata = {
   title: "Admin · Example ERP",
@@ -18,7 +23,7 @@ export const metadata: Metadata = {
 
 const NOTES: Record<string, string> = {
   added: "Account added. They can now sign in with Google and set up their authenticator.",
-  restored: "This email had an archived account, so it was restored with the role and record you chose. They'll set up a new authenticator at their next sign-in.",
+  restored: "This email had an archived account, so it was restored with the role and record you chose. They'll sign in with Google and set up a new second step. Any password they had is cleared.",
 };
 
 export default function AdminPage({ params, searchParams }: PageProps<"/users/[id]">) {
@@ -53,7 +58,7 @@ async function Admin({ params, searchParams }: Pick<PageProps<"/users/[id]">, "p
     supabase
       .from("admin_accounts")
       .select(
-        "user_id, email, display_name, role_id, employee_id, archived_at, created_at, roles(name, is_super_admin, role_permissions(module, action)), employees(employee_no, first_name, last_name)",
+        "user_id, email, display_name, role_id, employee_id, archived_at, created_at, roles(name, is_super_admin, role_permissions(module, action)), employees(employee_no, first_name, last_name, name_extension)",
       )
       .eq("user_id", id)
       .maybeSingle(),
@@ -68,17 +73,19 @@ async function Admin({ params, searchParams }: Pick<PageProps<"/users/[id]">, "p
   // A deleted account has no role (REC-1).
   if (!a?.role_id) notFound();
 
-  const canLink = me.isSuperAdmin && !a.archived_at;
+  const isMe = a.user_id === me.userId;
+  // Nobody changes their own account's record (ACC-3); the database refuses it too.
+  const canLink = me.isSuperAdmin && !a.archived_at && !isMe;
   const [status, { data: people }] = await Promise.all([
-    me.isSuperAdmin ? loadSignInStatus([a.user_id]).then((m) => m.get(a.user_id)) : undefined,
+    me.isSuperAdmin ? loadSignInSetup(a.user_id).then((m) => m.get(a.user_id)) : undefined,
     canLink
-      ? supabase.from("employees").select("id, employee_no, first_name, last_name, admin_accounts(user_id)").is("archived_at", null).order("last_name")
+      ? supabase.from("employees").select("id, employee_no, first_name, last_name, name_extension, admin_accounts(user_id)").is("archived_at", null).order("last_name")
       : { data: null },
   ]);
   // Any account, archived ones too, keeps its record, so only free records (and this one's) can be picked.
   const linkable = (people ?? [])
     .filter((e) => !e.admin_accounts || e.admin_accounts.user_id === a.user_id)
-    .map((e) => ({ id: e.id, label: `${e.employee_no} · ${e.last_name}, ${e.first_name}` }));
+    .map((e) => ({ id: e.id, label: `${e.employee_no} · ${fullName(e)}` }));
   const isSuper = Boolean(a.roles?.is_super_admin);
   const now = new Date();
   const grants = (grantRows ?? [])
@@ -86,7 +93,6 @@ async function Admin({ params, searchParams }: Pick<PageProps<"/users/[id]">, "p
     .filter((g) => !g.expiresAt || new Date(g.expiresAt) > now);
   const access = effectiveAccess(a.roles?.role_permissions ?? [], grants, now);
   const note = typeof query.note === "string" ? NOTES[query.note] : undefined;
-  const isMe = a.user_id === me.userId;
   const canManage = me.isSuperAdmin && !isMe && !a.archived_at;
 
   return (
@@ -163,18 +169,34 @@ async function Admin({ params, searchParams }: Pick<PageProps<"/users/[id]">, "p
             <Row label="Google email">{a.email}</Row>
             <Row label="Employee record">
               {a.employees ? (
-                `${a.employees.last_name}, ${a.employees.first_name} (${a.employees.employee_no})`
+                `${fullName(a.employees)} (${a.employees.employee_no})`
               ) : (
                 <span className="text-slate">Not on the employee list</span>
               )}
             </Row>
-            {status ? <Row label="Sign-in">{statusLabel(status)}</Row> : null}
+            {status ? (
+              <Row label="Sign-in">
+                <Status tone={SIGN_IN_TONES[signInStatus(status)]}>{signInStatus(status)}</Status>
+              </Row>
+            ) : null}
             {status?.lastSignIn ? <Row label="Last signed in">{formatStamp(status.lastSignIn)}</Row> : null}
             <Row label="Added">{formatStampDate(a.created_at)}</Row>
           </dl>
           {canLink ? <EmployeeLinkForm userId={a.user_id} employeeId={a.employee_id} employees={linkable} /> : null}
+          {me.isSuperAdmin && isMe && !a.archived_at ? <p className="mt-3 text-sm text-ink">{OWN_LINK}</p> : null}
+          {/* The Super Admin sees each method and its state, with the reset right under it (ACC-9). */}
+          {status ? (
+            <div className="mt-4 border-t border-rule pt-3.5">
+              <h3 className="text-sm font-semibold text-ink">Sign-in setup</h3>
+              <SetupList setup={status} />
+              {!hasSecondStep(status) && !a.archived_at ? (
+                <p className="mt-1 text-sm text-slate">They set up a second step at their next sign-in.</p>
+              ) : null}
+              {canManage ? <ResetSecondStep userId={a.user_id} name={a.display_name} hasSecondStep={hasSecondStep(status)} /> : null}
+            </div>
+          ) : null}
           {canManage || (me.isSuperAdmin && a.archived_at && !status?.signInBlocked) ? (
-            <AccountControls userId={a.user_id} name={a.display_name} hasTwoFactor={Boolean(status?.hasTwoFactor)} archived={Boolean(a.archived_at)} />
+            <AccountControls userId={a.user_id} name={a.display_name} archived={Boolean(a.archived_at)} />
           ) : null}
         </section>
       </div>

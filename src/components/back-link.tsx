@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
-import { ArrowLeft } from "iconoir-react";
+import { ArrowBack } from "@material-symbols-svg/react/w300";
 
 // The pages visited in this tab, so a back link returns to where you came from
 // (Super Admin, 2026-11-12): Remittances → an employee → back lands on the
@@ -120,7 +120,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
       }}
       className="mb-3 inline-flex items-center gap-1.5 rounded text-sm font-medium text-link hover:text-link-hover"
     >
-      <ArrowLeft width={16} height={16} aria-hidden="true" />
+      <ArrowBack width={16} height={16} aria-hidden="true" />
       {came ? came.name || "Back" : children}
     </Link>
   );

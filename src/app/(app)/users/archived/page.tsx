@@ -5,6 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { card, td, th } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
+import { fullName } from "@/lib/names";
 import { formatStampDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteAccountButton, RestoreButton } from "./restore-button";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 const SUB =
-  "These people can't sign in. Their records are kept. Restoring an account brings back its role and employee record, and they set up a new authenticator. A deleted account leaves this list for good. Records it entered or approved keep its name.";
+  "These people can't sign in. Their records are kept. Restoring an account brings back its role and employee record, and they sign in with Google and set up a new second step. A deleted account leaves this list for good. Records it entered or approved keep its name.";
 
 export default function ArchivedAccountsPage() {
   return (
@@ -38,7 +39,7 @@ async function ArchivedTable() {
   const { data } = await supabase
     .from("admin_accounts")
     .select(
-      "user_id, email, display_name, archived_at, roles(name), employees(employee_no, first_name, last_name)",
+      "user_id, email, display_name, archived_at, roles(name), employees(employee_no, first_name, last_name, name_extension)",
     )
     .not("archived_at", "is", null)
     .is("deleted_at", null)
@@ -76,7 +77,7 @@ async function ArchivedTable() {
               <td className={td}>
                 {a.employees ? (
                   <>
-                    {a.employees.last_name}, {a.employees.first_name}
+                    {fullName(a.employees)}
                     <span className="block text-xs leading-[22px] text-ink tabular-nums">
                       {a.employees.employee_no}
                     </span>

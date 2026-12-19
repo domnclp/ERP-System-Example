@@ -6,6 +6,7 @@ import { DataTable, type Column, type Row } from "@/components/data-table";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { card } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
+import { fullName } from "@/lib/names";
 import { formatClock, formatPeriod } from "@/lib/dates";
 import { isId } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
@@ -60,7 +61,7 @@ async function UnusedPunches({ params }: Pick<PageProps<"/attendance/cutoffs/[id
     id: p.id,
     date: p.work_date,
     time: formatClock(p.punch_time),
-    name: p.employees ? `${p.employees.last_name}, ${p.employees.first_name}` : "No employee",
+    name: p.employees ? fullName(p.employees) : "No employee",
     href: p.employee_id ? `/attendance/cutoffs/${c.id}/employees/${p.employee_id}` : null,
     terminalId: p.terminal_id,
     reason: REASON[p.problem ?? ""] ?? p.problem,

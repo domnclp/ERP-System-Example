@@ -1,6 +1,6 @@
 # Admins sign in with Google, then an authenticator code
 
-Status: Accepted · 2026-10-23
+Status: Replaced by [0011](0011-google-or-password-then-security-key.md) · 2026-12-18 (accepted 2026-10-23)
 
 Every admin signs in with their Google account (Google asks for their Google password, and Google's own 2-step verification if they have it on), and then the system asks for a 6-digit code from an authenticator app such as Google Authenticator. The system stores no passwords of its own, so there are none to leak, reset, or enforce rules on. The authenticator code still protects payroll if someone gets into an admin's Gmail.
 

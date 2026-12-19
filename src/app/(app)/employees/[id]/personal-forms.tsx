@@ -6,6 +6,7 @@ import { ChoiceField } from "@/components/choice-select";
 import { useConfirm } from "@/components/confirm-dialog";
 import { DatePicker } from "@/components/date-picker";
 import { btnOutline, btnPrimary, btnRow, input } from "@/components/ui";
+import { Add } from "@material-symbols-svg/react/w300";
 import type { FormResult } from "@/lib/forms";
 import { formatPeso, peso } from "@/lib/money";
 import { addConfidentialExtension, addDelivery, addMaternityLeave, addMaternityPay, archiveMaternityLeave, setConfidentialExtensionArchived, setDeliveryArchived } from "../personal-actions";
@@ -31,7 +32,7 @@ export function AddDeliveryForm({ employeeId, today, children }: { employeeId: s
     <>
       <div className="flex min-h-8 items-center gap-2">
         <h2 id="deliveries-title" className="flex-1 text-base font-bold text-ink">Deliveries</h2>
-        {open ? null : <button type="button" onClick={() => setOpen(true)} className={btnOutline}>Add delivery</button>}
+        {open ? null : <button type="button" onClick={() => setOpen(true)} className={btnOutline}><Add width={16} height={16} aria-hidden="true" />Add delivery</button>}
       </div>
       {children}
       {open ? (
@@ -103,7 +104,7 @@ export function ConfidentialExtensions({ employeeId, year, extensions, canEdit }
 
   return (
     <section aria-labelledby={`${id}-title`} className="py-5">
-      <Heading id={`${id}-title`} title="Confidential leave" action={canEdit && !open ? <button type="button" onClick={() => setOpen(true)} className={btnOutline}>Add extra days</button> : null} />
+      <Heading id={`${id}-title`} title="Confidential leave" action={canEdit && !open ? <button type="button" onClick={() => setOpen(true)} className={btnOutline}><Add width={16} height={16} aria-hidden="true" />Add extra days</button> : null} />
       {extensions.length ? (
         <ul className="mt-1">
           {extensions.map((x) => (
@@ -203,7 +204,7 @@ export function AddMaternityLeaveForm({ employeeId, today, children }: { employe
 
   return (
     <>
-      <Heading id="maternity-title" title="Maternity leave" action={open ? null : <button type="button" onClick={() => setOpen(true)} className={btnOutline}>Record leave</button>} />
+      <Heading id="maternity-title" title="Maternity leave" action={open ? null : <button type="button" onClick={() => setOpen(true)} className={btnOutline}><Add width={16} height={16} aria-hidden="true" />Record leave</button>} />
       {children}
       {open ? (
     <form key={result.at ?? "initial"} action={action} className="mt-4">
@@ -309,7 +310,7 @@ export function AddMaternityPayForm({ employeeId, periodId, period, fullPay, ope
   if (!open) {
     return (
       <div className="mt-2">
-        <button type="button" onClick={() => setOpen(true)} className={btnOutline}>Add maternity pay</button>
+        <button type="button" onClick={() => setOpen(true)} className={btnOutline}><Add width={16} height={16} aria-hidden="true" />Add maternity pay</button>
         {result.ok ? <p role="status" className="mt-2 text-sm text-slate">{result.ok}</p> : null}
       </div>
     );

@@ -4,6 +4,7 @@ import { BackLink } from "@/components/back-link";
 import { EmptyState, PageHeader } from "@/components/page-header";
 import { card } from "@/components/ui";
 import { getCurrentAdmin } from "@/lib/auth";
+import { fullName } from "@/lib/names";
 import { createClient } from "@/lib/supabase/server";
 import { AddAccountForm } from "../add-account-form";
 
@@ -17,7 +18,7 @@ export default function NewAccountPage() {
       <BackLink href="/users">Admins</BackLink>
       <PageHeader
         title="Add account"
-        sub="They sign in with this Google account, then set up an authenticator app. Their role decides what they can do."
+        sub="They sign in with this Google account, then set up a security key. Their role decides what they can do."
       />
       <Suspense fallback={<div className={`${card} h-72`} />}>
         <NewAccount />
@@ -37,7 +38,7 @@ async function NewAccount() {
     supabase.from("roles").select("id, name").is("archived_at", null).order("is_super_admin", { ascending: false }).order("name"),
     supabase
       .from("employees")
-      .select("id, employee_no, first_name, last_name, admin_accounts(user_id, archived_at)")
+      .select("id, employee_no, first_name, last_name, name_extension, admin_accounts(user_id, archived_at)")
       .is("archived_at", null)
       .order("last_name"),
   ]);
@@ -48,7 +49,7 @@ async function NewAccount() {
   return (
     <AddAccountForm
       roles={rolesRes.data ?? []}
-      employees={unlinked.map((e) => ({ id: e.id, label: `${e.employee_no} · ${e.last_name}, ${e.first_name}` }))}
+      employees={unlinked.map((e) => ({ id: e.id, label: `${e.employee_no} · ${fullName(e)}` }))}
     />
   );
 }

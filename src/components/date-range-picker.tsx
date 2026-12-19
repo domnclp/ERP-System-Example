@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Calendar, NavArrowLeft, NavArrowRight, Xmark } from "iconoir-react";
+import { CalendarMonth, ChevronLeft, ChevronRight, Close } from "@material-symbols-svg/react/w300";
 import { addDays, toDate, toIso } from "@/lib/cutoffs";
 import { formatFieldDate, formatLongDate, formatMonthYear } from "@/lib/dates";
 
@@ -23,13 +23,15 @@ export const rangeLabel = ({ start, end }: DateRange) =>
 
 // A quiet toolbar field (outlined with `outline`) that picks a first and a last day on the house calendar
 // (documentation/design/components.md, Date fields). Days outside min and max can't be picked.
-export function DateRangePicker({ value, onChange, today, min, max, outline }: {
+export function DateRangePicker({ value, onChange, today, min, max, outline, noClear }: {
   value: DateRange;
   onChange: (range: DateRange) => void;
   today: string;
   min?: string;
   max?: string;
   outline?: boolean;
+  /** For a screen that always shows a range: no X to clear it. */
+  noClear?: boolean;
 }) {
   const clamp = (iso: string) => (min && iso < min ? min : max && iso > max ? max : iso);
   const [open, setOpen] = useState(false);
@@ -108,28 +110,28 @@ export function DateRangePicker({ value, onChange, today, min, max, outline }: {
       <button ref={trigger} type="button" onClick={() => (open ? close() : show())} aria-haspopup="dialog" aria-expanded={open}
         aria-controls={open ? panel : undefined} aria-label={set ? `Dates, ${rangeLabel(value)}` : "Dates, every date"}
         className={`inline-flex h-8 items-center gap-1.5 rounded-md text-sm whitespace-nowrap tabular-nums focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-link ${outline
-          ? `border bg-surface pl-2.5 text-ink hover:bg-copy-2 ${set ? "border-link pr-8 font-medium" : "border-line pr-2.5"}`
+          ? `border bg-surface pl-2.5 text-ink hover:bg-copy-2 ${set ? `border-link font-medium ${noClear ? "pr-2.5" : "pr-8"}` : "border-line pr-2.5"}`
           : set ? "bg-copy-2 pr-8 pl-2 font-medium text-ink hover:bg-copy-3" : "px-2 text-slate hover:bg-copy-2 hover:text-ink"} ${open ? "bg-copy-3" : ""}`}>
-        <Calendar width={15} height={15} aria-hidden="true" className="shrink-0" />
+        <CalendarMonth width={15} height={15} aria-hidden="true" className="shrink-0" />
         {set ? rangeLabel(value) : "Every date"}
       </button>
-      {set ? (
+      {set && !noClear ? (
         <button type="button" onClick={() => onChange({ start: "", end: "" })} aria-label="Show every date"
           className="absolute right-1 inline-grid size-6 place-items-center rounded text-slate hover:bg-copy-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-link">
-          <Xmark width={14} height={14} aria-hidden="true" />
+          <Close width={14} height={14} aria-hidden="true" />
         </button>
       ) : null}
 
       {open ? (
         <div id={panel} role="dialog" aria-label="Choose dates" onKeyDown={onKey}
-          className="absolute top-full right-0 z-10 mt-1.5 w-72 rounded-lg border border-hairline bg-surface p-3 shadow-float max-sm:left-0 max-sm:right-auto">
+          className="absolute top-full right-0 z-30 mt-1.5 w-72 rounded-lg border border-hairline bg-surface p-3 shadow-float max-sm:left-0 max-sm:right-auto">
           <div className="mb-2 flex items-center justify-between">
             <button type="button" onClick={() => setFocus(shiftMonth(focus, -1))} disabled={Boolean(min && monthOf <= min)} aria-label="Previous month" className={nav}>
-              <NavArrowLeft width={16} height={16} aria-hidden="true" />
+              <ChevronLeft width={16} height={16} aria-hidden="true" />
             </button>
             <p aria-live="polite" className="text-sm font-medium text-ink">{formatMonthYear(focus)}</p>
             <button type="button" onClick={() => setFocus(shiftMonth(focus, 1))} disabled={Boolean(max && shiftMonth(focus, 1) > max)} aria-label="Next month" className={nav}>
-              <NavArrowRight width={16} height={16} aria-hidden="true" />
+              <ChevronRight width={16} height={16} aria-hidden="true" />
             </button>
           </div>
           <div ref={grid} role="grid" aria-label={formatMonthYear(focus)} onPointerLeave={() => setHover(null)}>

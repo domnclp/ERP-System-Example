@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agendaDays, applyOrder, cleanMobile, dayHeading, directionsUrl, formatDriveTime, formatMobile, inListFilters, isEditable, isMobile, isPlaceId, itineraryWarnings, lineRequest, MAX_STOPS, moveItem, noPlaceLine, readLineReply, readRoutesReply, routeMap, routesRequest, STOP_LIMIT_MESSAGE, SUGGEST_NEEDS_END, SUGGEST_NEEDS_PLACES, SUGGEST_NEEDS_START, suggestProblem, type BusyItinerary } from "./itinerary";
+import { agendaDays, applyOrder, cleanMobile, dayHeading, directionsUrl, formatDriveTime, formatMobile, inListFilters, isEditable, isMobile, isPlaceId, itineraryWarnings, lineRequest, MAX_STOPS, moveTo, noPlaceLine, readLineReply, readRoutesReply, routeMap, routesRequest, STOP_LIMIT_MESSAGE, SUGGEST_NEEDS_END, SUGGEST_NEEDS_PLACES, SUGGEST_NEEDS_START, suggestProblem, type BusyItinerary } from "./itinerary";
 
 describe("mobile numbers (ITIN-4)", () => {
   it.each([
@@ -50,19 +50,24 @@ describe("editable rule (ITIN-6)", () => {
 });
 
 describe("moving a stop (ITIN-6)", () => {
-  const stops = ["a", "b", "c"];
-  it("moves a stop up and down", () => {
-    expect(moveItem(stops, 1, -1)).toEqual(["b", "a", "c"]);
-    expect(moveItem(stops, 1, 1)).toEqual(["a", "c", "b"]);
+  const stops = ["a", "b", "c", "d"];
+  it("moves a stop up and down one place", () => {
+    expect(moveTo(stops, 1, 0)).toEqual(["b", "a", "c", "d"]);
+    expect(moveTo(stops, 1, 2)).toEqual(["a", "c", "b", "d"]);
   });
-  it("leaves the list alone at either end", () => {
-    expect(moveItem(stops, 0, -1)).toBe(stops);
-    expect(moveItem(stops, 2, 1)).toBe(stops);
-    expect(moveItem(stops, 5, -1)).toBe(stops);
+  it("puts a dragged stop where it is dropped", () => {
+    expect(moveTo(stops, 0, 2)).toEqual(["b", "c", "a", "d"]);
+    expect(moveTo(stops, 3, 1)).toEqual(["a", "d", "b", "c"]);
+  });
+  it("leaves the list alone at either end or when nothing moves", () => {
+    expect(moveTo(stops, 0, -1)).toBe(stops);
+    expect(moveTo(stops, 3, 4)).toBe(stops);
+    expect(moveTo(stops, 5, 4)).toBe(stops);
+    expect(moveTo(stops, 1, 1)).toBe(stops);
   });
   it("doesn't change the list it was given", () => {
-    moveItem(stops, 0, 1);
-    expect(stops).toEqual(["a", "b", "c"]);
+    moveTo(stops, 0, 1);
+    expect(stops).toEqual(["a", "b", "c", "d"]);
   });
 });
 

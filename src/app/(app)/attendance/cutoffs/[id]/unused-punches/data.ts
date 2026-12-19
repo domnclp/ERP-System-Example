@@ -10,7 +10,7 @@ export async function loadUnusedPunches(start: string, end: string) {
   return readData(await selectAll((from, to) =>
     supabase
       .from("terminal_punches")
-      .select("id, work_date, punch_time, terminal_id, employee_id, problem, employees(first_name, last_name)")
+      .select("id, work_date, punch_time, terminal_id, employee_id, problem, employees(first_name, last_name, name_extension)")
       .eq("used", false)
       .gte("work_date", start)
       .lte("work_date", end)

@@ -3,7 +3,7 @@
 -- of the paid minutes, the same as sessionMinutes in TypeScript. The flag is
 -- set on insert and stays after the designation changes (D15).
 begin;
-select plan(18);
+select plan(19);
 
 insert into public.cutoffs (id, period_start, period_end, pay_day) values
   ('00000000-0000-4000-e000-000000000501', '2031-04-01', '2031-04-15', '2031-04-15');
@@ -47,7 +47,7 @@ select results_eq($$ select * from pg_temp.short('2031-04-04') $$, $$ values (0,
 select results_eq($$ select * from pg_temp.short('2031-04-05') $$, $$ values (0, 60) $$, 'a half day 08:00–11:00 has 60 minutes against 240');
 select results_eq($$ select * from pg_temp.short('2031-04-07') $$, $$ values (0, 60) $$, '20:00–03:00 the next day has 60 minutes');
 
--- Fill in present days gives a driver 07:30–15:30 and an office employee the schedule (D17).
+-- Fill in present days gives a driver the start + 8 hours (07:30–15:30) and an office employee the schedule (D17).
 select public.fill_present_days(array['2031-04-08']::date[]);
 select results_eq($$ select morning_in, morning_out, afternoon_in, afternoon_out, field_day from public.attendance_days
   where employee_id = '00000000-0000-4000-d000-000000000014' and work_date = '2031-04-08' $$,
@@ -55,6 +55,14 @@ select results_eq($$ select morning_in, morning_out, afternoon_in, afternoon_out
 select results_eq($$ select morning_in, morning_out, afternoon_in, afternoon_out, field_day from public.attendance_days
   where employee_id = '00000000-0000-4000-d000-000000000008' and work_date = '2031-04-08' $$,
   $$ values ('07:30'::time, '12:00'::time, '13:00'::time, '17:00'::time, false) $$, 'and the schedule for an office employee');
+
+-- A later start moves a driver's fill with it: 08:00–16:00.
+update public.payroll_settings set work_start = '08:00';
+select public.fill_present_days(array['2031-04-11']::date[]);
+select results_eq($$ select morning_in, afternoon_out, ends_next_day from public.attendance_days
+  where employee_id = '00000000-0000-4000-d000-000000000014' and work_date = '2031-04-11' $$,
+  $$ values ('08:00'::time, '16:00'::time, false) $$, 'Fill in present days follows the schedule start for a driver');
+update public.payroll_settings set work_start = '07:30';
 
 -- An imported field trip, re-imported below after the move.
 select public.import_attendance_days('00000000-0000-4000-e000-000000000501',

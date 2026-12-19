@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Clock } from "iconoir-react";
+import { Schedule } from "@material-symbols-svg/react/w300";
 import { formatClock, parseClock } from "@/lib/dates";
 
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -199,7 +199,7 @@ export function TimeField(props: {
         aria-controls={open ? panel : undefined}
         className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-slate hover:text-ink disabled:text-placeholder"
       >
-        <Clock width={18} height={18} aria-hidden="true" />
+        <Schedule width={18} height={18} aria-hidden="true" />
       </button>
       {bad ? <p id={error} role="alert" className="mt-1 text-xs text-danger">Type a time like 8:16 AM.</p> : null}
 

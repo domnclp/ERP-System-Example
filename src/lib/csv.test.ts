@@ -11,6 +11,14 @@ describe("toCsv", () => {
     expect(cell("\tname")).toBe(`"'\tname"`);
     expect(cell("\rname")).toBe(`"'\rname"`);
     expect(cell("-1+2")).toBe(`"'-1+2"`);
+    expect(cell("\nname")).toBe(`"'\nname"`);
+  });
+
+  it("escapes the full-width forms Excel also reads as formulas", () => {
+    expect(cell("＝SUM(1)")).toBe(`"'＝SUM(1)"`);
+    expect(cell("＋1")).toBe(`"'＋1"`);
+    expect(cell("－1")).toBe(`"'－1"`);
+    expect(cell("＠name")).toBe(`"'＠name"`);
   });
 
   it("leaves plain numbers and ordinary text as they are", () => {

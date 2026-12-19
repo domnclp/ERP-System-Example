@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function EmployerPage() {
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Employer" sub="The business's tax details, who signs payslips and BIR 2316 certificates, and the Office place. Only the Super Admin can change them." />
+      <PageHeader title="Employer" sub="The business's tax details and contacts, who signs payslips and BIR 2316 forms, and the Office place." />
       <Suspense fallback={<div className={`${card} h-72`} />}>
         <Employer />
       </Suspense>
@@ -23,16 +23,18 @@ export default function EmployerPage() {
 
 async function Employer() {
   const me = await getCurrentAdmin();
-  if (!me.can("payroll", "view")) {
-    return <EmptyState title="You don't have access to Payroll">Ask the Super Admin if you need it.</EmptyState>;
+  // Users View or Payroll View opens it; only the Super Admin changes it (ACC-5).
+  const canUsers = me.can("users", "view");
+  if (!canUsers && !me.can("payroll", "view")) {
+    return <EmptyState title="You don't have access to the Employer">Ask the Super Admin if you need it.</EmptyState>;
   }
   const supabase = await createClient();
-  // The Super Admin picks from the admin list (it needs Users View, which they
-  // always have); anyone else only sees the current signers' names.
+  // Reading the admin list needs Users View (the Super Admin always has it);
+  // anyone else only sees the current signers' names.
   const [{ data: e }, { data: signers }, { data: accounts }] = await Promise.all([
-    supabase.from("employer").select("registered_name, business_name, tin, address, zip_code, rdo_code, sss_no, philhealth_no, pagibig_no, approved_by, prepared_by, office_place_id, certificate_signer_name, certificate_signer_title").maybeSingle(),
-    me.isSuperAdmin ? Promise.resolve({ data: null }) : supabase.rpc("payslip_signatories"),
-    me.isSuperAdmin
+    supabase.from("employer").select("registered_name, business_name, tin, address, phone_numbers, email, zip_code, rdo_code, sss_no, philhealth_no, pagibig_no, approved_by, prepared_by, office_place_id, certificate_signer_name, certificate_signer_title").maybeSingle(),
+    canUsers ? Promise.resolve({ data: null }) : supabase.rpc("payslip_signatories"),
+    canUsers
       ? supabase.from("admin_accounts").select("user_id, display_name, archived_at").is("deleted_at", null).order("display_name")
       : Promise.resolve({ data: null }),
   ]);
@@ -58,6 +60,8 @@ async function Employer() {
         businessName: e.business_name ?? "",
         tin: e.tin ?? "",
         address: e.address ?? "",
+        phoneNumbers: e.phone_numbers ?? "",
+        email: e.email ?? "",
         zipCode: e.zip_code ?? "",
         rdoCode: e.rdo_code ?? "",
         sssNo: e.sss_no ?? "",

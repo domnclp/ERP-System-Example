@@ -41,7 +41,7 @@ After every save, the server rebuilds the whole page, so a read that runs twice 
 
 Signing out is a Server Action (`(app)/session-actions.ts`), followed by a full page load to `/login`. Signed-in pages therefore don't load the Supabase browser client; only sign-in and two-factor do.
 
-Sessions are signed with an asymmetric key (ES256), so `getClaims()` in the proxy checks each token against Auth's public key, which auth-js fetches and keeps for 10 minutes across requests, instead of calling the Auth server on every request. Locally the key is `supabase/signing_keys.json`, made per laptop and git-ignored (SETUP.md). In the cloud it's a project setting (GO-LIVE.md).
+Sessions are signed with an asymmetric key (ES256), so `getClaims()` in the proxy checks each token against Auth's public key, which auth-js fetches and keeps for 10 minutes across requests, instead of calling the Auth server on every request. Locally the key is `supabase/signing_keys.json`, made per laptop and git-ignored (SETUP.md). In the cloud it's a project setting ([PRODUCTION.md](../PRODUCTION.md#supabase)).
 
 - Each attendance day keeps a morning and an afternoon time in and out (`morning_in`, `morning_out`, `afternoon_in`, `afternoon_out`).
 - There is no single time in or out (attendance-sessions ticket 07).
@@ -56,15 +56,15 @@ Sessions are signed with an asymmetric key (ES256), so `getClaims()` in the prox
 - In the app, `timesFromRow` gives a row's sessions and its first time in and last time out for the day rules, read by its status (`pickedTimes`: Present needs both sessions, a half day is the session with times).
 - Late and undertime are counted per session in both places as well: `attendance_short_minutes` (with `attendance_break_minutes` leaving out the short breaks) in the database, and `sessionMinutes` in the app.
 
-- `attendance_days.field_day` marks a field day (ATT-6, PAY-13, `field_day.test.sql`).
+- `attendance_days.field_day` marks a day on a flexible schedule (ATT-6, PAY-13, `field_day.test.sql`).
 - The before-trigger `attendance_days_a_field_day` (security definer, named to fire before the others) sets it on insert from the employee's designation (`job_designations.field_staff`) and keeps it on every update, so nothing changes it after (D15).
 - On an upsert of a saved day the saved row's flag wins, found by id or by the live day on the same employee and date.
-- A field day keeps its time in in `morning_in` and its time out in `afternoon_out`; `attendance_days_field_day` refuses `morning_out` or `afternoon_in` on one and checks the time out against the time in (after it, or with `ends_next_day` at or before it).
-- The sessions trigger doesn't refuse a field half day for having both times, and `attendance_check_only_missing_time` counts a field day whole with its two times.
-- `attendance_short_minutes` gives a field day no late and undertime = the paid minutes (half on a half day) − the minutes worked, when positive.
+- A day on a flexible schedule keeps its time in in `morning_in` and its time out in `afternoon_out`; `attendance_days_field_day` refuses `morning_out` or `afternoon_in` on one and checks the time out against the time in (after it, or with `ends_next_day` at or before it).
+- The sessions trigger doesn't refuse a half day on a flexible schedule for having both times, and `attendance_check_only_missing_time` counts a day on a flexible schedule whole with its two times.
+- `attendance_short_minutes` gives a day on a flexible schedule no late and undertime = the paid minutes (half on a half day) − the minutes worked, when positive.
 - In the app `sessionsFromRow` gives the flag as `fieldDay`, `pickedTimes` reads the two times, and `sessionMinutes` counts the same rule.
 - The sheet gets each day's flag from its saved row, or from the designation for a day not saved yet.
-- `fill_present_days` writes field staff 07:30 to 15:30 as a field day.
+- `fill_present_days` writes field staff, on a flexible schedule, the schedule's start and start + 8 hours (07:30 to 15:30; a start of 16:00 or later ends the next day).
 
 Live attendance has an index by date (`attendance_days_live_by_date`, `where archived_at is null`) for the cutoff reads. With one cutoff of data Postgres still scans the table, which is cheaper at that size. The index takes over as cutoffs pile up.
 
@@ -109,7 +109,7 @@ Live attendance has an index by date (`attendance_days_live_by_date`, `where arc
 
 ## Fill in present days is one write
 
-- `fillPresentDays` works out the cutoff's working days that have passed (before today, Manila time) in TypeScript (`lib/cutoffs.ts`, which knows rest days and holidays), then calls `public.fill_present_days(days)`.
+- `fillPresentDays` works out the cutoff's working days up to and including today (Manila time) in TypeScript (`lib/cutoffs.ts`, which knows rest days and holidays), then calls `public.fill_present_days(days)`.
 - The function adds a present day with both sessions at the scheduled hours (from `payroll_settings`) for every active employee on each of those days that has no live entry and was on or after their hire date, and returns how many it added and how many of the admin's own days it skipped (ACC-3).
 - It runs as the caller (`security invoker`), so the insert policy (Attendance Create), the open-cutoff trigger and the one-per-day index check every row.
 - The action no longer reads the cutoff's attendance to find the free days.

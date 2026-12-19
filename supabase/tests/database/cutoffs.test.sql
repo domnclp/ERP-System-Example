@@ -1,7 +1,7 @@
 -- Payroll settings, cutoffs and holidays: access and date rules.
 -- Run with:  npx supabase test db   (needs local data from `npm run db:reset`)
 begin;
-select plan(33);
+select plan(35);
 
 create function pg_temp.act_as(p_email text, p_aal text) returns void
 language plpgsql as $$
@@ -31,6 +31,8 @@ reset role;
 select pg_temp.act_as('admin-test@example.test', 'aal2');
 select is((select rest_days from public.payroll_settings), '{0}'::smallint[], 'Admin can read the payroll settings');
 select ok((select count(*) from public.holidays where holiday_date between '2026-01-01' and '2026-12-31') >= 18, 'the 2026 holidays are there');
+select is((select kind::text from public.holidays where holiday_date = '2027-01-01' and archived_at is null), 'regular', 'New Year''s Day 2027 is a regular holiday (Proc. 1427)');
+select is((select kind::text from public.holidays where holiday_date = '2027-02-25' and archived_at is null), 'special_working', 'Feb 25, 2027 is a special working day (Proc. 1427)');
 
 select lives_ok(
   $$ insert into public.cutoffs (period_start, period_end, pay_day) values ('2031-01-01', '2031-01-15', '2031-01-20') $$,

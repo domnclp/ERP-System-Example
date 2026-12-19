@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Xmark } from "iconoir-react";
+import { Close } from "@material-symbols-svg/react/w300";
 import { btnPrimary, btnSecondary, input } from "@/components/ui";
 import type { FormResult } from "@/lib/forms";
 import {
@@ -41,7 +41,7 @@ function Modal({ children, title, close, pending }: { children: React.ReactNode;
     >
       <div className="mb-4 flex items-start justify-between gap-2">
         <h2 id="maintenance-modal-title" className="font-display text-2xl font-extrabold text-heading">{title}</h2>
-        <button type="button" className={btnSecondary} onClick={close} disabled={pending} aria-label="Close form"><Xmark {...iconProps} /></button>
+        <button type="button" className={btnSecondary} onClick={close} disabled={pending} aria-label="Close form"><Close {...iconProps} /></button>
       </div>
       {children}
     </dialog>

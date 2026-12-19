@@ -91,7 +91,7 @@ describe("summarizeCutoff", () => {
     });
   });
 
-  it("stops counting a day off or a missing time once it's marked checked", () => {
+  it("stops counting a rest day or holiday entry or a missing time once it's marked checked", () => {
     const entries: AttendanceEntry[] = [
       { ...present("2026-10-25", null, null), checked: true }, // a Sunday, no times
       { ...present("2026-10-26", "08:00", null), checked: true },
@@ -163,7 +163,7 @@ describe("attendanceFlags", () => {
   it("lists each reason", () => {
     const s = { ...none, missingTimes: 8, onDaysOff: 3 };
     // Empty days are absences waiting for a decision, counted with the requests instead.
-    expect(attendanceFlags(s)).toEqual(["8 missing times", "3 on a day off"]);
+    expect(attendanceFlags(s)).toEqual(["8 missing times", "3 on rest days or holidays"]);
     expect(attendanceFlags(none)).toEqual([]);
     expect(attendanceFlags({ ...none, undertimeToDecide: 1 })).toEqual(["1 undertime to decide"]);
   });
@@ -177,7 +177,7 @@ describe("attendanceFlags", () => {
 
   // Payroll's Needs attention once built its own entries without the day decision,
   // so approved work on a Sunday still counted there (2026-11-12).
-  it("stops counting day-off work once it's decided, from a saved row", () => {
+  it("stops counting rest day or holiday work once it's decided, from a saved row", () => {
     const row = { work_date: "2026-11-01", status: "present" as const, morning_in: "08:00:00", morning_out: "12:00:00", afternoon_in: "13:00:00", afternoon_out: "17:00:00", excused: false, late_decision: null, undertime_decision: null, checked_at: null };
     const onDaysOff = (day_decision: string | null) =>
       summarizeCutoff({ start: "2026-11-01", end: "2026-11-01" }, [savedDay({ ...row, day_decision }).entry], work, [0], []).onDaysOff;
@@ -242,15 +242,15 @@ describe("dayLook", () => {
     expect(dayLook(work, { ...day, status: "half_day", timeIn: "" })).toBeNull();
   });
 
-  it("flags an entry on a day off, with its missing times", () => {
-    expect(dayLook({ ...work, work: false }, { status: "present", timeIn: "", timeOut: "" })?.reasons).toEqual(["Entered on a day off", "Missing time in and out"]);
+  it("flags an entry on a rest day or holiday, with its missing times", () => {
+    expect(dayLook({ ...work, work: false }, { status: "present", timeIn: "", timeOut: "" })?.reasons).toEqual(["Entered on a rest day or holiday", "Missing time in and out"]);
   });
 
   it("leaves a day marked checked alone", () => {
     expect(dayLook({ ...work, work: false, checked: true }, { status: "present", timeIn: "", timeOut: "" })).toBeNull();
   });
 
-  it("leaves decided day-off work alone, but still names a missing time", () => {
+  it("leaves decided rest day or holiday work alone, but still names a missing time", () => {
     expect(dayLook({ ...work, work: false, dayOffDecided: true }, day)).toBeNull();
     expect(dayLook({ ...work, work: false, dayOffDecided: true }, { ...day, timeOut: "" })?.reasons).toEqual(["Missing time out"]);
   });
@@ -326,7 +326,7 @@ describe("sessionsOf, for a day saved with one time in and out", () => {
 });
 
 describe("field day (ATT-6, PAY-13)", () => {
-  // The draft schedule: 07:30–12:00, 13:00–17:00, two paid 15-minute breaks, 480 paid minutes.
+  // The real schedule: 07:30–12:00, 13:00–17:00, two unpaid 15-minute breaks, 480 paid minutes.
   const draft = { start: "07:30", morningEnd: "12:00", afternoonStart: "13:00", end: "17:00", breaks: [{ start: "10:00", end: "10:15" }, { start: "15:00", end: "15:15" }], graceMinutes: 15 };
   const row = (status: "present" | "half_day", timeIn: string, timeOut: string, over: Record<string, unknown> = {}) =>
     ({ work_date: "2026-11-17", status, morning_in: timeIn, morning_out: null, afternoon_in: null, afternoon_out: timeOut, field_day: true, ...over }) as const;

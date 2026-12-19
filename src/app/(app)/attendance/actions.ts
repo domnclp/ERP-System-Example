@@ -10,7 +10,7 @@ import { formatFullDayMonth, todayInManila } from "@/lib/dates";
 import { type FormResult, explainDbError, isId, typedValues } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import { selectAll } from "@/lib/select-all";
-import { loadHolidays, loadPayrollSettings } from "@/app/(app)/payroll/data";
+import { loadFixedPay, loadHolidays, loadPayrollSettings } from "@/app/(app)/payroll/data";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date.");
 const clock = z
@@ -23,7 +23,7 @@ const clock = z
 const KNOWN_ERRORS = {
   attendance_days_next_day: "A next-day time out must be 07:00 or earlier.",
   attendance_days_afternoon: "Tick Next day for a time out after midnight.",
-  attendance_days_field_day: "A field day has one time in and one time out. Tick Next day for a time out after midnight.",
+  attendance_days_field_day: "On a flexible schedule, a day has one time in and one time out. Tick Next day for a time out after midnight.",
   "check constraint \"attendance_days": "Check the times: time out must be after time in, an absence or leave has no times, and an excused day needs a note.",
   attendance_one_per_day: "That day already has an entry. Reload the page.",
 };
@@ -161,6 +161,7 @@ const SESSION_COLUMNS = [["morningIn", "morning_in"], ["morningOut", "morning_ou
 // can't point an id at someone else's row. A day with no times left on the
 // empty choice archives its entry, as it was.
 export async function saveDays(ctx: { cutoffId: string; employeeId: string }, changes: DayChange[]): Promise<FormResult> {
+  if (!isId(ctx.cutoffId) || !isId(ctx.employeeId) || !Array.isArray(changes)) return { error: "Reload the sheet and try again.", at: Date.now() };
   const rows = [];
   const cleared: string[] = [];
   for (const change of changes.slice(0, 31)) {
@@ -225,6 +226,7 @@ export async function saveDays(ctx: { cutoffId: string; employeeId: string }, ch
 // Marks a saved day checked, or takes the mark off (ATT-8). The database
 // records who and when, and clears the mark if the day is changed later.
 export async function checkDay(ctx: { cutoffId: string; employeeId: string }, date: string, checked: boolean): Promise<FormResult> {
+  if (!isId(ctx.cutoffId) || !isId(ctx.employeeId) || typeof checked !== "boolean") return { error: "Reload the sheet and try again.", at: Date.now() };
   if (!isoDate.safeParse(date).success) return { error: "Enter a valid date.", at: Date.now() };
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -246,6 +248,7 @@ export async function checkDay(ctx: { cutoffId: string; employeeId: string }, da
 // the attendance trigger refuses and its sentence is shown. Local test data only.
 export async function fillPresentDays(cutoffId: string): Promise<FormResult> {
   if (!usesLocalSupabase()) return { error: "Fill in present days is only for local test data.", at: Date.now() };
+  if (!isId(cutoffId)) return { error: "Reload the sheet and try again.", at: Date.now() };
   const supabase = await createClient();
   const [{ data: cutoff }, settings] = await Promise.all([
     supabase.from("cutoffs").select("period_start, period_end").eq("id", cutoffId).maybeSingle(),
@@ -255,9 +258,9 @@ export async function fillPresentDays(cutoffId: string): Promise<FormResult> {
 
   const holidays = await loadHolidays(cutoff.period_start, cutoff.period_end);
   const today = todayInManila();
-  // Only days that have passed; today and the days ahead stay empty.
+  // Days up to and including today; the days ahead stay empty.
   const workDays = cutoffDays(cutoff.period_start, cutoff.period_end, settings.rest_days, holidays)
-    .days.filter((d) => d.kind === "work" && d.date < today)
+    .days.filter((d) => d.kind === "work" && d.date <= today)
     .map((d) => d.date);
 
   // One write: the database adds only the days without a live entry.
@@ -267,7 +270,7 @@ export async function fillPresentDays(cutoffId: string): Promise<FormResult> {
   // Your own days are left for another admin (ACC-3).
   const own = data.skipped ? ` Skipped your own ${data.skipped} ${data.skipped === 1 ? "day" : "days"}: ask another admin with Attendance access.` : "";
   if (!data.added) {
-    return { ok: data.skipped ? own.trim() : "Every past working day already has an entry.", at: Date.now() };
+    return { ok: data.skipped ? own.trim() : "Every working day up to today already has an entry.", at: Date.now() };
   }
 
   refresh(cutoffId);
@@ -293,6 +296,7 @@ export type ImportOutcome = FormResult & { added?: number; updated?: number; ski
 // out Present or Half day from them (ATT-6). A day someone entered by hand is
 // never overwritten; an earlier import of the same day is replaced.
 export async function importAttendance(cutoffId: string, raw: unknown[]): Promise<ImportOutcome> {
+  if (!isId(cutoffId)) return { error: "Reload the sheet and try again.", at: Date.now() };
   const rows = z.array(ImportRow).max(5000, "Import at most 5,000 rows at a time.").safeParse(raw);
   if (!rows.success) return { error: "Some rows aren't in the expected shape. Check the preview.", at: Date.now() };
 
@@ -311,6 +315,8 @@ export async function importAttendance(cutoffId: string, raw: unknown[]): Promis
   ]);
   if (cutoffError || peopleError || savedError) return { error: "Couldn't load the cutoff or employees. Try the import again.", at: Date.now() };
   if (!cutoff) return { error: "You don't have access to this cutoff.", at: Date.now() };
+  // Fixed pay keeps no attendance (PAY-28), so their rows are skipped.
+  const fixed = await loadFixedPay(cutoff.period_start);
 
   const savedField = new Map(saved.map((d) => [`${d.employee_id}|${d.work_date}`, d.field_day]));
   const byNo = new Map(people.map((p) => [p.employee_no.toUpperCase(), { id: p.id, field: Boolean(p.job_designations?.field_staff) }]));
@@ -324,6 +330,7 @@ export async function importAttendance(cutoffId: string, raw: unknown[]): Promis
     const person = byNo.get(r.employeeNo.toUpperCase());
     if (!person) return skipped.push(`${line}: no employee ${r.employeeNo}`);
     const employeeId = person.id;
+    if (fixed.has(employeeId)) return skipped.push(`${line}: ${r.employeeNo} is on fixed pay. No attendance is kept.`);
     if (r.date < cutoff.period_start || r.date > cutoff.period_end) return skipped.push(`${line}: ${r.date} is outside this cutoff`);
     // Field staff have one time in and one time out (D19); the database sets the Next day tick.
     const field = savedField.get(`${employeeId}|${r.date}`) ?? person.field;
@@ -385,6 +392,7 @@ export async function addCashAdvance(
   _prev: FormResult,
   formData: FormData,
 ): Promise<FormResult> {
+  if (!isId(ctx.cutoffId) || !isId(ctx.employeeId)) return { error: "Reload the sheet and try again.", at: Date.now() };
   const typed = typedValues(formData, ["days", "note"]);
   const parsed = BaleInput.safeParse(typed);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message, values: typed, at: Date.now() };
@@ -403,6 +411,7 @@ export async function addCashAdvance(
 }
 
 export async function archiveCashAdvance(cutoffId: string, id: string): Promise<FormResult> {
+  if (!isId(cutoffId) || !isId(id)) return { error: "Reload the sheet and try again.", at: Date.now() };
   const supabase = await createClient();
   const { error } = await supabase.from("cash_advances").update({ archived_at: new Date().toISOString() }).eq("id", id);
   if (error) return { error: explain(error, "remove cash advances"), at: Date.now() };
